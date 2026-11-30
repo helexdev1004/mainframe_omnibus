@@ -14,8 +14,8 @@ export const HALF_FOV_TAN = Math.tan(((FOV / 2) * Math.PI) / 180);
 
 export const BASE_TILT = 0.56; // leans the north toward the viewer so Europe sits high-centre
 export const AXIS_LEAN = -0.16;
-// Longitude facing the camera once assembled. A little east of Europe, so the
-// six markets start left of centre and travel across the whole face.
+// Longitude facing the camera once assembled. A little east of Europe, so
+// Europe starts left of centre and travels across the whole face.
 export const BASE_SPIN = (-38 * Math.PI) / 180;
 export const AUTO_SPIN = 0.06; // rad/s, west → east like the real thing
 export const INTRO_SECONDS = 3.2;
@@ -27,7 +27,11 @@ export const DOT_SIZE = (Math.PI / globeData.rings) * 0.6; // world-space diamet
 export const KEY_LIGHT: Vec3 = normalize([-0.42, 0.52, 0.74]); // view space
 
 /* ------------------------------------------------------------------ */
-/* Markets, the links between them, and the orbit rings                 */
+/* Hub cities, the links between them, and the orbit rings              */
+/*                                                                     */
+/* These six capitals only place the globe's beacons, arcs and ripples. */
+/* They are a visual sample, NOT the list of markets: that list lives   */
+/* in scripts/generate-geo.mjs and lights every market's dots.          */
 /* ------------------------------------------------------------------ */
 export const MARKETS = [
   { lat: 48.86, lon: 2.35 }, // 0 Paris

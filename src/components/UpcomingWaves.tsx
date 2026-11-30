@@ -1,71 +1,59 @@
 import europe from "@/data/europe.json";
-import Flag, { type FlagCode } from "./Flag";
+import shapes from "@/data/market-shapes.json";
+import Flag from "./Flag";
 import { ArrowRight, People, Rosette } from "./Icons";
 import Reveal from "./Reveal";
 
 type Wave = {
+  /** the market's ISO code, as listed in scripts/generate-geo.mjs */
+  code: string;
   country: string;
-  flag: FlagCode;
-  /** the country's letter in src/data/europe.json */
-  map: string;
   type: "Free" | "Standard";
 };
 
-// The schedule, grouped by month. The very first wave is shown as "next".
+/** A wave in one of the markets; the country's name comes from the market list. */
+function waveIn(code: string, type: Wave["type"]): Wave {
+  const market = europe.markets.find((entry) => entry.code === code);
+  if (!market) throw new Error(`Unknown market "${code}" – see scripts/generate-geo.mjs`);
+  return { code, country: market.name, type };
+}
+
+// Sample schedule, grouped by month; waves can run in any of the markets.
+// The very first wave is shown as "next".
 const SCHEDULE: { month: string; year: string; waves: Wave[] }[] = [
-  {
-    month: "December",
-    year: "2026",
-    waves: [{ country: "France", flag: "fr", map: "F", type: "Free" }],
-  },
-  {
-    month: "January",
-    year: "2027",
-    waves: [
-      { country: "Germany", flag: "de", map: "D", type: "Standard" },
-      { country: "Italy", flag: "it", map: "I", type: "Free" },
-    ],
-  },
-  {
-    month: "February",
-    year: "2027",
-    waves: [
-      { country: "Spain", flag: "es", map: "E", type: "Standard" },
-      { country: "Poland", flag: "pl", map: "P", type: "Free" },
-    ],
-  },
+  { month: "December", year: "2026", waves: [waveIn("fr", "Free")] },
+  { month: "January", year: "2027", waves: [waveIn("de", "Standard"), waveIn("cz", "Free")] },
+  { month: "February", year: "2027", waves: [waveIn("es", "Standard"), waveIn("hr", "Free")] },
 ];
 
-/** The cells of the Europe dot grid that belong to one country. */
-function countryShape(letter: string) {
+type Shape = { rows: string[]; capital: { x: number; y: number } };
+
+/** A market's own dot grid, built by scripts/generate-geo.mjs. */
+function countryShape(code: string) {
+  const shape = (shapes as Record<string, Shape>)[code];
+  if (!shape) throw new Error(`No shape for market "${code}" – run npm run geo`);
   const cells: [number, number][] = [];
-  europe.rows.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) if (row[x] === letter) cells.push([x, y]);
+  shape.rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) if (row[x] === "#") cells.push([x, y]);
   });
-  const minX = Math.min(...cells.map(([x]) => x));
-  const minY = Math.min(...cells.map(([, y]) => y));
-  const capital = europe.cities.find((city) => city.key === letter);
-  return {
-    cells: cells.map(([x, y]) => [x - minX, y - minY]),
-    width: Math.max(...cells.map(([x]) => x)) - minX + 1,
-    height: Math.max(...cells.map(([, y]) => y)) - minY + 1,
-    capital: capital ? { x: capital.x - minX, y: capital.y - minY } : null,
-  };
+  return { cells, width: shape.rows[0].length, height: shape.rows.length, capital: shape.capital };
 }
 
 /**
  * A country drawn in the site's dot-matrix language. Each dot gets a darker
  * copy just below it, which reads as a raised stud; the capital is marked.
- * Vector, so it is sharp at any size.
+ * Vector, so it is sharp at any size. Every shape is about the same number
+ * of cells across, so the dots are the same size from card to card.
  */
-function CountryDots({ letter, tone }: { letter: string; tone: "ink" | "sun" }) {
-  const shape = countryShape(letter);
+function CountryDots({ code, tone }: { code: string; tone: "ink" | "sun" }) {
+  const shape = countryShape(code);
   const dot = tone === "sun" ? "#ffe500" : "#1b1b1b";
   const under = tone === "sun" ? "#7a6700" : "rgb(27 27 27 / 0.22)";
 
   return (
     <svg
-      viewBox={`-1 -1 ${shape.width + 2} ${shape.height + 2.4}`}
+      // the margin leaves room for the ring around a capital on the border
+      viewBox={`-2 -2 ${shape.width + 4} ${shape.height + 4.4}`}
       className="wave-dots"
       aria-hidden
     >
@@ -128,12 +116,12 @@ function FeaturedWave({ wave, when }: { wave: Wave; when: string }) {
       </div>
 
       <div className="wave-feature-map">
-        <CountryDots letter={wave.map} tone="sun" />
+        <CountryDots code={wave.code} tone="sun" />
       </div>
 
       <div className="flex items-center gap-4">
         <span className="wave-coin">
-          <Flag code={wave.flag} size={54} />
+          <Flag code={wave.code} size={54} />
         </span>
         <div>
           <h3 className="text-[30px] font-bold leading-none tracking-[-0.02em]">
@@ -165,7 +153,7 @@ function WaveCard({ wave, when }: { wave: Wave; when: string }) {
       <div className="wave-card-main">
         <div className="flex items-center gap-3.5">
           <span className="wave-coin">
-            <Flag code={wave.flag} size={46} />
+            <Flag code={wave.code} size={46} />
           </span>
           <h3 className="text-[22px] font-bold leading-none tracking-[-0.015em]">
             {wave.country}
@@ -190,7 +178,7 @@ function WaveCard({ wave, when }: { wave: Wave; when: string }) {
         <span className="wave-type" data-type={wave.type}>
           {wave.type}
         </span>
-        <CountryDots letter={wave.map} tone="ink" />
+        <CountryDots code={wave.code} tone="ink" />
       </div>
     </article>
   );
