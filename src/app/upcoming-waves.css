@@ -264,6 +264,29 @@
   }
 }
 
+/* the narrowest phones: the wave type moves under the country's name, so
+   long names in any language keep the full width */
+@container (max-width: 300px) {
+  .wave-row {
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas:
+      "thumb name"
+      "thumb type"
+      "rep   rep"
+      "n     n"
+      "book  book";
+    row-gap: 5px;
+  }
+
+  .wave-row > .wave-type {
+    justify-self: start;
+  }
+
+  .wave-fact-rep {
+    margin-top: 6px;
+  }
+}
+
 /* ---- the next wave ---- */
 .wave-card-featured {
   display: flex;
@@ -357,6 +380,7 @@
 .wave-type {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   height: 26px;
   padding: 0 12px;
   border-radius: 999px;

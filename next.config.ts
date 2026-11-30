@@ -8,6 +8,8 @@ const basePath = process.env.PAGES_BASE_PATH ?? "";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // read by the language switcher, whose links are plain <a> elements
+  env: { NEXT_PUBLIC_BASE_PATH: forPages ? basePath : "" },
   experimental: {
     // The dev server's on-disk cache once kept serving a stylesheet that was
     // missing a component's classes, across restarts: on a synced folder

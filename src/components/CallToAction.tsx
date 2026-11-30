@@ -1,7 +1,8 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import { ArrowRight } from "./Icons";
 import Reveal from "./Reveal";
 
-export default function CallToAction() {
+export default function CallToAction({ t }: { t: Dictionary["cta"] }) {
   return (
     <section id="cta" className="relative bg-paper">
       <div className="relative isolate overflow-hidden rounded-t-[36px] bg-sun sm:rounded-t-[44px]">
@@ -49,21 +50,20 @@ export default function CallToAction() {
         <div className="mx-auto grid max-w-[1320px] items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,1.2fr)_auto] lg:px-10 lg:py-[76px]">
           <Reveal>
             <h2 className="display text-[clamp(2.4rem,4vw,3.75rem)] text-[#111]">
-              Ready to run your research?
+              {t.title}
             </h2>
             <p className="mt-4 max-w-[520px] text-[18.5px] leading-[1.5] text-[#2b2700]">
-              Book a meeting with our team or request access to start using
-              mainframe.
+              {t.body}
             </p>
           </Reveal>
 
           <Reveal delay={0.12} className="flex flex-wrap gap-4 lg:gap-6">
             <a href="#" className="btn btn-ink h-[58px] px-8 text-[16.5px]">
-              Book a meeting
+              {t.meeting}
               <ArrowRight size={18} />
             </a>
             <a href="#" className="btn btn-outline-ink h-[58px] px-8 text-[16.5px]">
-              Request access
+              {t.access}
             </a>
           </Reveal>
         </div>

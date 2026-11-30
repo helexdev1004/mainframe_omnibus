@@ -1,3 +1,4 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import { ArrowRight } from "./Icons";
 import { Box, Plane, Slab, project } from "./iso";
 import Reveal from "./Reveal";
@@ -54,22 +55,45 @@ const ICON = {
     "M4 20l1.1-4.3L16.6 4.2a2.05 2.05 0 0 1 2.9 0l.3.3a2.05 2.05 0 0 1 0 2.9L8.3 18.9 4 20zM14.6 6.2l3.2 3.2",
 };
 
-/** A small label pill; `x` is its left edge, `y` its vertical centre. */
+/**
+ * Roughly how wide a chip label is, in SVG units (12.5px bold). SVG cannot
+ * size a box to its text, and the labels are translated, so the width is
+ * estimated from the characters and the text is then set to exactly that
+ * width with textLength – the padding comes out even in every language.
+ */
+function labelWidth(text: string) {
+  let width = 0;
+  for (const char of text) {
+    if ("iıjl.,:;'’!".includes(char)) width += 3.6;
+    else if ("ftrI1-–".includes(char)) width += 4.6;
+    else if (char === " " || char === "\u00a0") width += 3.4;
+    else if (char === "\u202f") width += 2.4;
+    else if ("mwMW".includes(char)) width += 10.6;
+    else if (char >= "0" && char <= "9") width += 7;
+    else if (char !== char.toLowerCase()) width += 8.6;
+    else width += 6.9;
+  }
+  return Math.round(width);
+}
+
+/** A small label pill, centred on `cx` and kept inside the artwork. */
 function Chip({
-  x,
+  cx,
   y,
-  width,
   dark,
   icon,
   children,
 }: {
-  x: number;
+  cx: number;
   y: number;
-  width: number;
   dark?: boolean;
   icon: string;
   children: string;
 }) {
+  const text = labelWidth(children);
+  const width = 33 + text + 13;
+  const x = Math.min(Math.max(cx - width / 2, -134), 134 - width);
+
   return (
     <g className="hiw-lift-2">
       <rect x={x} y={y - 11} width={width} height={28} rx={14} fill="rgb(60 48 0 / 0.16)" />
@@ -91,7 +115,13 @@ function Chip({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <text x={x + 33} y={y + 4.4} className="hiw-chip-text" fill={dark ? SUN : INK}>
+      <text
+        x={x + 33}
+        y={y + 4.4}
+        textLength={text}
+        className="hiw-chip-text"
+        fill={dark ? SUN : INK}
+      >
         {children}
       </text>
     </g>
@@ -164,7 +194,7 @@ const PINS = [
 ].sort((a, b) => a.x + a.y - (b.x + b.y)); // far pins first, so near ones overlap them
 
 /** Step 2 – respondents rising from a dot-matrix platform. */
-function FieldworkArt() {
+function FieldworkArt({ label }: { label: string }) {
   return (
     <Art>
       <Plane z={-10}>
@@ -187,8 +217,8 @@ function FieldworkArt() {
           );
         })}
       </g>
-      <Chip x={-88} y={-104} width={136} icon={ICON.people}>
-        1,000 interviews
+      <Chip cx={-20} y={-104} icon={ICON.people}>
+        {label}
       </Chip>
     </Art>
   );
@@ -202,7 +232,7 @@ const BARS = [
 ];
 
 /** Step 3 – a bar chart; the insight stands out in yellow. */
-function InsightsArt() {
+function InsightsArt({ label }: { label: string }) {
   const [hotX, hotY] = project(42, -42, 84);
   return (
     <Art>
@@ -236,55 +266,44 @@ function InsightsArt() {
           right={bar.hot ? "#d9ae00" : "#0f0f10"}
         />
       ))}
-      <Chip x={0} y={hotY - 22} width={112} dark icon={ICON.trend}>
-        Key insight
+      <Chip cx={56} y={hotY - 22} dark icon={ICON.trend}>
+        {label}
       </Chip>
     </Art>
   );
 }
 
-const STEPS = [
-  {
-    title: "Write your questions",
-    body: "Tell us what you want to learn from consumers.",
-    Artwork: QuestionsArt,
-  },
-  {
-    title: "We do the fieldwork",
-    body: "We run your questions in our omnibus, with 1,000 interviews per market.",
-    Artwork: FieldworkArt,
-  },
-  {
-    title: "Get actionable insights",
-    body: "Receive reliable, nationally representative results, fast.",
-    Artwork: InsightsArt,
-  },
-];
+export default function HowItWorks({ t }: { t: Dictionary["how"] }) {
+  // one illustration per step, in the order of t.steps
+  const artwork = [
+    <QuestionsArt key="questions" />,
+    <FieldworkArt key="fieldwork" label={t.chipInterviews} />,
+    <InsightsArt key="insights" label={t.chipInsight} />,
+  ];
 
-export default function HowItWorks() {
   return (
     <section id="how-it-works" className="hiw">
       <div aria-hidden className="hiw-glow" />
 
       <div className="relative mx-auto max-w-[1320px] px-5 pb-24 pt-10 sm:px-8 lg:px-10 lg:pb-32 lg:pt-14">
         <Reveal>
-          <p className="eyebrow text-[#141414]">How it works</p>
-          <h2 className="display mt-5 text-[clamp(2.2rem,3.6vw,3.3rem)]">
-            From question to insight, in a few simple steps.
-          </h2>
+          <p className="eyebrow text-[#141414]">{t.eyebrow}</p>
+          <h2 className="display mt-5 text-[clamp(2.2rem,3.6vw,3.3rem)]">{t.title}</h2>
         </Reveal>
 
         <ol className="hiw-list mt-12 grid gap-8 md:grid-cols-3 md:gap-6 lg:mt-14 lg:gap-9">
-          {STEPS.map((step, index) => (
+          {t.steps.map((step, index) => (
             <li key={step.title} className="hiw-card">
               <Reveal delay={0.08 + index * 0.1} className="h-full">
                 <article className="hiw-panel">
                   <div aria-hidden className="hiw-stage">
                     <span className="hiw-numeral">{index + 1}</span>
-                    <step.Artwork />
+                    {artwork[index]}
                   </div>
                   <div className="px-3 pt-6">
-                    <p className="hiw-step">Step {String(index + 1).padStart(2, "0")}</p>
+                    <p className="hiw-step">
+                      {t.step} {String(index + 1).padStart(2, "0")}
+                    </p>
                     <h3 className="mt-2 text-[21px] font-bold leading-tight tracking-[-0.015em]">
                       {step.title}
                     </h3>
@@ -292,7 +311,7 @@ export default function HowItWorks() {
                   </div>
                 </article>
               </Reveal>
-              {index < STEPS.length - 1 && (
+              {index < t.steps.length - 1 && (
                 <span aria-hidden className="hiw-link">
                   <ArrowRight size={17} strokeWidth={2.2} />
                 </span>

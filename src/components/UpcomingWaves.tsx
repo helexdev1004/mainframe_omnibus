@@ -1,53 +1,16 @@
-import europe from "@/data/europe.json";
 import shapes from "@/data/market-shapes.json";
+import { fill, type LocalMonth, type LocalWave } from "@/i18n";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import Flag from "./Flag";
 import { ArrowRight, People, Rosette } from "./Icons";
 import Reveal from "./Reveal";
 
-type Wave = {
-  /** the market's ISO code, as listed in scripts/generate-geo.mjs */
-  code: string;
-  country: string;
-  type: "Free" | "Standard";
-};
+type Copy = Dictionary["waves"];
 
-/** A wave in one of the markets; the country's name comes from the market list. */
-function waveIn(code: string, type: Wave["type"]): Wave {
-  const market = europe.markets.find((entry) => entry.code === code);
-  if (!market) throw new Error(`Unknown market "${code}" – see scripts/generate-geo.mjs`);
-  return { code, country: market.name, type };
-}
+const typeLabel = (wave: LocalWave, t: Copy) => (wave.type === "Free" ? t.free : t.standard);
 
-// Sample schedule, grouped by month. Each month is a SELECTION: waves can run
-// in any market, so every month ends with a "more markets" link rather than
-// reading as a complete list. The very first wave is shown as "next".
-const SCHEDULE: { month: string; year: string; waves: Wave[] }[] = [
-  {
-    month: "December",
-    year: "2026",
-    waves: [waveIn("fr", "Free"), waveIn("de", "Standard")],
-  },
-  {
-    month: "January",
-    year: "2027",
-    waves: [
-      waveIn("cz", "Free"),
-      waveIn("es", "Standard"),
-      waveIn("sk", "Free"),
-      waveIn("hr", "Standard"),
-    ],
-  },
-  {
-    month: "February",
-    year: "2027",
-    waves: [
-      waveIn("it", "Free"),
-      waveIn("pl", "Free"),
-      waveIn("nl", "Standard"),
-      waveIn("se", "Standard"),
-    ],
-  },
-];
+/** Reads the same in every language, with no need to inflect the country's name. */
+const bookLabel = (wave: LocalWave, when: string, t: Copy) => `${t.book}: ${wave.country}, ${when}`;
 
 type Shape = { rows: string[]; capital: { x: number; y: number } };
 
@@ -113,13 +76,13 @@ function CountryDots({ code, tone }: { code: string; tone: "ink" | "sun" }) {
 }
 
 /** The next wave: a dark card led by the country's dot map. */
-function FeaturedWave({ wave, when }: { wave: Wave; when: string }) {
+function FeaturedWave({ wave, when, t }: { wave: LocalWave; when: string; t: Copy }) {
   return (
     <article className="wave-card wave-card-featured">
       <div className="flex items-center justify-between">
-        <p className="wave-label">Next wave</p>
+        <p className="wave-label">{t.nextWave}</p>
         <span className="wave-type" data-type={wave.type}>
-          {wave.type}
+          {typeLabel(wave, t)}
         </span>
       </div>
 
@@ -139,20 +102,20 @@ function FeaturedWave({ wave, when }: { wave: Wave; when: string }) {
       <div className="wave-feature-facts">
         <p className="wave-fact">
           <People size={16} strokeWidth={1.9} />
-          1,000 interviews
+          {t.interviews}
         </p>
         <p className="wave-fact">
           <Rosette size={16} strokeWidth={1.9} />
-          Nationally representative
+          {t.representative}
         </p>
       </div>
 
       <a
         href="#"
-        aria-label={`Book the ${when} wave in ${wave.country}`}
+        aria-label={bookLabel(wave, when, t)}
         className="btn btn-sun h-12 w-full text-[15.5px]"
       >
-        Book now
+        {t.book}
         <ArrowRight size={18} />
       </a>
     </article>
@@ -160,7 +123,7 @@ function FeaturedWave({ wave, when }: { wave: Wave; when: string }) {
 }
 
 /** Any other wave: a compact card, so a month can hold several. */
-function WaveCard({ wave, when }: { wave: Wave; when: string }) {
+function WaveCard({ wave, when, t }: { wave: LocalWave; when: string; t: Copy }) {
   return (
     <article className="wave-card wave-row">
       <div className="wave-thumb">
@@ -171,29 +134,29 @@ function WaveCard({ wave, when }: { wave: Wave; when: string }) {
       </div>
       <h3 className="wave-name">{wave.country}</h3>
       <span className="wave-type" data-type={wave.type}>
-        {wave.type}
+        {typeLabel(wave, t)}
       </span>
       <p className="wave-fact wave-fact-rep">
         <Rosette size={15} strokeWidth={1.9} />
-        Nationally representative
+        {t.representative}
       </p>
       <p className="wave-fact wave-fact-n">
         <People size={15} strokeWidth={1.9} />
-        1,000 interviews
+        {t.interviews}
       </p>
       <a
         href="#"
-        aria-label={`Book the ${when} wave in ${wave.country}`}
+        aria-label={bookLabel(wave, when, t)}
         className="btn btn-sun wave-book"
       >
-        Book now
+        {t.book}
         <ArrowRight size={15} />
       </a>
     </article>
   );
 }
 
-export default function UpcomingWaves() {
+export default function UpcomingWaves({ t, schedule }: { t: Copy; schedule: LocalMonth[] }) {
   return (
     <section
       id="waves"
@@ -206,21 +169,17 @@ export default function UpcomingWaves() {
           <div>
             <span className="block h-1.5 w-9 rounded-full bg-sun" />
             <h2 className="display mt-6 text-[clamp(2.4rem,3.9vw,3.6rem)]">
-              Upcoming omnibus waves
+              {t.title}
             </h2>
           </div>
           <div>
-            <p className="text-[17.5px] leading-[1.55] text-stone">
-              Join our next waves to get fast, reliable consumer insights in
-              your target markets. Each month covers a different set of
-              countries; here is a selection.
-            </p>
+            <p className="text-[17.5px] leading-[1.55] text-stone">{t.intro}</p>
             <a
               href="#"
               className="group mt-5 inline-flex items-center gap-3 text-[16px] font-bold text-[#141414]"
             >
               <span className="border-b-2 border-[#141414] pb-0.5 transition-colors duration-300 group-hover:border-sun-deep">
-                View full omnibus schedule
+                {t.schedule}
               </span>
               <ArrowRight
                 size={18}
@@ -232,7 +191,7 @@ export default function UpcomingWaves() {
 
         {/* one column per month, read left to right */}
         <div className="mt-12 grid gap-12 lg:mt-14 min-[1180px]:grid-cols-3 min-[1180px]:gap-7">
-          {SCHEDULE.map((group, index) => {
+          {schedule.map((group, index) => {
             const when = `${group.month} ${group.year}`;
             return (
               <Reveal key={when} delay={index * 0.1} className="waves-month">
@@ -252,9 +211,9 @@ export default function UpcomingWaves() {
                         data-featured={featured || undefined}
                       >
                         {featured ? (
-                          <FeaturedWave wave={wave} when={when} />
+                          <FeaturedWave wave={wave} when={when} t={t} />
                         ) : (
-                          <WaveCard wave={wave} when={when} />
+                          <WaveCard wave={wave} when={when} t={t} />
                         )}
                       </li>
                     );
@@ -267,8 +226,8 @@ export default function UpcomingWaves() {
                         +
                       </span>
                       <span>
-                        More markets in {group.month}
-                        <small>See every wave this month</small>
+                        {fill(t.more, { month: group.monthInText })}
+                        <small>{t.moreHint}</small>
                       </span>
                       <ArrowRight size={17} />
                     </a>

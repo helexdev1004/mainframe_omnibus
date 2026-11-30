@@ -2,19 +2,26 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 // imported (not referenced by URL) so the path survives a basePath deploy
 import logo from "../../public/brand/mainframe-logo.png";
 import { Close, Menu } from "./Icons";
-import LanguagePill from "./LanguagePill";
+import LanguagePill, { LanguageChips } from "./LanguageSwitcher";
 
-const NAV = [
-  { label: "Omnibus Waves", href: "#waves" },
-  { label: "How It Works", href: "#how-it-works" },
-  { label: "Markets", href: "#markets" },
-  { label: "About", href: "#about" },
-];
-
-export default function Header() {
+/**
+ * Three arrangements, chosen so that the longest translation still fits:
+ * · 1280px and up – the full menu in the bar
+ * · below that     – a menu button; the bar keeps language, log in and the CTA
+ * · small phones   – logo and menu button only; everything else is in the menu
+ */
+export default function Header({
+  locale,
+  t,
+}: {
+  locale: Locale;
+  t: Dictionary["header"];
+}) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -25,14 +32,21 @@ export default function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const solid = scrolled || open;
+  const nav = [
+    { label: t.nav.waves, href: "#waves" },
+    { label: t.nav.how, href: "#how-it-works" },
+    { label: t.nav.markets, href: "#markets" },
+    { label: t.nav.about, href: "#about" },
+  ];
 
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500 ${
-        solid
-          ? "header-solid border-b border-white/[0.07]"
-          : "border-b border-transparent"
+        open
+          ? "border-b border-white/[0.07] bg-ink"
+          : scrolled
+            ? "header-solid border-b border-white/[0.07]"
+            : "border-b border-transparent"
       }`}
     >
       <div
@@ -40,7 +54,7 @@ export default function Header() {
           scrolled ? "h-[68px]" : "h-[84px]"
         }`}
       >
-        <a href="#top" aria-label="mainframe — home" className="shrink-0">
+        <a href="#top" aria-label={t.home} className="shrink-0">
           <Image
             src={logo}
             alt="mainframe"
@@ -49,10 +63,10 @@ export default function Header() {
           />
         </a>
 
-        <span className="mx-7 hidden h-7 w-px bg-white/15 min-[1140px]:block" />
+        <span className="mx-7 hidden h-7 w-px bg-white/15 xl:block" />
 
-        <nav className="hidden items-center gap-9 whitespace-nowrap min-[1140px]:flex">
-          {NAV.map((item) => (
+        <nav className="hidden items-center gap-9 whitespace-nowrap xl:flex">
+          {nav.map((item) => (
             <a
               key={item.href}
               href={item.href}
@@ -64,53 +78,78 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-3 sm:gap-5">
+        <div className="ml-auto flex items-center gap-3 whitespace-nowrap sm:gap-5">
           <div className="hidden sm:block">
-            <LanguagePill />
+            <LanguagePill locale={locale} label={t.language} compact />
           </div>
           <a
             href="#"
             className="hidden text-[15px] font-semibold text-white/90 transition-colors duration-300 hover:text-sun md:block"
           >
-            Log in
+            {t.login}
           </a>
-          <a href="#cta" className="btn btn-sun h-9 px-4 text-[13.5px] max-[359px]:hidden sm:h-10 sm:px-5 sm:text-[14.5px]">
-            Book a meeting
+          <a
+            href="#cta"
+            className="btn btn-sun h-9 px-4 text-[13.5px] max-[439px]:hidden sm:h-10 sm:px-5 sm:text-[14.5px]"
+          >
+            {t.cta}
           </a>
           <button
             type="button"
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? t.closeMenu : t.openMenu}
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
-            className="-mr-1 flex h-10 w-10 items-center justify-center rounded-full text-white min-[1140px]:hidden"
+            className="-mr-1 flex h-10 w-10 items-center justify-center rounded-full text-white xl:hidden"
           >
             {open ? <Close size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>
 
-      {/* Mobile sheet */}
+      {/* Menu sheet (below 1280px) */}
       <div
-        className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-500 ease-out min-[1140px]:hidden ${
+        inert={!open}
+        className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-500 ease-out xl:hidden ${
           open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         }`}
       >
         <div className="min-h-0">
-          <nav className="flex flex-col gap-1 px-5 pb-6 pt-1 sm:px-8">
-            {NAV.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className="display border-b border-white/[0.08] py-3.5 text-[26px] text-white"
-              >
-                {item.label}
-              </a>
-            ))}
-            <a href="#" className="pt-4 text-[15px] font-semibold text-white/80">
-              Log in
-            </a>
-          </nav>
+          <div className="max-h-[calc(100svh-68px)] overflow-y-auto px-5 pb-7 pt-1 sm:px-8 lg:px-10">
+            <nav className="mx-auto flex max-w-[1240px] flex-col">
+              {nav.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className="display border-b border-white/[0.08] py-3.5 text-[26px] text-white"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+
+            <div className="mx-auto mt-6 flex max-w-[1240px] flex-col gap-6">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                <a
+                  href="#cta"
+                  onClick={() => setOpen(false)}
+                  className="btn btn-sun h-11 px-6 text-[15px] min-[440px]:hidden"
+                >
+                  {t.cta}
+                </a>
+                <a href="#" className="text-[15px] font-semibold text-white/85 md:hidden">
+                  {t.login}
+                </a>
+              </div>
+
+              <div>
+                <p className="mb-3 text-[11.5px] font-extrabold uppercase tracking-[0.16em] text-white/45">
+                  {t.language}
+                </p>
+                <LanguageChips locale={locale} label={t.language} />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </header>

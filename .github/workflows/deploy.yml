@@ -38,6 +38,8 @@ jobs:
         env:
           GITHUB_PAGES: "true"
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          # lets each page tell search engines where its other languages live
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
           NEXT_TELEMETRY_DISABLED: "1"
 
       - uses: actions/upload-pages-artifact@v5

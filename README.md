@@ -21,12 +21,37 @@ Every push to `main` publishes the site to GitHub Pages through `.github/workflo
 
 Pages has to be enabled once per repository: Settings → Pages → Source → GitHub Actions.
 
+## Languages
+
+The site is published in English, French, Italian, Spanish, German, Polish and Turkish. English is served at the site root and every other language at `/<code>/` (for example `/fr/`), each as its own static page with the right `<html lang>`, title and `hreflang` links.
+
+| Path | What it holds |
+| --- | --- |
+| `src/i18n/config.ts` | The list of languages, their names and flags |
+| `src/i18n/dictionaries/*.ts` | All copy, one file per language. `en.ts` defines the shape the others must follow, so a missing string is a type error |
+| `src/i18n/index.ts` | Looks up a dictionary and localises country and month names with `Intl` |
+| `src/app/(default)` and `src/app/[lang]` | The two page trees: English, and everything else |
+| `src/components/LanguageSwitcher.tsx` | The language menu (header and footer) and the chips in the mobile menu |
+
+Country and month names are not in the dictionaries: they come from `Intl`, so adding a market or a month needs no translation work.
+
+To add a language: add it to `LOCALES` and `LANGUAGES` in `config.ts`, add a dictionary, register it in `index.ts`, and make sure `Flag.tsx` has its flag.
+
+Things that keep long translations fitting:
+
+- The hero headline is written line by line in each dictionary; on desktop its size follows the longest line (`headlineFit` in `Hero.tsx`), so keep lines short.
+- Labels inside the "How it works" illustrations are sized to their text (`labelWidth` in `HowItWorks.tsx`).
+- The header shows the full menu from 1280px; below that it uses the menu button.
+
+Changing language is an ordinary page load. The switcher remembers which section you were reading and returns you to it (`RestorePosition`).
+
 ## Layout of the code
 
 | Path | What it holds |
 | --- | --- |
-| `src/app` | Root layout, fonts, global styles and the page |
-| `src/components` | One file per page section: `Header`, `Hero`, `UpcomingWaves`, `HowItWorks`, `Markets`, `WhyMainframe`, `CallToAction`, `Footer` |
+| `src/app` | The page trees per language (see Languages) and the stylesheets |
+| `src/components` | One file per page section: `Header`, `Hero`, `UpcomingWaves`, `HowItWorks`, `Markets`, `WhyMainframe`, `CallToAction`, `Footer`. `HomePage` assembles them for one language; `RootShell` is the shared `<html>` wrapper and fonts |
+| `src/data/schedule.ts` | The sample wave schedule shown in the hero and in "Upcoming waves" |
 | `src/components/globe` | The hero globe (see below) |
 | `src/data` | Generated data: dot masks for the globe and the Europe map, the market list, and one dot shape per market |
 | `scripts/generate-geo.mjs` | Builds `src/data` from Natural Earth country shapes |

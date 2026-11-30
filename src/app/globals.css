@@ -37,6 +37,20 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* On phones a single long word (German compounds, mostly) must never make
+     the page wider than the screen: hyphenate it, or break it as a last
+     resort. Hyphenation follows the page's <html lang>. */
+  @media (max-width: 480px) {
+    h1,
+    h2,
+    h3,
+    p,
+    li {
+      overflow-wrap: anywhere;
+      hyphens: auto;
+    }
+  }
+
   ::selection {
     background: var(--color-sun);
     color: #111;
@@ -196,7 +210,7 @@
   /* The scrolled header: near-solid by default, frosted glass only where a
      GPU does the blurring (GlobeCanvas sets data-gfx on <html>). */
   .header-solid {
-    background: rgb(13 13 14 / 0.96);
+    background: var(--color-ink);
   }
 
   html[data-gfx="full"] .header-solid {
@@ -262,6 +276,26 @@
     box-shadow:
       0 0 120px 10px rgb(255 229 0 / 0.16),
       inset -18px -22px 60px rgb(255 229 0 / 0.22);
+  }
+
+  /* The hero headline. On desktop every line stays whole beside the globe,
+     so the size follows --fit, which Hero.tsx derives from the longest line
+     of the current language. Smaller screens just let long lines wrap. */
+  .hero-title {
+    font-size: clamp(2.3rem, 11.6vw, 2.85rem);
+  }
+
+  @media (min-width: 640px) {
+    .hero-title {
+      font-size: clamp(2.85rem, 6.4vw, 3.6rem);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hero-title {
+      font-size: calc(clamp(3.1rem, 4.9vw, 4.9rem) * var(--fit, 1));
+      white-space: nowrap;
+    }
   }
 
   /* Headline lines rise out of a mask */
@@ -376,6 +410,7 @@
   .chip {
     display: inline-flex;
     align-items: center;
+    white-space: nowrap;
     gap: 10px;
     border-radius: 999px;
     border: 1px solid rgb(255 255 255 / 0.22);

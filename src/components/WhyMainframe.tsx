@@ -1,52 +1,50 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import { Bolt, Layers, ShieldCheck } from "./Icons";
 import Reveal from "./Reveal";
 
-const REASONS = [
-  {
-    icon: Bolt,
-    title: "Fast and flexible",
-    body: "Get consumer insights on a clearly defined omnibus schedule.",
-  },
-  {
-    icon: Layers,
-    title: "Consistent and comparable",
-    body: "Use the same questions across markets to track real differences.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Reliable and representative",
-    body: "1,000 interviews per market, with nationally representative samples.",
-  },
-];
+// one icon per reason, in the order of t.reasons
+const ICONS = [Bolt, Layers, ShieldCheck];
 
-export default function WhyMainframe() {
+/** "Clara Dubois" → "CD", for the avatar */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((part) => part.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+export default function WhyMainframe({ t }: { t: Dictionary["why"] }) {
   return (
     <section id="about" className="relative bg-paper">
       <div className="mx-auto max-w-[1320px] px-5 pb-20 pt-20 sm:px-8 lg:px-10 lg:pb-24 lg:pt-24">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.6fr)] lg:gap-14">
           <Reveal>
-            <p className="eyebrow text-[#141414]">Why teams choose mainframe</p>
+            <p className="eyebrow text-[#141414]">{t.eyebrow}</p>
             <h2 className="display mt-5 text-[clamp(2.1rem,3.1vw,2.85rem)] leading-[1.06]">
-              A trusted partner for consumer research across Europe.
+              {t.title}
             </h2>
           </Reveal>
 
           <ul className="grid gap-9 sm:grid-cols-3 sm:gap-8 lg:border-l lg:border-black/10 lg:pl-12">
-            {REASONS.map((reason, index) => (
-              <li key={reason.title}>
-                <Reveal delay={0.1 + index * 0.1}>
-                  <span className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-gradient-to-br from-[#fff7b3] to-sun-soft text-[#141414] shadow-[inset_0_1px_0_rgb(255_255_255/0.8)]">
-                    <reason.icon size={26} strokeWidth={1.7} />
-                  </span>
-                  <h3 className="mt-5 text-[18.5px] font-bold tracking-[-0.01em]">
-                    {reason.title}
-                  </h3>
-                  <p className="mt-2 max-w-[250px] text-[16px] leading-[1.5] text-stone">
-                    {reason.body}
-                  </p>
-                </Reveal>
-              </li>
-            ))}
+            {t.reasons.map((reason, index) => {
+              const Icon = ICONS[index % ICONS.length];
+              return (
+                <li key={reason.title}>
+                  <Reveal delay={0.1 + index * 0.1}>
+                    <span className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-gradient-to-br from-[#fff7b3] to-sun-soft text-[#141414] shadow-[inset_0_1px_0_rgb(255_255_255/0.8)]">
+                      <Icon size={26} strokeWidth={1.7} />
+                    </span>
+                    <h3 className="mt-5 text-[18.5px] font-bold leading-snug tracking-[-0.01em]">
+                      {reason.title}
+                    </h3>
+                    <p className="mt-2 max-w-[280px] text-[16px] leading-[1.5] text-stone">
+                      {reason.body}
+                    </p>
+                  </Reveal>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
@@ -64,9 +62,7 @@ export default function WhyMainframe() {
                 “
               </span>
               <p className="font-serif text-[clamp(1.2rem,1.75vw,1.5rem)] italic leading-[1.4] tracking-[-0.01em] text-[#1c1c1a]">
-                “Mainframe makes it easy to run high-quality, comparable
-                research across multiple markets. It’s fast, reliable and a
-                great fit for our team.”
+                {t.quote}
               </p>
             </blockquote>
 
@@ -74,15 +70,13 @@ export default function WhyMainframe() {
 
             <figcaption className="flex items-center gap-5">
               <span className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center rounded-full bg-[#141414] text-[21px] font-bold tracking-wide text-sun ring-4 ring-sun/40">
-                CD
+                {initials(t.person)}
               </span>
               <span className="text-[15px] leading-[1.45] text-stone">
-                <strong className="block text-[17px] font-bold text-[#141414]">
-                  Clara Dubois
-                </strong>
-                Consumer Insights Lead
+                <strong className="block text-[17px] font-bold text-[#141414]">{t.person}</strong>
+                {t.role}
                 <br />
-                European FMCG Brand
+                {t.company}
               </span>
             </figcaption>
           </figure>
