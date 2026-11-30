@@ -18,12 +18,35 @@ function waveIn(code: string, type: Wave["type"]): Wave {
   return { code, country: market.name, type };
 }
 
-// Sample schedule, grouped by month; waves can run in any of the markets.
-// The very first wave is shown as "next".
+// Sample schedule, grouped by month. Each month is a SELECTION: waves can run
+// in any market, so every month ends with a "more markets" link rather than
+// reading as a complete list. The very first wave is shown as "next".
 const SCHEDULE: { month: string; year: string; waves: Wave[] }[] = [
-  { month: "December", year: "2026", waves: [waveIn("fr", "Free")] },
-  { month: "January", year: "2027", waves: [waveIn("de", "Standard"), waveIn("cz", "Free")] },
-  { month: "February", year: "2027", waves: [waveIn("es", "Standard"), waveIn("hr", "Free")] },
+  {
+    month: "December",
+    year: "2026",
+    waves: [waveIn("fr", "Free"), waveIn("de", "Standard")],
+  },
+  {
+    month: "January",
+    year: "2027",
+    waves: [
+      waveIn("cz", "Free"),
+      waveIn("es", "Standard"),
+      waveIn("sk", "Free"),
+      waveIn("hr", "Standard"),
+    ],
+  },
+  {
+    month: "February",
+    year: "2027",
+    waves: [
+      waveIn("it", "Free"),
+      waveIn("pl", "Free"),
+      waveIn("nl", "Standard"),
+      waveIn("se", "Standard"),
+    ],
+  },
 ];
 
 type Shape = { rows: string[]; capital: { x: number; y: number } };
@@ -89,22 +112,7 @@ function CountryDots({ code, tone }: { code: string; tone: "ink" | "sun" }) {
   );
 }
 
-function Facts() {
-  return (
-    <ul className="wave-facts">
-      <li>
-        <People size={17} strokeWidth={1.9} />
-        1,000 interviews
-      </li>
-      <li>
-        <Rosette size={17} strokeWidth={1.9} />
-        Nationally representative
-      </li>
-    </ul>
-  );
-}
-
-/** The next wave: a tall dark card led by the country's dot map. */
+/** The next wave: a dark card led by the country's dot map. */
 function FeaturedWave({ wave, when }: { wave: Wave; when: string }) {
   return (
     <article className="wave-card wave-card-featured">
@@ -115,30 +123,34 @@ function FeaturedWave({ wave, when }: { wave: Wave; when: string }) {
         </span>
       </div>
 
-      <div className="wave-feature-map">
-        <CountryDots code={wave.code} tone="sun" />
-      </div>
-
-      <div className="flex items-center gap-4">
-        <span className="wave-coin">
-          <Flag code={wave.code} size={54} />
-        </span>
-        <div>
-          <h3 className="text-[30px] font-bold leading-none tracking-[-0.02em]">
-            {wave.country}
-          </h3>
-          <p className="mt-2 text-[14px] font-semibold text-white/60">{when}</p>
+      <div className="wave-feature-body">
+        <div className="wave-feature-map">
+          <CountryDots code={wave.code} tone="sun" />
+        </div>
+        <div className="min-w-0">
+          <span className="wave-coin">
+            <Flag code={wave.code} size={46} />
+          </span>
+          <h3 className="wave-feature-name">{wave.country}</h3>
+          <p className="mt-1.5 text-[14px] font-semibold text-white/60">{when}</p>
         </div>
       </div>
 
-      <div className="mt-5">
-        <Facts />
+      <div className="wave-feature-facts">
+        <p className="wave-fact">
+          <People size={16} strokeWidth={1.9} />
+          1,000 interviews
+        </p>
+        <p className="wave-fact">
+          <Rosette size={16} strokeWidth={1.9} />
+          Nationally representative
+        </p>
       </div>
 
       <a
         href="#"
         aria-label={`Book the ${when} wave in ${wave.country}`}
-        className="btn btn-sun mt-6 h-12 w-full text-[15.5px]"
+        className="btn btn-sun h-12 w-full text-[15.5px]"
       >
         Book now
         <ArrowRight size={18} />
@@ -147,39 +159,36 @@ function FeaturedWave({ wave, when }: { wave: Wave; when: string }) {
   );
 }
 
+/** Any other wave: a compact card, so a month can hold several. */
 function WaveCard({ wave, when }: { wave: Wave; when: string }) {
   return (
-    <article className="wave-card">
-      <div className="wave-card-main">
-        <div className="flex items-center gap-3.5">
-          <span className="wave-coin">
-            <Flag code={wave.code} size={46} />
-          </span>
-          <h3 className="text-[22px] font-bold leading-none tracking-[-0.015em]">
-            {wave.country}
-          </h3>
-        </div>
-
-        <div className="mt-5">
-          <Facts />
-        </div>
-
-        <a
-          href="#"
-          aria-label={`Book the ${when} wave in ${wave.country}`}
-          className="btn btn-sun mt-auto h-10 px-5 text-[14.5px]"
-        >
-          Book now
-          <ArrowRight size={16} />
-        </a>
-      </div>
-
-      <div className="wave-card-map">
-        <span className="wave-type" data-type={wave.type}>
-          {wave.type}
-        </span>
+    <article className="wave-card wave-row">
+      <div className="wave-thumb">
         <CountryDots code={wave.code} tone="ink" />
+        <span className="wave-coin wave-thumb-flag">
+          <Flag code={wave.code} size={26} />
+        </span>
       </div>
+      <h3 className="wave-name">{wave.country}</h3>
+      <span className="wave-type" data-type={wave.type}>
+        {wave.type}
+      </span>
+      <p className="wave-fact wave-fact-rep">
+        <Rosette size={15} strokeWidth={1.9} />
+        Nationally representative
+      </p>
+      <p className="wave-fact wave-fact-n">
+        <People size={15} strokeWidth={1.9} />
+        1,000 interviews
+      </p>
+      <a
+        href="#"
+        aria-label={`Book the ${when} wave in ${wave.country}`}
+        className="btn btn-sun wave-book"
+      >
+        Book now
+        <ArrowRight size={15} />
+      </a>
     </article>
   );
 }
@@ -193,7 +202,7 @@ export default function UpcomingWaves() {
       <div aria-hidden className="waves-glow" />
 
       <div className="relative mx-auto max-w-[1320px] px-5 pb-20 pt-16 sm:px-8 sm:pt-20 lg:px-10 lg:pb-24 lg:pt-24">
-        <Reveal className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-end lg:gap-16">
+        <Reveal className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)] lg:items-end lg:gap-16">
           <div>
             <span className="block h-1.5 w-9 rounded-full bg-sun" />
             <h2 className="display mt-6 text-[clamp(2.4rem,3.9vw,3.6rem)]">
@@ -203,7 +212,8 @@ export default function UpcomingWaves() {
           <div>
             <p className="text-[17.5px] leading-[1.55] text-stone">
               Join our next waves to get fast, reliable consumer insights in
-              your target markets.
+              your target markets. Each month covers a different set of
+              countries; here is a selection.
             </p>
             <a
               href="#"
@@ -221,7 +231,7 @@ export default function UpcomingWaves() {
         </Reveal>
 
         {/* one column per month, read left to right */}
-        <div className="mt-12 grid gap-12 lg:mt-14 lg:grid-cols-3 lg:gap-7">
+        <div className="mt-12 grid gap-12 lg:mt-14 min-[1180px]:grid-cols-3 min-[1180px]:gap-7">
           {SCHEDULE.map((group, index) => {
             const when = `${group.month} ${group.year}`;
             return (
@@ -232,12 +242,12 @@ export default function UpcomingWaves() {
                   <span className="waves-month-year">{group.year}</span>
                   <span className="waves-month-line" />
                 </header>
-                <ul className="waves-month-list">
+                <ul className="waves-month-list" data-lead={index === 0 || undefined}>
                   {group.waves.map((wave, position) => {
                     const featured = index === 0 && position === 0;
                     return (
                       <li
-                        key={wave.country}
+                        key={wave.code}
                         className="wave-slot"
                         data-featured={featured || undefined}
                       >
@@ -249,6 +259,20 @@ export default function UpcomingWaves() {
                       </li>
                     );
                   })}
+
+                  {/* the month goes on: what is shown is never the whole list */}
+                  <li className="wave-more-slot">
+                    <a href="#" className="wave-more">
+                      <span aria-hidden className="wave-more-plus">
+                        +
+                      </span>
+                      <span>
+                        More markets in {group.month}
+                        <small>See every wave this month</small>
+                      </span>
+                      <ArrowRight size={17} />
+                    </a>
+                  </li>
                 </ul>
               </Reveal>
             );

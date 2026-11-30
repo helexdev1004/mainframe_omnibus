@@ -1,5 +1,9 @@
 /* ==================================================================
-   Upcoming waves – a schedule: one column per month, one card per wave.
+   Upcoming waves – a schedule: one column per month, a card per wave.
+
+   A month shows a selection of its waves: the next one as a large dark
+   card, the others as compact cards, and a closing "more markets" link so
+   the list never reads as complete.
 
    Everything is flat and axis-aligned so the text stays sharp. Depth comes
    from layering (each card sits on a second sheet), soft shadows, and the
@@ -69,48 +73,76 @@
   background: linear-gradient(90deg, rgb(17 17 17 / 0.22), rgb(17 17 17 / 0.04));
 }
 
+/* A month's cards: one per row on phones and when the three months sit side
+   by side (1180px and up); two per row in between, where a month has the
+   whole width to itself. */
 .waves-month-list {
   display: grid;
   flex: 1;
-  grid-auto-rows: 1fr;
-  gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+}
+
+.wave-slot[data-featured],
+.wave-more-slot {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 760px) and (max-width: 1179.98px) {
+  .waves-month-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* when a month's last row holds a single card, the link completes it */
+  .waves-month-list[data-lead] > .wave-more-slot:nth-child(odd),
+  .waves-month-list:not([data-lead]) > .wave-more-slot:nth-child(even) {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 1180px) {
+  /* the first month: its large card takes up whatever height the busier
+     months need, so the three columns end level */
+  .waves-month-list[data-lead] {
+    grid-template-rows: 1fr;
+    align-content: stretch;
+  }
 }
 
 /* ---- a wave ----
    .wave-slot draws a second sheet under the card: that edge peeking out
-   below is what gives the card its thickness.                           */
+   below is what gives the card its thickness. It is also the container the
+   cards measure themselves against (see the @container rules below).     */
 .wave-slot {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
 }
 
 .wave-slot::after {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 12px 14px -8px;
-  border-radius: 24px;
+  inset: 10px 12px -6px;
+  border-radius: 22px;
   background: #e7e0c8;
-  transition: transform 0.4s var(--ease-out-expo);
 }
 
 .wave-slot[data-featured]::after {
+  inset: 12px 14px -8px;
+  border-radius: 24px;
   background: var(--color-sun);
 }
 
 .wave-card {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 140px;
-  gap: 18px;
   height: 100%;
-  padding: 20px;
-  border-radius: 24px;
   background: #fff;
   border: 1px solid rgb(17 17 17 / 0.08);
   box-shadow:
     0 2px 4px rgb(17 17 17 / 0.04),
-    0 20px 40px -24px rgb(70 58 0 / 0.3);
+    0 16px 32px -22px rgb(70 58 0 / 0.3);
   transition:
     transform 0.4s var(--ease-out-expo),
     box-shadow 0.4s var(--ease-out-expo),
@@ -119,48 +151,126 @@
 
 .wave-card:hover,
 .wave-card:focus-within {
-  transform: translateY(-5px);
+  transform: translateY(-3px);
   border-color: var(--color-sun);
   box-shadow:
     0 2px 4px rgb(17 17 17 / 0.04),
-    0 30px 50px -26px rgb(70 58 0 / 0.42);
+    0 24px 40px -24px rgb(70 58 0 / 0.42);
 }
 
-.wave-card-main {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-}
-
-/* the country, on its own little stage */
-.wave-card-map {
-  position: relative;
+/* ---- compact card ----
+   Three rows beside the country's thumbnail: name + wave type, then the two
+   facts, with the button sharing the last row. The fourth column lets the
+   name run wider than the fact below it.                                  */
+.wave-row {
   display: grid;
-  place-items: center;
-  padding: 40px 10px 10px;
-  border-radius: 16px;
+  grid-template-columns: 84px minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "thumb name name type"
+    "thumb rep  rep  rep"
+    "thumb n    book book";
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 3px;
+  padding: 12px 14px 12px 12px;
+  border-radius: 22px;
+}
+
+/* the country, on its own little stage, with its flag pinned to the corner */
+.wave-thumb {
+  position: relative;
+  grid-area: thumb;
+  width: 84px;
+  height: 84px;
+  padding: 5px;
+  border-radius: 14px;
   background: radial-gradient(120% 100% at 18% 0%, #fff6ad 0%, #fdf3c4 34%, #f3efe2 100%);
   box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.05);
 }
 
-.wave-card-map .wave-type {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-}
-
 .wave-dots {
+  display: block;
   width: 100%;
   height: 100%;
-  max-height: 118px;
+}
+
+.wave-name {
+  grid-area: name;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.wave-row > .wave-type {
+  grid-area: type;
+  justify-self: end;
+}
+
+.wave-fact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-stone);
+}
+
+.wave-fact svg {
+  flex: none;
+  color: #141414;
+}
+
+.wave-fact-rep {
+  grid-area: rep;
+}
+
+.wave-fact-n {
+  grid-area: n;
+}
+
+.wave-book {
+  grid-area: book;
+  justify-self: end;
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13.5px;
+}
+
+/* a narrower card (phones, three columns on a laptop): the button drops to
+   its own full-width row */
+@container (max-width: 383px) {
+  .wave-row {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "thumb name type"
+      "thumb rep  rep"
+      "thumb n    n"
+      "book  book book";
+  }
+
+  .wave-thumb {
+    width: 64px;
+    height: 64px;
+    padding: 4px;
+  }
+
+  .wave-book {
+    justify-self: stretch;
+    height: 38px;
+    margin-top: 9px;
+  }
 }
 
 /* ---- the next wave ---- */
 .wave-card-featured {
   display: flex;
   flex-direction: column;
-  padding: 24px;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 24px;
   background:
     radial-gradient(70% 50% at 100% 0%, rgb(255 229 0 / 0.16), transparent 70%),
     linear-gradient(160deg, #1e1e20, #0c0c0d);
@@ -175,16 +285,54 @@
   box-shadow: 0 36px 60px -28px rgb(0 0 0 / 0.7);
 }
 
-.wave-feature-map {
+/* map on the left, flag and name on the right. The map's column is capped so
+   that it stays a sensible size when the card is very wide (tablets). */
+.wave-feature-body {
   display: grid;
   flex: 1;
-  place-items: center;
-  min-height: 120px;
-  padding: 6px 0 18px;
+  grid-template-columns: minmax(0, min(47%, 210px)) minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
 }
 
-.wave-feature-map .wave-dots {
-  max-height: 178px;
+.wave-feature-map {
+  align-self: stretch;
+  min-height: 132px;
+}
+
+.wave-feature-name {
+  margin-top: 14px;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.wave-feature-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+@container (max-width: 383px) {
+  .wave-feature-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .wave-feature-map {
+    height: 132px;
+  }
+}
+
+.wave-card-featured .wave-fact {
+  font-size: 13.5px;
+  color: rgb(255 255 255 / 0.78);
+}
+
+.wave-card-featured .wave-fact svg {
+  color: var(--color-sun);
 }
 
 .wave-label {
@@ -213,7 +361,7 @@
   padding: 0 12px;
   border-radius: 999px;
   background: #fff;
-  box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.12);
   color: #141414;
   font-size: 12.5px;
   font-weight: 800;
@@ -234,12 +382,18 @@
 /* the flag as a raised, glossy coin */
 .wave-coin {
   position: relative;
+  display: block;
   flex: none;
+  width: fit-content;
   border-radius: 50%;
   box-shadow:
     0 0 0 3px #fff,
     0 0 0 4px rgb(17 17 17 / 0.1),
-    0 8px 14px rgb(60 48 0 / 0.28);
+    0 6px 12px rgb(60 48 0 / 0.28);
+}
+
+.wave-coin > svg {
+  display: block;
 }
 
 .wave-coin::after {
@@ -259,55 +413,76 @@
     0 8px 16px rgb(0 0 0 / 0.6);
 }
 
-.wave-facts {
-  display: grid;
-  gap: 7px;
-  font-size: 14px;
+/* on a thumbnail the coin is a badge on the bottom-right corner */
+.wave-thumb > .wave-coin {
+  position: absolute;
+  right: -7px;
+  bottom: -5px;
+  box-shadow:
+    0 0 0 2.5px #fff,
+    0 4px 9px rgb(60 48 0 / 0.3);
+}
+
+/* ---- "more markets": every month ends with it ---- */
+.wave-more {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  height: 100%;
+  min-height: 60px;
+  padding: 10px 18px 10px 12px;
+  border-radius: 20px;
+  border: 1.5px dashed rgb(17 17 17 / 0.3);
+  color: #141414;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.wave-more:hover,
+.wave-more:focus-visible {
+  border-style: solid;
+  border-color: var(--color-sun);
+  background: #fff;
+}
+
+.wave-more small {
+  display: block;
+  font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.3;
   color: var(--color-stone);
 }
 
-.wave-facts li {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-}
-
-.wave-facts svg {
+.wave-more-plus {
+  display: grid;
   flex: none;
-  margin-top: 0.5px;
-  color: #141414;
-}
-
-.wave-card-main .wave-facts {
-  gap: 6px;
-  font-size: 13.5px;
-  letter-spacing: -0.005em;
-}
-
-.wave-card-main .wave-facts li {
-  gap: 8px;
-}
-
-.wave-card-featured .wave-facts {
-  color: rgb(255 255 255 / 0.74);
-}
-
-.wave-card-featured .wave-facts svg {
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #141414;
   color: var(--color-sun);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1;
 }
 
-@media (max-width: 400px) {
-  .wave-card:not(.wave-card-featured) {
-    grid-template-columns: minmax(0, 1fr) 104px;
-    gap: 14px;
-  }
+.wave-more > svg {
+  flex: none;
+  margin-left: auto;
+  transition: transform 0.5s var(--ease-out-expo);
+}
+
+.wave-more:hover > svg {
+  transform: translateX(4px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wave-card,
-  .wave-slot::after {
+  .wave-more > svg {
     transition: none;
   }
 }
