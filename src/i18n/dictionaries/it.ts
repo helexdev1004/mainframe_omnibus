@@ -158,6 +158,40 @@ export const it: Dictionary = {
       again: "Invia un’altra richiesta",
     },
   },
+  login: {
+    metaTitle: "Accedi — mainframe",
+    metaDescription:
+      "Accedi alla piattaforma omnibus di mainframe per prenotare il tuo posto nelle prossime rilevazioni omnibus.",
+    eyebrow: "Accesso",
+    title: "Bentornati",
+    accent: "su mainframe.",
+    intro: "Accedi per prenotare il tuo posto nelle prossime rilevazioni omnibus.",
+    formTitle: "Accedi al tuo account",
+    fields: {
+      email: "Indirizzo e-mail",
+      password: "Password",
+    },
+    emailPlaceholder: "nome@azienda.it",
+    showPassword: "Mostra la password",
+    hidePassword: "Nascondi la password",
+    forgot: "Password dimenticata?",
+    remember: "Ricordami",
+    errors: {
+      emailRequired: "Inserisci il tuo indirizzo e-mail.",
+      emailInvalid: "Inserisci un indirizzo e-mail valido, ad esempio nome@azienda.it.",
+      passwordRequired: "Inserisci la tua password.",
+      summary: "Controlla i campi evidenziati.",
+    },
+    submit: "Accedi",
+    notice: {
+      title: "L’accesso non è ancora disponibile",
+      body: "I tuoi dati sono nel formato corretto, ma l’accesso non è ancora stato attivato.",
+    },
+    noAccount: "Non hai ancora un account?",
+    noAccountBody:
+      "Gli account vengono creati dal nostro team. Richiedi l’accesso e ti contatteremo per attivare il tuo.",
+    requestAccess: "Richiedi l’accesso",
+  },
   footer: {
     tagline: "La piattaforma omnibus per insight sui consumatori in tutti i mercati.",
     rights: "Tutti i diritti riservati.",

@@ -158,6 +158,40 @@ export const es: Dictionary = {
       again: "Enviar otra solicitud",
     },
   },
+  login: {
+    metaTitle: "Iniciar sesión — mainframe",
+    metaDescription:
+      "Inicia sesión en la plataforma ómnibus de mainframe para reservar tu plaza en las próximas oleadas ómnibus.",
+    eyebrow: "Iniciar sesión",
+    title: "Hola de nuevo",
+    accent: "en mainframe.",
+    intro: "Inicia sesión para reservar tu plaza en las próximas oleadas ómnibus.",
+    formTitle: "Inicia sesión en tu cuenta",
+    fields: {
+      email: "Correo electrónico",
+      password: "Contraseña",
+    },
+    emailPlaceholder: "nombre@empresa.es",
+    showPassword: "Mostrar contraseña",
+    hidePassword: "Ocultar contraseña",
+    forgot: "¿Has olvidado tu contraseña?",
+    remember: "Mantener la sesión iniciada",
+    errors: {
+      emailRequired: "Introduce tu correo electrónico.",
+      emailInvalid: "Introduce un correo electrónico válido, por ejemplo nombre@empresa.es.",
+      passwordRequired: "Introduce tu contraseña.",
+      summary: "Revisa los campos marcados.",
+    },
+    submit: "Iniciar sesión",
+    notice: {
+      title: "El inicio de sesión aún no está disponible",
+      body: "Tus datos tienen el formato correcto, pero el inicio de sesión todavía no se ha activado.",
+    },
+    noAccount: "¿Aún no tienes cuenta?",
+    noAccountBody:
+      "Nuestro equipo se encarga de crear las cuentas. Solicita acceso y nos pondremos en contacto contigo para activar la tuya.",
+    requestAccess: "Solicitar acceso",
+  },
   footer: {
     tagline: "La plataforma ómnibus para insights del consumidor en todos los mercados.",
     rights: "Todos los derechos reservados.",

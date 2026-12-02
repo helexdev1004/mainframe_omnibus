@@ -89,8 +89,9 @@ export default function Header({
             <LanguagePill locale={locale} page={page} label={t.language} compact />
           </div>
           <a
-            href="#"
-            className="hidden text-[15px] font-semibold text-white/90 transition-colors duration-300 hover:text-sun md:block"
+            href={pageHref(locale, "login")}
+            aria-current={page === "login" ? "page" : undefined}
+            className="hidden text-[15px] font-semibold text-white/90 transition-colors duration-300 hover:text-sun aria-[current]:text-sun md:block"
           >
             {t.login}
           </a>
@@ -143,7 +144,11 @@ export default function Header({
                 >
                   {t.cta}
                 </a>
-                <a href="#" className="text-[15px] font-semibold text-white/85 md:hidden">
+                <a
+                  href={pageHref(locale, "login")}
+                  aria-current={page === "login" ? "page" : undefined}
+                  className="text-[15px] font-semibold text-white/85 aria-[current]:text-sun md:hidden"
+                >
                   {t.login}
                 </a>
               </div>

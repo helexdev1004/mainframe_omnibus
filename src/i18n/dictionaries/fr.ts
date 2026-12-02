@@ -160,6 +160,40 @@ export const fr: Dictionary = {
       again: "Envoyer une autre demande",
     },
   },
+  login: {
+    metaTitle: "Connexion — mainframe",
+    metaDescription:
+      "Connectez-vous à la plateforme omnibus mainframe pour réserver votre place dans les prochaines vagues omnibus.",
+    eyebrow: "Connexion",
+    title: "Bon retour",
+    accent: "sur mainframe.",
+    intro: "Connectez-vous pour réserver votre place dans les prochaines vagues omnibus.",
+    formTitle: "Connectez-vous à votre compte",
+    fields: {
+      email: "Adresse e-mail",
+      password: "Mot de passe",
+    },
+    emailPlaceholder: "prenom.nom@entreprise.fr",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    forgot: "Mot de passe oublié ?",
+    remember: "Rester connecté",
+    errors: {
+      emailRequired: "Indiquez votre adresse e-mail.",
+      emailInvalid: "Saisissez une adresse e-mail valide, par exemple prenom.nom@entreprise.fr.",
+      passwordRequired: "Saisissez votre mot de passe.",
+      summary: "Veuillez vérifier les champs signalés.",
+    },
+    submit: "Se connecter",
+    notice: {
+      title: "La connexion n’est pas encore disponible",
+      body: "Vos informations sont au bon format, mais la connexion n’a pas encore été activée.",
+    },
+    noAccount: "Pas encore de compte ?",
+    noAccountBody:
+      "Les comptes sont créés par notre équipe. Demandez un accès et nous reviendrons vers vous pour activer le vôtre.",
+    requestAccess: "Demander un accès",
+  },
   footer: {
     tagline: "La plateforme omnibus pour des insights consommateurs sur tous les marchés.",
     rights: "Tous droits réservés.",

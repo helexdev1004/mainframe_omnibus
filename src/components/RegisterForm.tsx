@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import { isEmail, isName, isVat, normaliseVat } from "@/lib/validation";
+import Field from "./Field";
 import { Alert, ArrowRight, Check } from "./Icons";
 
 /* ------------------------------------------------------------------ */
@@ -16,55 +18,34 @@ type Copy = Dictionary["register"];
 type ErrorKey = keyof Copy["errors"];
 
 const FIELDS = ["firstName", "lastName", "company", "email", "vat"] as const;
-type Field = (typeof FIELDS)[number];
-type Values = Record<Field, string>;
+type FieldName = (typeof FIELDS)[number];
+type Values = Record<FieldName, string>;
 
 const EMPTY: Values = { firstName: "", lastName: "", company: "", email: "", vat: "" };
 
 // What has been typed survives a change of language (same tab only).
 const DRAFT_KEY = "mainframe:register";
 
-/* ---- rules ---- */
-
-// letters from any alphabet, plus the punctuation real names contain
-const NAME = /^[\p{L}\p{M}][\p{L}\p{M}'’. -]*$/u;
-// something@domain.tld – deliberately loose; only a sent email proves an address
-const EMAIL = /^[^\s@]+@([^\s@.]+\.)+[^\s@.]{2,}$/;
-
-/** A tax ID as it would be stored: no spaces, dots, dashes or slashes; upper case. */
-const normaliseVat = (value: string) => value.replace(/[\s./-]/g, "").toUpperCase();
-
-/**
- * VAT and tax IDs differ by country (DE123456789, NL123456789B01,
- * CHE-123.456.789, ten digits in Turkey, as few as two digits after "RO"…),
- * so this only rules out what cannot be one: it must be 4–16 letters and
- * digits once separators are removed, with at least two digits.
- */
-function validVat(value: string) {
-  const id = normaliseVat(value);
-  return /^[A-Z0-9]{4,16}$/.test(id) && (id.match(/\d/g)?.length ?? 0) >= 2;
-}
-
 /** The problem with a field's value, as a key into the error messages, or null. */
-function problem(field: Field, raw: string): ErrorKey | null {
+function problem(field: FieldName, raw: string): ErrorKey | null {
   const value = raw.trim();
   switch (field) {
     case "firstName":
     case "lastName":
       if (!value) return field;
-      return NAME.test(value) ? null : "name";
+      return isName(value) ? null : "name";
     case "company":
       return value.length >= 2 ? null : "company";
     case "email":
       if (!value) return "emailRequired";
-      return EMAIL.test(value) ? null : "emailInvalid";
+      return isEmail(value) ? null : "emailInvalid";
     case "vat":
       if (!value) return "vatRequired";
-      return validVat(value) ? null : "vatInvalid";
+      return isVat(value) ? null : "vatInvalid";
   }
 }
 
-const INPUT: Record<Field, React.InputHTMLAttributes<HTMLInputElement>> = {
+const INPUT: Record<FieldName, React.InputHTMLAttributes<HTMLInputElement>> = {
   firstName: { autoComplete: "given-name", maxLength: 60 },
   lastName: { autoComplete: "family-name", maxLength: 60 },
   company: { autoComplete: "organization", maxLength: 120 },
@@ -82,18 +63,21 @@ const INPUT: Record<Field, React.InputHTMLAttributes<HTMLInputElement>> = {
 export default function RegisterForm({
   t,
   homeHref,
+  loginHref,
 }: {
   t: Copy;
   /** the homepage in this language */
   homeHref: string;
+  /** the login page in this language */
+  loginHref: string;
 }) {
   const id = useId();
   const [values, setValues] = useState<Values>(EMPTY);
   // a field's error shows once it has been left, or once sending was tried
-  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
+  const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [attempted, setAttempted] = useState(false);
   const [sent, setSent] = useState<Values | null>(null);
-  const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
+  const inputs = useRef<Partial<Record<FieldName, HTMLInputElement | null>>>({});
   const confirmation = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -111,12 +95,15 @@ export default function RegisterForm({
   }, [sent]);
 
   const errors = useMemo(
-    () => Object.fromEntries(FIELDS.map((field) => [field, problem(field, values[field])])) as Record<Field, ErrorKey | null>,
+    () =>
+      Object.fromEntries(
+        FIELDS.map((field) => [field, problem(field, values[field])]),
+      ) as Record<FieldName, ErrorKey | null>,
     [values],
   );
   const invalid = FIELDS.filter((field) => errors[field]);
 
-  const update = (field: Field, value: string) => {
+  const update = (field: FieldName, value: string) => {
     const next = { ...values, [field]: value };
     setValues(next);
     try {
@@ -126,7 +113,7 @@ export default function RegisterForm({
     }
   };
 
-  const leave = (field: Field) => {
+  const leave = (field: FieldName) => {
     setTouched((state) => ({ ...state, [field]: true }));
     const tidy = field === "vat" ? values.vat.trim().toUpperCase() : values[field].trim();
     if (tidy !== values[field]) update(field, tidy);
@@ -170,20 +157,20 @@ export default function RegisterForm({
       .replace("{company}", () => sent.company)
       .replace("{email}", () => sent.email);
     return (
-      <div className="reg-card">
-        <div className="reg-panel reg-success" role="status">
-          <span aria-hidden className="reg-success-badge">
+      <div className="auth-card">
+        <div className="auth-panel auth-success" role="status">
+          <span aria-hidden className="auth-success-badge">
             <Check size={30} strokeWidth={2.6} />
           </span>
-          <h2 ref={confirmation} tabIndex={-1} className="display reg-success-title">
+          <h2 ref={confirmation} tabIndex={-1} className="display auth-success-title">
             {t.success.title}
           </h2>
-          <p className="reg-success-body">{body}</p>
+          <p className="auth-success-body">{body}</p>
           <a href={homeHref} className="btn btn-sun mt-8 h-[54px] w-full text-[16px]">
             {t.success.home}
             <ArrowRight size={18} />
           </a>
-          <button type="button" onClick={startAgain} className="reg-text-link mt-5">
+          <button type="button" onClick={startAgain} className="auth-text-link mt-5">
             {t.success.again}
           </button>
         </div>
@@ -191,59 +178,34 @@ export default function RegisterForm({
     );
   }
 
-  const field = (name: Field, placeholder?: string) => {
+  const field = (name: FieldName, placeholder?: string) => {
     const reveal = touched[name] || attempted;
     const error = reveal ? errors[name] : null;
-    const ok = reveal && !errors[name];
-    const inputId = `${id}-${name}`;
-    const hint = name === "vat" && !error;
     return (
-      <div className="field" data-field={name}>
-        <label htmlFor={inputId} className="field-label">
-          {t.fields[name]}
-        </label>
-        <div className="field-control">
-          <input
-            {...INPUT[name]}
-            ref={(element) => {
-              inputs.current[name] = element;
-            }}
-            id={inputId}
-            name={name}
-            required
-            placeholder={placeholder}
-            value={values[name]}
-            onChange={(event) => update(name, event.target.value)}
-            onBlur={() => leave(name)}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined}
-            className="field-input"
-          />
-          {ok && (
-            <span aria-hidden className="field-ok">
-              <Check size={13} strokeWidth={3.2} />
-            </span>
-          )}
-        </div>
-        {hint && (
-          <p id={`${inputId}-hint`} className="field-hint">
-            {t.vatHint}
-          </p>
-        )}
-        {error && (
-          <p id={`${inputId}-error`} className="field-error">
-            <Alert size={16} strokeWidth={2.2} />
-            <span>{t.errors[error]}</span>
-          </p>
-        )}
-      </div>
+      <Field
+        {...INPUT[name]}
+        id={`${id}-${name}`}
+        name={name}
+        label={t.fields[name]}
+        required
+        placeholder={placeholder}
+        value={values[name]}
+        onChange={(event) => update(name, event.target.value)}
+        onBlur={() => leave(name)}
+        error={error ? t.errors[error] : null}
+        hint={name === "vat" ? t.vatHint : undefined}
+        ok={reveal && !errors[name]}
+        inputRef={(element) => {
+          inputs.current[name] = element;
+        }}
+      />
     );
   };
 
   return (
-    <div className="reg-card">
+    <div className="auth-card">
       {/* noValidate: the messages below replace the browser's own bubbles */}
-      <form className="reg-panel" noValidate onSubmit={submit} aria-labelledby={`${id}-title`}>
+      <form className="auth-panel" noValidate onSubmit={submit} aria-labelledby={`${id}-title`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 id={`${id}-title`} className="text-[22px] font-bold tracking-[-0.015em]">
             {t.formTitle}
@@ -273,7 +235,7 @@ export default function RegisterForm({
 
         <p className="mt-5 text-center text-[14.5px] text-stone">
           {t.haveAccount}{" "}
-          <a href="#" className="reg-text-link">
+          <a href={loginHref} className="auth-text-link">
             {t.login}
           </a>
         </p>

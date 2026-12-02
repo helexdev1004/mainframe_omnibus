@@ -157,6 +157,40 @@ export const tr: Dictionary = {
       again: "Başka bir talep gönder",
     },
   },
+  login: {
+    metaTitle: "Giriş yap — mainframe",
+    metaDescription:
+      "Yaklaşan omnibus dalgalarında yerinizi ayırtmak için mainframe omnibus platformuna giriş yapın.",
+    eyebrow: "Giriş",
+    title: "mainframe’e tekrar",
+    accent: "hoş geldiniz.",
+    intro: "Yaklaşan omnibus dalgalarında yerinizi ayırtmak için giriş yapın.",
+    formTitle: "Hesabınıza giriş yapın",
+    fields: {
+      email: "E-posta adresi",
+      password: "Şifre",
+    },
+    emailPlaceholder: "ad@sirket.com",
+    showPassword: "Şifreyi göster",
+    hidePassword: "Şifreyi gizle",
+    forgot: "Şifrenizi mi unuttunuz?",
+    remember: "Oturumum açık kalsın",
+    errors: {
+      emailRequired: "E-posta adresinizi girin.",
+      emailInvalid: "Geçerli bir e-posta adresi girin; örneğin ad@sirket.com.",
+      passwordRequired: "Şifrenizi girin.",
+      summary: "Lütfen işaretli alanları kontrol edin.",
+    },
+    submit: "Giriş yap",
+    notice: {
+      title: "Giriş henüz kullanılamıyor",
+      body: "Bilgileriniz doğru biçimde, ancak giriş henüz etkinleştirilmedi.",
+    },
+    noAccount: "Henüz hesabınız yok mu?",
+    noAccountBody:
+      "Hesaplar ekibimiz tarafından oluşturulur. Erişim talep edin; hesabınızı etkinleştirmek için sizinle iletişime geçelim.",
+    requestAccess: "Erişim talep edin",
+  },
   footer: {
     tagline: "Pazarlar genelinde tüketici içgörüleri için omnibus platformu.",
     rights: "Tüm hakları saklıdır.",

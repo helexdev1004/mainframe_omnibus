@@ -160,6 +160,40 @@ export const pl: Dictionary = {
       again: "Wyślij kolejną prośbę",
     },
   },
+  login: {
+    metaTitle: "Zaloguj się — mainframe",
+    metaDescription:
+      "Zaloguj się na platformie omnibusowej mainframe, aby zarezerwować miejsce w nadchodzących falach omnibusa.",
+    eyebrow: "Logowanie",
+    title: "Witaj ponownie",
+    accent: "w mainframe.",
+    intro: "Zaloguj się, aby zarezerwować miejsce w nadchodzących falach omnibusa.",
+    formTitle: "Zaloguj się na swoje konto",
+    fields: {
+      email: "Adres e-mail",
+      password: "Hasło",
+    },
+    emailPlaceholder: "imie@firma.pl",
+    showPassword: "Pokaż hasło",
+    hidePassword: "Ukryj hasło",
+    forgot: "Nie pamiętasz hasła?",
+    remember: "Nie wylogowuj mnie",
+    errors: {
+      emailRequired: "Podaj swój adres e-mail.",
+      emailInvalid: "Podaj prawidłowy adres e-mail, na przykład imie@firma.pl.",
+      passwordRequired: "Podaj hasło.",
+      summary: "Sprawdź zaznaczone pola.",
+    },
+    submit: "Zaloguj się",
+    notice: {
+      title: "Logowanie nie jest jeszcze dostępne",
+      body: "Dane mają prawidłowy format, ale logowanie nie zostało jeszcze uruchomione.",
+    },
+    noAccount: "Nie masz jeszcze konta?",
+    noAccountBody:
+      "Konta zakłada nasz zespół. Poproś o dostęp, a skontaktujemy się z Tobą, aby aktywować Twoje konto.",
+    requestAccess: "Poproś o dostęp",
+  },
   footer: {
     tagline: "Platforma omnibusowa do insightów konsumenckich na wielu rynkach.",
     rights: "Wszelkie prawa zastrzeżone.",

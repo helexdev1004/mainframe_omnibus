@@ -53,12 +53,9 @@ export default function RootShell({
 export function buildMetadata(locale: Locale, page: PageKey = "home"): Metadata {
   const dictionary = getDictionary(locale);
   const meta =
-    page === "register"
-      ? {
-          title: dictionary.register.metaTitle,
-          description: dictionary.register.metaDescription,
-        }
-      : dictionary.meta;
+    page === "home"
+      ? dictionary.meta
+      : { title: dictionary[page].metaTitle, description: dictionary[page].metaDescription };
   const site = process.env.SITE_URL?.replace(/\/+$/, "");
   const address = (target: Locale) => `${site}${localeHref(target)}${PAGES[page]}`;
 

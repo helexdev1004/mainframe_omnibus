@@ -165,6 +165,42 @@ export const en = {
       again: "Send another request",
     },
   },
+  // The login page. There is no sign-in behind it yet: a correctly filled
+  // form shows `notice` instead of logging anyone in.
+  login: {
+    metaTitle: "Log in — mainframe",
+    metaDescription:
+      "Log in to the mainframe omnibus platform to book your place in upcoming omnibus waves.",
+    eyebrow: "Log in",
+    title: "Welcome back",
+    accent: "to mainframe.",
+    intro: "Log in to book your place in upcoming omnibus waves.",
+    formTitle: "Log in to your account",
+    fields: {
+      email: "Email address",
+      password: "Password",
+    },
+    emailPlaceholder: "name@company.com",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    forgot: "Forgot password?",
+    remember: "Keep me logged in",
+    errors: {
+      emailRequired: "Enter your email address.",
+      emailInvalid: "Enter a valid email address, like name@company.com.",
+      passwordRequired: "Enter your password.",
+      summary: "Please check the highlighted fields.",
+    },
+    submit: "Log in",
+    notice: {
+      title: "Logging in is not available yet",
+      body: "Your details are in the right format, but signing in has not been switched on yet.",
+    },
+    noAccount: "No account yet?",
+    noAccountBody:
+      "Accounts are set up by our team. Request access and we will be in touch to activate yours.",
+    requestAccess: "Request access",
+  },
   footer: {
     tagline: "The omnibus platform for consumer insights across markets.",
     rights: "All rights reserved.",

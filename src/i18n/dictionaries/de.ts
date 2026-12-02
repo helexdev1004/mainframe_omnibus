@@ -159,6 +159,40 @@ export const de: Dictionary = {
       again: "Weitere Anfrage senden",
     },
   },
+  login: {
+    metaTitle: "Anmelden — mainframe",
+    metaDescription:
+      "Melden Sie sich bei der Omnibus-Plattform von mainframe an, um Ihren Platz in kommenden Omnibus-Wellen zu buchen.",
+    eyebrow: "Anmelden",
+    title: "Willkommen zurück",
+    accent: "bei mainframe.",
+    intro: "Melden Sie sich an, um Ihren Platz in kommenden Omnibus-Wellen zu buchen.",
+    formTitle: "Bei Ihrem Konto anmelden",
+    fields: {
+      email: "E-Mail-Adresse",
+      password: "Passwort",
+    },
+    emailPlaceholder: "name@unternehmen.de",
+    showPassword: "Passwort anzeigen",
+    hidePassword: "Passwort verbergen",
+    forgot: "Passwort vergessen?",
+    remember: "Angemeldet bleiben",
+    errors: {
+      emailRequired: "Geben Sie Ihre E-Mail-Adresse ein.",
+      emailInvalid: "Geben Sie eine gültige E-Mail-Adresse ein, z. B. name@unternehmen.de.",
+      passwordRequired: "Geben Sie Ihr Passwort ein.",
+      summary: "Bitte prüfen Sie die markierten Felder.",
+    },
+    submit: "Anmelden",
+    notice: {
+      title: "Die Anmeldung ist noch nicht verfügbar",
+      body: "Ihre Angaben haben das richtige Format, die Anmeldung ist jedoch noch nicht freigeschaltet.",
+    },
+    noAccount: "Noch kein Konto?",
+    noAccountBody:
+      "Konten werden von unserem Team eingerichtet. Fordern Sie Zugang an – wir melden uns bei Ihnen, um Ihr Konto freizuschalten.",
+    requestAccess: "Zugang anfordern",
+  },
   footer: {
     tagline: "Die Omnibus-Plattform für Consumer Insights in allen Märkten.",
     rights: "Alle Rechte vorbehalten.",
