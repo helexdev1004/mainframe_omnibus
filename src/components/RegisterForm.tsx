@@ -221,6 +221,8 @@ export default function RegisterForm({
           <div className="sm:col-span-2">{field("vat", t.vatPlaceholder)}</div>
         </div>
 
+        <div aria-hidden className="auth-spring" />
+
         {attempted && invalid.length > 0 && (
           <p role="alert" className="field-error mt-6">
             <Alert size={16} strokeWidth={2.2} />

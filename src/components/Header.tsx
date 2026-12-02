@@ -64,7 +64,7 @@ export default function Header({
           <Image
             src={logo}
             alt="mainframe"
-            priority
+            preload
             className="h-[22px] w-auto sm:h-[30px]"
           />
         </a>

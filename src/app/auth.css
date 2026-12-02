@@ -36,6 +36,96 @@
   pointer-events: none;
 }
 
+/* ---- layout ----
+   One column on small screens: label, headline, form, aside.
+
+   Two columns from 1024px, lined up top and bottom:
+
+     label      |
+     -----------+------------  ← the card's top edge is level with the top
+     headline   |  form card      of the headline's capitals
+     intro      |
+     aside      |
+     -----------+------------  ← both columns end on the same line
+
+   The bottom line holds whichever column is taller: the card grows to meet
+   a longer left column, and the login page's panel grows to meet a taller
+   card (when the form shows its messages, for instance).
+
+   A card that grows keeps its fields at the top and its button at the
+   bottom; the slack opens between them (.auth-spring). Nothing the visitor
+   is typing into moves when a message appears.                            */
+.auth-grid {
+  --auth-title: clamp(2.5rem, 4.6vw, 4.1rem);
+  display: grid;
+  gap: 40px;
+}
+
+.auth-intro > .eyebrow {
+  display: flex;
+  margin-bottom: 20px;
+}
+
+.auth-title {
+  font-size: var(--auth-title);
+}
+
+@media (min-width: 1024px) {
+  /* on smaller desktops the card gives up some width, so the text beside
+     it wraps less and the two columns stay close in height */
+  .auth-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(540px, 48%));
+    grid-template-rows: auto auto 1fr;
+    gap: 0 clamp(40px, 5vw, 64px);
+  }
+
+  /* the wrapper dissolves: its two children become grid items */
+  .auth-intro {
+    display: contents;
+  }
+
+  .auth-intro > .eyebrow {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .auth-heading {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .auth-form {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    display: flex;
+    flex-direction: column;
+    /* a headline's capitals start a hair below the top of its line box */
+    margin-top: calc(var(--auth-title) * 0.025);
+  }
+
+  .auth-form > .auth-card,
+  .auth-form .auth-panel {
+    flex: 1;
+  }
+
+  .auth-form > .auth-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .auth-aside {
+    grid-column: 1;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    margin-top: 48px;
+  }
+
+  .auth-aside > .auth-invite {
+    flex: 1;
+  }
+}
+
 /* ---- under the introduction ---- */
 .auth-aside-title {
   display: flex;
@@ -123,11 +213,19 @@
 }
 
 .auth-panel {
+  display: flex;
+  flex-direction: column;
   padding: 26px 22px 24px;
   border-radius: 28px;
   background: #fff;
   color: #141414;
   box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.7);
+}
+
+/* takes up the slack when a card is taller than its contents: sits between
+   the fields and the button, so each stays at its own end of the card */
+.auth-spring {
+  flex: 1;
 }
 
 @media (min-width: 640px) {
@@ -290,6 +388,7 @@
 
 .auth-check {
   display: inline-flex;
+  align-self: flex-start; /* only as wide as its text, so only that is clickable */
   align-items: center;
   gap: 10px;
   font-size: 14.5px;
@@ -333,9 +432,8 @@
 
 /* ---- registration: confirmation ---- */
 .auth-success {
-  display: flex;
-  flex-direction: column;
   align-items: center;
+  justify-content: center;
   padding-top: 44px;
   padding-bottom: 34px;
   text-align: center;

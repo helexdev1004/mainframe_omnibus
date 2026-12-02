@@ -154,6 +154,8 @@ export default function LoginForm({ t }: { t: Copy }) {
           {t.remember}
         </label>
 
+        <div aria-hidden className="auth-spring" />
+
         {attempted && (emailProblem || passwordProblem) && (
           <p role="alert" className="field-error mt-6">
             <Alert size={16} strokeWidth={2.2} />

@@ -59,6 +59,8 @@ Pages are listed in `PAGES` in `src/i18n/config.ts`. Each needs a route in both 
 
 Registration and login share their frame (`AuthLayout.tsx`), their inputs (`Field.tsx`), their rules (`src/lib/validation.ts`) and their styles (`src/app/auth.css`).
 
+On wide screens the two columns are lined up: the form card's top edge is level with the top of the headline (the small label sits above that line), and both columns end on the same line. A card that has to grow to reach that line keeps its fields at the top and its button at the bottom. The grid is `.auth-grid` in `auth.css`.
+
 **Neither form talks to a server yet.** Both validate in the browser only; each form's `submit` function is marked as the place where a backend call belongs.
 
 In both forms a field's error appears once the field has been left, or once sending was attempted, and focus moves to the first field that needs attention.

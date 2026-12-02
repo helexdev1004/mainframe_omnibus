@@ -11,7 +11,9 @@ const delay = (seconds: number) => ({ "--d": `${seconds}s` }) as React.CSSProper
  * with the introduction on the left and a white form card on the right.
  *
  * Phones read top to bottom: introduction, form, then `aside`.
- * Wide screens keep the form beside the other two.
+ * Wide screens put the form beside the other two, with its top edge level
+ * with the top of the headline and the small label above that line. The
+ * grid that does this is `.auth-grid` in src/app/auth.css.
  */
 export default function AuthLayout({
   locale,
@@ -46,27 +48,30 @@ export default function AuthLayout({
           <div aria-hidden className="auth-dots" />
           <div aria-hidden className="auth-glow" />
 
-          <div className="relative mx-auto grid max-w-[1320px] gap-x-16 gap-y-10 px-5 pb-20 pt-[124px] sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] lg:grid-rows-[auto_1fr] lg:gap-y-12 lg:px-10 lg:pb-28 lg:pt-[164px]">
-            <div className="fade-up lg:col-start-1 lg:row-start-1" style={delay(0.05)}>
-              <p className="eyebrow">{eyebrow}</p>
-              <h1 className="display mt-5 text-[clamp(2.5rem,4.6vw,4.1rem)]">
-                {title}
-                <br />
-                <em className="text-sun">{accent}</em>
-              </h1>
-              <p className="mt-6 max-w-[500px] text-[18px] leading-[1.55] text-white/75 sm:text-[19px]">
-                {intro}
+          <div className="auth-grid relative mx-auto max-w-[1320px] px-5 pb-20 pt-[124px] sm:px-8 lg:px-10 lg:pb-28 lg:pt-[164px]">
+            {/* on wide screens this wrapper dissolves, so the label and the
+                headline block take their own places in the grid */}
+            <div className="auth-intro">
+              <p className="eyebrow fade-up" style={delay(0.05)}>
+                {eyebrow}
               </p>
+              <div className="auth-heading fade-up" style={delay(0.05)}>
+                <h1 className="display auth-title">
+                  {title}
+                  <br />
+                  <em className="text-sun">{accent}</em>
+                </h1>
+                <p className="mt-6 max-w-[500px] text-[18px] leading-[1.55] text-white/75 sm:text-[19px]">
+                  {intro}
+                </p>
+              </div>
             </div>
 
-            <div
-              className="fade-up lg:col-start-2 lg:row-span-2 lg:row-start-1"
-              style={delay(0.18)}
-            >
+            <div className="auth-form fade-up" style={delay(0.18)}>
               {children}
             </div>
 
-            <div className="fade-up lg:col-start-1 lg:row-start-2" style={delay(0.3)}>
+            <div className="auth-aside fade-up" style={delay(0.3)}>
               {aside}
             </div>
           </div>
