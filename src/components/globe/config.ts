@@ -47,6 +47,27 @@ export const LINKS: [number, number][] = [
   [0, 1], [1, 4], [0, 3], [0, 2], [2, 5], [4, 5], [3, 2], [1, 2],
 ];
 export const ARC_STEPS = 24;
+/**
+ * How the arcs between hub cities are drawn: a white line over a dark
+ * outline, laid on top of the scene rather than added to it as light.
+ * They must not be gold – on a globe of gold dots a gold line cannot be told
+ * apart from the land beneath it – and the outline keeps the white legible
+ * where it crosses lit land.
+ */
+export const ARC_STYLE = {
+  /** opacity of the resting line; the travelling pulse takes it up to 1 */
+  line: 0.66,
+  /** opacity of the dark outline */
+  outline: 0.6,
+  /** tube radii for the WebGL renderer, in globe radii */
+  lineRadius: 0.0034,
+  outlineRadius: 0.0082,
+  /** stroke widths for the Canvas 2D renderer, in CSS pixels */
+  lineWidth: 1.8,
+  outlineWidth: 4.4,
+  /** how much wider the line gets at the head of the pulse (Canvas 2D) */
+  pulseWidth: 1.5,
+};
 /** Per-arc animation of the travelling pulse: phase offset and speed. */
 export const arcTiming = (index: number) => ({
   offset: index * 0.29,

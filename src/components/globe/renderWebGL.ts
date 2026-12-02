@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import {
   ARC_STEPS,
+  ARC_STYLE,
   BEACON_HALF,
   CAMERA_Z,
   DOT_SIZE,
@@ -163,11 +164,16 @@ export function createWebGLRenderer(): GlobeRenderer {
       ),
     );
     beacons.frustumCulled = false;
+    beacons.renderOrder = 3; // glow on top of the arcs that end here
     spinGroup.add(beacons);
   }
 
-  /* ---- arcs between markets: eight tubes merged into one draw call ---- */
-  {
+  /* ---- arcs between hub cities ----
+     A white line over a dark outline (see ARC_STYLE). Unlike everything
+     else here they use normal blending, not additive, and are ordered after
+     the dots, so they sit on top of the scene instead of melting into it.
+     Each is all eight tubes merged into one draw call.                      */
+  const arcGeometry = (radius: number) => {
     const vertices: number[] = [];
     const uvs: number[] = [];
     const info: number[] = [];
@@ -176,7 +182,7 @@ export function createWebGLRenderer(): GlobeRenderer {
       const points = arcPoints(MARKET_VECTORS[a], MARKET_VECTORS[b], ARC_STEPS).map(
         (point) => new THREE.Vector3(...point),
       );
-      const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 48, 0.0027, 5, false);
+      const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 48, radius, 6, false);
       const base = vertices.length / 3;
       const tubePositions = tube.attributes.position.array;
       const tubeUvs = tube.attributes.uv.array;
@@ -194,19 +200,37 @@ export function createWebGLRenderer(): GlobeRenderer {
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geometry.setAttribute("aArc", new THREE.Float32BufferAttribute(info, 2));
     geometry.setIndex(index);
-    const arcs = new THREE.Mesh(
-      geometry,
-      track(
-        glow({
-          vertexShader: arcVertex,
-          fragmentShader: arcFragment,
-          uniforms: { uTime, uIntro: uIntroFx },
-        }),
-      ),
-    );
-    arcs.frustumCulled = false;
-    spinGroup.add(arcs);
-  }
+    return geometry;
+  };
+
+  const arcOutlineMaterial = track(
+    new THREE.MeshBasicMaterial({
+      color: 0x0a0a0b,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    }),
+  );
+  const arcOutline = new THREE.Mesh(arcGeometry(ARC_STYLE.outlineRadius), arcOutlineMaterial);
+  arcOutline.frustumCulled = false;
+  arcOutline.renderOrder = 1;
+  spinGroup.add(arcOutline);
+
+  const arcs = new THREE.Mesh(
+    arcGeometry(ARC_STYLE.lineRadius),
+    track(
+      new THREE.ShaderMaterial({
+        vertexShader: arcVertex,
+        fragmentShader: arcFragment,
+        transparent: true,
+        depthWrite: false,
+        uniforms: { uTime, uIntro: uIntroFx, uLine: { value: ARC_STYLE.line } },
+      }),
+    ),
+  );
+  arcs.frustumCulled = false;
+  arcs.renderOrder = 2;
+  spinGroup.add(arcs);
 
   /* ---- orbit rings ---- */
   const orbits = ORBITS.map((def) => {
@@ -289,6 +313,7 @@ export function createWebGLRenderer(): GlobeRenderer {
       uIntroDots.value = frame.intro;
       uIntroLines.value = frame.lines;
       uIntroFx.value = frame.fx;
+      arcOutlineMaterial.opacity = ARC_STYLE.outline * frame.fx;
 
       spinGroup.rotation.y = frame.spin;
       tiltGroup.rotation.x = frame.tilt;

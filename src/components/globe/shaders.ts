@@ -151,20 +151,19 @@ export const arcVertex = /* glsl */ `
   }
 `;
 
+// White, and drawn with normal (not additive) blending over a dark outline:
+// see ARC_STYLE in config.ts for why the arcs are not gold.
 export const arcFragment = /* glsl */ `
   uniform float uIntro;
+  uniform float uLine;       // opacity of the resting line
   varying float vAlong;
   varying float vHead;
-
-  ${PALETTE}
 
   void main() {
     float behind = vHead - vAlong;
     float f = max(1.0 - behind * 1.6, 0.0);
     float trail = step(0.0, behind) * f * f * f * f;
-    float ends = smoothstep(0.0, 0.08, vAlong) * (1.0 - smoothstep(0.92, 1.0, vAlong));
-    float a = (0.22 + trail * 0.9) * (0.35 + 0.65 * ends);
-    gl_FragColor = vec4(mix(SUN, HOT, trail), a * uIntro);
+    gl_FragColor = vec4(vec3(1.0), mix(uLine, 1.0, trail) * uIntro);
   }
 `;
 

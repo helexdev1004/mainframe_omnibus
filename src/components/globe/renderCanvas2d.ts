@@ -4,6 +4,7 @@
 // projected here in JavaScript and drawn additively.
 import {
   ARC_STEPS,
+  ARC_STYLE,
   AXIS_LEAN,
   BEACON_HALF,
   CAMERA_Z,
@@ -32,6 +33,7 @@ const TAU = Math.PI * 2;
 // record. These are needed thousands of times a frame, so keep local copies.
 const cameraZ = CAMERA_Z;
 const arcSteps = ARC_STEPS;
+const arcStyle = ARC_STYLE;
 const ringPoint = orbitPoint;
 const fract = (x: number) => x - Math.floor(x);
 const smoothstep = (a: number, b: number, x: number) => {
@@ -122,6 +124,21 @@ export function createCanvasRenderer(): GlobeRenderer {
   const lineY = new Float32Array(RING_SEGMENTS + 1);
   const lineOn = new Uint8Array(RING_SEGMENTS + 1);
   const point: Vec3 = [0, 0, 0];
+
+  /** Starts a path through the visible stretches of the projected line. */
+  const traceVisible = (segments: number) => {
+    ctx.beginPath();
+    let drawing = false;
+    for (let s = 0; s <= segments; s++) {
+      if (!lineOn[s]) {
+        drawing = false;
+        continue;
+      }
+      if (drawing) ctx.lineTo(lineX[s], lineY[s]);
+      else ctx.moveTo(lineX[s], lineY[s]);
+      drawing = true;
+    }
+  };
 
   let width = 1;
   let height = 1;
@@ -391,8 +408,12 @@ export function createCanvasRenderer(): GlobeRenderer {
       });
 
       if (frame.fx > 0.004) {
-        /* ------------------------------ arcs ------------------------------ */
-        ctx.lineWidth = 1.2;
+        /* ------------------------------ arcs ------------------------------
+           A white line over a dark outline (see ARC_STYLE). These are laid
+           on top of the scene ("source-over") instead of added to it as
+           light, so they read against gold land and dark sea alike.        */
+        ctx.globalCompositeOperation = "source-over";
+        ctx.lineJoin = "round";
         arcs.forEach((points, index) => {
           const { offset, speed } = arcTiming(index);
           const pulse = fract(time * speed + offset) * 1.7;
@@ -406,21 +427,35 @@ export function createCanvasRenderer(): GlobeRenderer {
             lineY[s] = cy - wy * project;
             lineOn[s] = occluded(wx, wy, wz) ? 0 : 1;
           }
+
+          // the outline, then the line, each as one continuous stroke
+          ctx.lineCap = "round";
+          ctx.lineWidth = arcStyle.outlineWidth;
+          ctx.strokeStyle = `rgba(10,10,11,${(arcStyle.outline * frame.fx).toFixed(3)})`;
+          traceVisible(arcSteps);
+          ctx.stroke();
+          ctx.lineWidth = arcStyle.lineWidth;
+          ctx.strokeStyle = `rgba(255,255,255,${(arcStyle.line * frame.fx).toFixed(3)})`;
+          traceVisible(arcSteps);
+          ctx.stroke();
+
+          // the pulse travelling along it: brighter and a little wider
+          ctx.lineCap = "butt";
           for (let s = 0; s < arcSteps; s++) {
             if (!lineOn[s] || !lineOn[s + 1]) continue;
-            const u = (s + 0.5) / arcSteps;
-            const behind = pulse - u;
-            const f = Math.max(1 - behind * 1.6, 0);
-            const trail = behind >= 0 ? f ** 4 : 0;
-            const ends = smoothstep(0, 0.08, u) * (1 - smoothstep(0.92, 1, u));
-            const alpha = (0.22 + trail * 0.9) * (0.35 + 0.65 * ends) * frame.fx;
-            ctx.strokeStyle = rgba(ramp(1 + trail), Math.min(alpha, 1));
+            const behind = pulse - (s + 0.5) / arcSteps;
+            if (behind < 0) continue;
+            const trail = Math.max(1 - behind * 1.6, 0) ** 4;
+            if (trail < 0.02) continue;
+            ctx.lineWidth = arcStyle.lineWidth + trail * arcStyle.pulseWidth;
+            ctx.strokeStyle = `rgba(255,255,255,${(trail * frame.fx).toFixed(3)})`;
             ctx.beginPath();
             ctx.moveTo(lineX[s], lineY[s]);
             ctx.lineTo(lineX[s + 1], lineY[s + 1]);
             ctx.stroke();
           }
         });
+        ctx.globalCompositeOperation = "lighter";
 
         /* ----------------------------- beacons ----------------------------- */
         MARKET_VECTORS.forEach((market, index) => {
