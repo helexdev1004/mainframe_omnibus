@@ -45,6 +45,30 @@ Things that keep long translations fitting:
 
 Changing language is an ordinary page load. The switcher remembers which section you were reading and returns you to it (`RestorePosition`).
 
+## Pages
+
+| Page | Address | Component |
+| --- | --- | --- |
+| Homepage | `/` and `/<code>/` | `HomePage` |
+| Registration | `/register/` and `/<code>/register/` | `RegisterPage` |
+
+Pages are listed in `PAGES` in `src/i18n/config.ts`. Each needs a route in both `src/app/(default)` and `src/app/[lang]`, and its copy in every dictionary. `pageHref(locale, page)` gives a page's address; links between pages and languages are plain `<a>` elements (ordinary page loads), not `next/link`.
+
+### Registration
+
+Accounts are created by the mainframe team, so the page is a request for access: first name, last name, company name, email address and company VAT / tax ID.
+
+**The form does not send anything yet.** `RegisterForm.tsx` validates in the browser and then shows a confirmation; the `submit` function is where a backend call belongs.
+
+Validation rules (all fields required):
+
+- Names: letters from any alphabet, plus spaces, hyphens, apostrophes and full stops.
+- Company: at least two characters.
+- Email: `something@domain.tld`. Deliberately loose; only a sent email proves an address.
+- VAT / tax ID: formats differ by country, so the check only rules out what cannot be one. After removing spaces, dots, dashes and slashes it must be 4 to 16 letters and digits, with at least two digits.
+
+A field's error appears once the field has been left, or once sending was attempted. What has been typed is kept in the tab's session storage, so it survives a change of language.
+
 ## Layout of the code
 
 | Path | What it holds |

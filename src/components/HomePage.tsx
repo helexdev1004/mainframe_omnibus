@@ -1,4 +1,4 @@
-import type { Locale } from "@/i18n/config";
+import { pageHref, type Locale } from "@/i18n/config";
 import { getDictionary, getMarkets, getSchedule } from "@/i18n";
 import CallToAction from "./CallToAction";
 import Footer from "./Footer";
@@ -30,7 +30,7 @@ export default function HomePage({ locale }: { locale: Locale }) {
         <HowItWorks t={t.how} />
         <Markets t={t.markets} markets={getMarkets(locale)} />
         <WhyMainframe t={t.why} />
-        <CallToAction t={t.cta} />
+        <CallToAction t={t.cta} registerHref={pageHref(locale, "register")} />
       </main>
       <Footer locale={locale} t={t.footer} header={t.header} />
     </>

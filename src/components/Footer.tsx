@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { Locale } from "@/i18n/config";
+import { pageHref, type Locale, type PageKey } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 // imported (not referenced by URL) so the path survives a basePath deploy
 import logo from "../../public/brand/mainframe-logo.png";
@@ -7,19 +7,23 @@ import LanguagePill from "./LanguageSwitcher";
 
 export default function Footer({
   locale,
+  page = "home",
   t,
   header,
 }: {
   locale: Locale;
+  /** which page this footer is on */
+  page?: PageKey;
   t: Dictionary["footer"];
   /** the footer repeats the header's menu and language labels */
   header: Dictionary["header"];
 }) {
+  const home = page === "home" ? "" : pageHref(locale);
   const links = [
-    { label: header.nav.waves, href: "#waves" },
-    { label: header.nav.how, href: "#how-it-works" },
-    { label: header.nav.markets, href: "#markets" },
-    { label: header.nav.about, href: "#about" },
+    { label: header.nav.waves, href: `${home}#waves` },
+    { label: header.nav.how, href: `${home}#how-it-works` },
+    { label: header.nav.markets, href: `${home}#markets` },
+    { label: header.nav.about, href: `${home}#about` },
   ];
 
   return (
@@ -27,7 +31,7 @@ export default function Footer({
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-10">
         <div className="flex flex-col gap-8 py-10 lg:flex-row lg:items-center lg:gap-x-10 lg:py-9">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <a href="#top" aria-label={t.top} className="shrink-0">
+            <a href={home || "#top"} aria-label={page === "home" ? t.top : header.home} className="shrink-0">
               <Image src={logo} alt="mainframe" className="h-[30px] w-auto" />
             </a>
             <span className="hidden h-9 w-px shrink-0 bg-white/15 sm:mx-2 sm:block" />
@@ -49,7 +53,7 @@ export default function Footer({
           </nav>
 
           <div className="shrink-0">
-            <LanguagePill locale={locale} label={header.language} placement="top" />
+            <LanguagePill locale={locale} page={page} label={header.language} placement="top" />
           </div>
         </div>
 

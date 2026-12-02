@@ -109,6 +109,56 @@ export const de: Dictionary = {
     meeting: "Termin buchen",
     access: "Zugang anfordern",
   },
+  register: {
+    metaTitle: "Zugang anfordern — mainframe",
+    metaDescription:
+      "Fordern Sie Zugang zur Omnibus-Plattform von mainframe an. Nennen Sie uns Ihre Daten und Ihr Unternehmen – unser Team richtet Ihr Konto ein.",
+    eyebrow: "Zugang anfordern",
+    title: "Ihr Zugang zur",
+    accent: "Omnibus-Plattform.",
+    intro:
+      "Konten werden von unserem Team eingerichtet. Nennen Sie uns Ihre Daten und Ihr Unternehmen – wir melden uns bei Ihnen, um Ihren Zugang freizuschalten.",
+    nextTitle: "So geht es weiter",
+    next: [
+      { title: "Sie senden Ihre Anfrage", body: "Das dauert weniger als eine Minute." },
+      { title: "Wir prüfen Ihre Angaben", body: "Unser Team sieht sich Ihre Angaben an." },
+      { title: "Wir richten Ihr Konto ein", body: "Sie erhalten Ihre Zugangsdaten per E-Mail." },
+    ],
+    formTitle: "Ihre Angaben",
+    formHint: "Alle Felder sind Pflichtfelder.",
+    fields: {
+      firstName: "Vorname",
+      lastName: "Nachname",
+      company: "Firmenname",
+      email: "E-Mail-Adresse",
+      vat: "USt-IdNr. / Steuernummer",
+    },
+    emailPlaceholder: "name@unternehmen.de",
+    vatPlaceholder: "DE123456789",
+    vatHint:
+      "Ihre Umsatzsteuer-Identifikationsnummer oder nationale Steuernummer, gegebenenfalls mit Länderkürzel.",
+    errors: {
+      firstName: "Geben Sie Ihren Vornamen ein.",
+      lastName: "Geben Sie Ihren Nachnamen ein.",
+      name: "Bitte nur Buchstaben verwenden.",
+      company: "Geben Sie Ihren Firmennamen ein.",
+      emailRequired: "Geben Sie Ihre E-Mail-Adresse ein.",
+      emailInvalid: "Geben Sie eine gültige E-Mail-Adresse ein, z. B. name@unternehmen.de.",
+      vatRequired: "Geben Sie die USt-IdNr. oder Steuernummer Ihres Unternehmens ein.",
+      vatInvalid:
+        "Das sieht nicht nach einer USt-IdNr. oder Steuernummer aus. Bitte nur Buchstaben und Ziffern verwenden.",
+      summary: "Bitte prüfen Sie die markierten Felder.",
+    },
+    submit: "Zugang anfordern",
+    haveAccount: "Sie haben bereits ein Konto?",
+    login: "Anmelden",
+    success: {
+      title: "Anfrage erhalten",
+      body: "Vielen Dank, {name}. Wir prüfen die Angaben zu {company} und schreiben Ihnen an {email}, sobald Ihr Zugang freigeschaltet ist.",
+      home: "Zur Startseite",
+      again: "Weitere Anfrage senden",
+    },
+  },
   footer: {
     tagline: "Die Omnibus-Plattform für Consumer Insights in allen Märkten.",
     rights: "Alle Rechte vorbehalten.",

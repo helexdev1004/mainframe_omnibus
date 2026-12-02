@@ -24,6 +24,28 @@ export const LANGUAGES: Record<Locale, { label: string; flag: string }> = {
 export const isLocale = (value: string): value is Locale =>
   (LOCALES as readonly string[]).includes(value);
 
-/** A language's homepage. next/link adds the deployment's base path. */
+/** A language's homepage, relative to the site (without the base path). */
 export const localeHref = (locale: Locale) =>
   locale === DEFAULT_LOCALE ? "/" : `/${locale}/`;
+
+/**
+ * The pages that exist in every language, as paths under that language's
+ * homepage. A page added here needs a route in both app/(default) and
+ * app/[lang].
+ */
+export const PAGES = { home: "", register: "register/" } as const;
+export type PageKey = keyof typeof PAGES;
+
+// Where the site is mounted (set by next.config.ts for GitHub Pages).
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
+/**
+ * The address of a page in a language, ready for a plain <a href>.
+ *
+ * Links between pages and between languages are plain anchors on purpose:
+ * each one is then an ordinary page load. (With next/link, pages that share
+ * a layout swap in place and the router scrolls by itself, which fights the
+ * site's own scroll handling.)
+ */
+export const pageHref = (locale: Locale, page: PageKey = "home") =>
+  `${BASE_PATH}${localeHref(locale)}${PAGES[page]}`;

@@ -2,7 +2,14 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 import { ArrowRight } from "./Icons";
 import Reveal from "./Reveal";
 
-export default function CallToAction({ t }: { t: Dictionary["cta"] }) {
+export default function CallToAction({
+  t,
+  registerHref,
+}: {
+  t: Dictionary["cta"];
+  /** the registration page in this language */
+  registerHref: string;
+}) {
   return (
     <section id="cta" className="relative bg-paper">
       <div className="relative isolate overflow-hidden rounded-t-[36px] bg-sun sm:rounded-t-[44px]">
@@ -62,7 +69,7 @@ export default function CallToAction({ t }: { t: Dictionary["cta"] }) {
               {t.meeting}
               <ArrowRight size={18} />
             </a>
-            <a href="#" className="btn btn-outline-ink h-[58px] px-8 text-[16.5px]">
+            <a href={registerHref} className="btn btn-outline-ink h-[58px] px-8 text-[16.5px]">
               {t.access}
             </a>
           </Reveal>

@@ -88,6 +88,19 @@ export const TrendUp = (p: IconProps) => (
   </Icon>
 );
 
+export const Check = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </Icon>
+);
+
+export const Alert = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5.5M12 16.4v.1" />
+  </Icon>
+);
+
 export const Bolt = (p: IconProps) => (
   <Icon {...p}>
     <path d="M13.2 2.5 5 13.6h6l-1 7.9 8.2-11.1h-6l1-7.9z" />

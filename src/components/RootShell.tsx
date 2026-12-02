@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import { Newsreader, Wix_Madefor_Display } from "next/font/google";
 import { getDictionary } from "@/i18n";
-import { DEFAULT_LOCALE, LOCALES, localeHref, type Locale } from "@/i18n/config";
+import {
+  DEFAULT_LOCALE,
+  LOCALES,
+  PAGES,
+  localeHref,
+  type Locale,
+  type PageKey,
+} from "@/i18n/config";
 import "../app/globals.css";
 
 // latin-ext covers the Polish and Turkish letters
@@ -39,14 +46,21 @@ export default function RootShell({
 }
 
 /**
- * Title and description in `locale`. When the deploy tells us the site's
- * public address (SITE_URL), search engines are also told where each
- * language version lives.
+ * Title and description of a page in `locale`. When the deploy tells us the
+ * site's public address (SITE_URL), search engines are also told where each
+ * language version of the page lives.
  */
-export function buildMetadata(locale: Locale): Metadata {
-  const { meta } = getDictionary(locale);
+export function buildMetadata(locale: Locale, page: PageKey = "home"): Metadata {
+  const dictionary = getDictionary(locale);
+  const meta =
+    page === "register"
+      ? {
+          title: dictionary.register.metaTitle,
+          description: dictionary.register.metaDescription,
+        }
+      : dictionary.meta;
   const site = process.env.SITE_URL?.replace(/\/+$/, "");
-  const address = (target: Locale) => `${site}${localeHref(target)}`;
+  const address = (target: Locale) => `${site}${localeHref(target)}${PAGES[page]}`;
 
   return {
     title: meta.title,

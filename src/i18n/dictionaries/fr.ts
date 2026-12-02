@@ -110,6 +110,56 @@ export const fr: Dictionary = {
     meeting: "Prendre rendez-vous",
     access: "Demander un accès",
   },
+  register: {
+    metaTitle: "Demander un accès — mainframe",
+    metaDescription:
+      "Demandez un accès à la plateforme omnibus mainframe. Présentez-vous, ainsi que votre entreprise, et notre équipe créera votre compte.",
+    eyebrow: "Demande d’accès",
+    title: "Accédez à",
+    accent: "la plateforme omnibus.",
+    intro:
+      "Les comptes sont créés par notre équipe. Présentez-vous, ainsi que votre entreprise, et nous reviendrons vers vous pour activer votre accès.",
+    nextTitle: "Et ensuite",
+    next: [
+      { title: "Vous envoyez votre demande", body: "Cela prend moins d’une minute." },
+      { title: "Nous examinons vos informations", body: "Notre équipe vérifie les informations fournies." },
+      { title: "Nous créons votre compte", body: "Vous recevez vos identifiants par e-mail." },
+    ],
+    formTitle: "Vos coordonnées",
+    formHint: "Tous les champs sont obligatoires.",
+    fields: {
+      firstName: "Prénom",
+      lastName: "Nom",
+      company: "Nom de l’entreprise",
+      email: "Adresse e-mail",
+      vat: "N° de TVA / identifiant fiscal",
+    },
+    emailPlaceholder: "prenom.nom@entreprise.fr",
+    vatPlaceholder: "FR12345678901",
+    vatHint:
+      "Votre numéro de TVA ou identifiant fiscal national, avec le préfixe du pays s’il y en a un.",
+    errors: {
+      firstName: "Indiquez votre prénom.",
+      lastName: "Indiquez votre nom.",
+      name: "Utilisez uniquement des lettres.",
+      company: "Indiquez le nom de votre entreprise.",
+      emailRequired: "Indiquez votre adresse e-mail.",
+      emailInvalid: "Saisissez une adresse e-mail valide, par exemple prenom.nom@entreprise.fr.",
+      vatRequired: "Indiquez le numéro de TVA ou l’identifiant fiscal de votre entreprise.",
+      vatInvalid:
+        "Cela ne ressemble pas à un numéro de TVA ou à un identifiant fiscal. Utilisez uniquement des lettres et des chiffres.",
+      summary: "Veuillez vérifier les champs signalés.",
+    },
+    submit: "Demander un accès",
+    haveAccount: "Vous avez déjà un compte ?",
+    login: "Connexion",
+    success: {
+      title: "Demande reçue",
+      body: "Merci, {name}. Nous allons examiner les informations concernant {company} et nous vous écrirons à {email} dès que votre accès sera activé.",
+      home: "Retour à l’accueil",
+      again: "Envoyer une autre demande",
+    },
+  },
   footer: {
     tagline: "La plateforme omnibus pour des insights consommateurs sur tous les marchés.",
     rights: "Tous droits réservés.",

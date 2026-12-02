@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { LANGUAGES, LOCALES, localeHref, type Locale } from "@/i18n/config";
+import { LANGUAGES, LOCALES, pageHref, type Locale, type PageKey } from "@/i18n/config";
 import Flag from "./Flag";
 import { ChevronDown, Globe } from "./Icons";
 
@@ -12,11 +12,6 @@ import { ChevronDown, Globe } from "./Icons";
 /* ------------------------------------------------------------------ */
 const POSITION_KEY = "mainframe:position";
 
-// Language links are plain <a> elements, not next/link, on purpose: every
-// switch is then an ordinary page load. (With next/link, two languages that
-// share a layout would swap in place and the router would scroll by itself.)
-// A plain link needs the deployment's base path spelled out.
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const HEADER = 90; // px kept clear under the fixed header
 
 function rememberPosition() {
@@ -61,12 +56,14 @@ export function RestorePosition() {
 
 function LanguageLink({
   locale,
+  page,
   current,
   className,
   flagSize,
   children,
 }: {
   locale: Locale;
+  page: PageKey;
   current: boolean;
   className: string;
   flagSize: number;
@@ -75,7 +72,7 @@ function LanguageLink({
   const language = LANGUAGES[locale];
   return (
     <a
-      href={`${BASE_PATH}${localeHref(locale)}`}
+      href={pageHref(locale, page)}
       hrefLang={locale}
       lang={locale}
       aria-current={current ? "true" : undefined}
@@ -96,11 +93,14 @@ function LanguageLink({
  */
 export default function LanguagePill({
   locale,
+  page = "home",
   label,
   placement = "bottom",
   compact = false,
 }: {
   locale: Locale;
+  /** the page being viewed: the links lead to it in the other languages */
+  page?: PageKey;
   /** accessible name, e.g. "Language" */
   label: string;
   /** which way the list opens */
@@ -171,6 +171,7 @@ export default function LanguagePill({
             <li key={option}>
               <LanguageLink
                 locale={option}
+                page={page}
                 current={option === locale}
                 flagSize={20}
                 className="flex items-center gap-3 rounded-xl px-3 py-2 text-[14px] font-medium text-white/70 transition-colors duration-200 hover:bg-white/10 hover:text-white data-[current]:bg-white/[0.07] data-[current]:text-white"
@@ -186,13 +187,22 @@ export default function LanguagePill({
 }
 
 /** The same choice laid out as chips, for the mobile menu. */
-export function LanguageChips({ locale, label }: { locale: Locale; label: string }) {
+export function LanguageChips({
+  locale,
+  page = "home",
+  label,
+}: {
+  locale: Locale;
+  page?: PageKey;
+  label: string;
+}) {
   return (
     <ul aria-label={label} className="flex flex-wrap gap-2">
       {LOCALES.map((option) => (
         <li key={option}>
           <LanguageLink
             locale={option}
+            page={page}
             current={option === locale}
             flagSize={20}
             className="flex items-center gap-2 rounded-full border border-white/15 py-1.5 pl-1.5 pr-3.5 text-[14px] font-semibold text-white/80 transition-colors duration-200 hover:border-white/40 data-[current]:border-sun data-[current]:bg-sun/15 data-[current]:text-white"

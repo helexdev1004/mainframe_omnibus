@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import type { Locale } from "@/i18n/config";
+import { pageHref, type Locale, type PageKey } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 // imported (not referenced by URL) so the path survives a basePath deploy
 import logo from "../../public/brand/mainframe-logo.png";
@@ -17,9 +17,12 @@ import LanguagePill, { LanguageChips } from "./LanguageSwitcher";
  */
 export default function Header({
   locale,
+  page = "home",
   t,
 }: {
   locale: Locale;
+  /** which page this header is on */
+  page?: PageKey;
   t: Dictionary["header"];
 }) {
   const [scrolled, setScrolled] = useState(false);
@@ -32,11 +35,14 @@ export default function Header({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // On the homepage the menu scrolls within the page; from any other page it
+  // leads back to the homepage's sections.
+  const home = page === "home" ? "" : pageHref(locale);
   const nav = [
-    { label: t.nav.waves, href: "#waves" },
-    { label: t.nav.how, href: "#how-it-works" },
-    { label: t.nav.markets, href: "#markets" },
-    { label: t.nav.about, href: "#about" },
+    { label: t.nav.waves, href: `${home}#waves` },
+    { label: t.nav.how, href: `${home}#how-it-works` },
+    { label: t.nav.markets, href: `${home}#markets` },
+    { label: t.nav.about, href: `${home}#about` },
   ];
 
   return (
@@ -54,7 +60,7 @@ export default function Header({
           scrolled ? "h-[68px]" : "h-[84px]"
         }`}
       >
-        <a href="#top" aria-label={t.home} className="shrink-0">
+        <a href={home || "#top"} aria-label={t.home} className="shrink-0">
           <Image
             src={logo}
             alt="mainframe"
@@ -80,7 +86,7 @@ export default function Header({
 
         <div className="ml-auto flex items-center gap-3 whitespace-nowrap sm:gap-5">
           <div className="hidden sm:block">
-            <LanguagePill locale={locale} label={t.language} compact />
+            <LanguagePill locale={locale} page={page} label={t.language} compact />
           </div>
           <a
             href="#"
@@ -89,7 +95,7 @@ export default function Header({
             {t.login}
           </a>
           <a
-            href="#cta"
+            href={`${home}#cta`}
             className="btn btn-sun h-9 px-4 text-[13.5px] max-[439px]:hidden sm:h-10 sm:px-5 sm:text-[14.5px]"
           >
             {t.cta}
@@ -131,7 +137,7 @@ export default function Header({
             <div className="mx-auto mt-6 flex max-w-[1240px] flex-col gap-6">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
                 <a
-                  href="#cta"
+                  href={`${home}#cta`}
                   onClick={() => setOpen(false)}
                   className="btn btn-sun h-11 px-6 text-[15px] min-[440px]:hidden"
                 >
@@ -146,7 +152,7 @@ export default function Header({
                 <p className="mb-3 text-[11.5px] font-extrabold uppercase tracking-[0.16em] text-white/45">
                   {t.language}
                 </p>
-                <LanguageChips locale={locale} label={t.language} />
+                <LanguageChips locale={locale} page={page} label={t.language} />
               </div>
             </div>
           </div>

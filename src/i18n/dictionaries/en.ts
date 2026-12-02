@@ -114,6 +114,57 @@ export const en = {
     meeting: "Book a meeting",
     access: "Request access",
   },
+  // The registration page. Accounts are created by the team, so this is a
+  // request for access rather than a sign-up.
+  // {name}, {company} and {email} in success.body are what the visitor typed.
+  register: {
+    metaTitle: "Request access — mainframe",
+    metaDescription:
+      "Request access to the mainframe omnibus platform. Tell us about you and your company and our team will set up your account.",
+    eyebrow: "Request access",
+    title: "Get access to",
+    accent: "the omnibus platform.",
+    intro:
+      "Accounts are set up by our team. Tell us about you and your company, and we will be in touch to activate your access.",
+    nextTitle: "What happens next",
+    next: [
+      { title: "You send your request", body: "It takes less than a minute." },
+      { title: "We review your details", body: "Our team checks the information you provide." },
+      { title: "We set up your account", body: "You receive your login details by email." },
+    ],
+    formTitle: "Your details",
+    formHint: "All fields are required.",
+    fields: {
+      firstName: "First name",
+      lastName: "Last name",
+      company: "Company name",
+      email: "Email address",
+      vat: "Company VAT / Tax ID",
+    },
+    emailPlaceholder: "name@company.com",
+    vatPlaceholder: "GB123456789",
+    vatHint: "Your VAT number or national tax ID, including the country prefix if it has one.",
+    errors: {
+      firstName: "Enter your first name.",
+      lastName: "Enter your last name.",
+      name: "Use letters only.",
+      company: "Enter your company name.",
+      emailRequired: "Enter your email address.",
+      emailInvalid: "Enter a valid email address, like name@company.com.",
+      vatRequired: "Enter your company VAT number or tax ID.",
+      vatInvalid: "This doesn’t look like a VAT number or tax ID. Use letters and numbers only.",
+      summary: "Please check the highlighted fields.",
+    },
+    submit: "Request access",
+    haveAccount: "Already have an account?",
+    login: "Log in",
+    success: {
+      title: "Request received",
+      body: "Thank you, {name}. We will review the details for {company} and email {email} once your access is active.",
+      home: "Back to homepage",
+      again: "Send another request",
+    },
+  },
   footer: {
     tagline: "The omnibus platform for consumer insights across markets.",
     rights: "All rights reserved.",
