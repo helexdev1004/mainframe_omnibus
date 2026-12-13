@@ -1,0 +1,389 @@
+// English copy for the platform: prices and timings, the schedule, passwords,
+// the client portal, error messages, the demo notices and the emails sent to
+// clients. It is merged into the main dictionary in ./en.ts, and it is the
+// shape the other languages' *.platform.ts files must follow.
+//
+// Conventions:
+// · {name}-style placeholders are filled in by the code; keep them as they are.
+// · Counts are written as "Questions: 4", never inside a sentence, so that no
+//   language needs plural forms.
+// · The admin dashboard is English only and is not in the dictionaries.
+
+export const platformEn = {
+  common: {
+    loading: "Loading…",
+    retry: "Try again",
+    cancel: "Cancel",
+    close: "Close",
+    optional: "optional",
+  },
+
+  // The header's "Log in" becomes this once someone is logged in.
+  account: {
+    portal: "My bookings",
+    admin: "Admin",
+    logout: "Log out",
+  },
+
+  price: {
+    from: "From {price} for {count} questions",
+    free: "Free of charge",
+    freeUpTo: "Free · up to {count} questions",
+    exVat: "excl. VAT",
+  },
+
+  // A wave's four dates.
+  timings: {
+    title: "Timings",
+    questionsDue: "Questions to be received by",
+    fieldworkStart: "Start of fieldwork",
+    fieldworkEnd: "End of fieldwork",
+    delivery: "Data and tabulations delivered",
+  },
+
+  // Where a wave stands between its dates.
+  phases: {
+    open: "Open for booking",
+    closed: "Questions closed",
+    field: "In field",
+    processing: "Data processing",
+    delivered: "Delivered",
+  },
+
+  // "Book now" pressed by a visitor who is not logged in.
+  bookPrompt: {
+    title: "In order to book, please log in",
+    body: "Booking is open to registered clients. Log in to book {country}, {month}, or request access if you do not have an account yet.",
+    login: "Log in",
+    request: "Request access",
+  },
+
+  // Additions to the homepage's waves section.
+  wavesLive: {
+    deadline: "Questions by {date}",
+    empty: "New waves are being scheduled. Please check back soon.",
+  },
+
+  // The full schedule page.
+  schedule: {
+    metaTitle: "Omnibus schedule — mainframe",
+    metaDescription:
+      "Every upcoming mainframe omnibus wave by market, with its deadlines, fieldwork dates and price.",
+    eyebrow: "Omnibus schedule",
+    title: "Every upcoming wave,",
+    accent: "market by market.",
+    intro:
+      "Each wave runs in one market, with 1,000 nationally representative interviews. Questions are sent in the language of fieldwork, by the date shown.",
+    market: "Market",
+    allMarkets: "All markets",
+    type: "Wave type",
+    allTypes: "All types",
+    shown: "Waves shown: {count}",
+    empty: "No waves match these filters.",
+    clear: "Clear filters",
+    closed: "Booking closed",
+    language: "Questions in {language}",
+  },
+
+  // The password page: asking for a reset link, and choosing a password
+  // from a link (account activation or reset).
+  password: {
+    metaTitle: "Password — mainframe",
+    metaDescription: "Choose or reset the password of your mainframe omnibus account.",
+    eyebrow: "Password",
+    forgot: {
+      title: "Forgot your",
+      accent: "password?",
+      intro:
+        "Enter the email address of your account and we will send you a link to choose a new password.",
+      formTitle: "Reset your password",
+      submit: "Send reset link",
+      sentTitle: "Check your inbox",
+      sentBody:
+        "If {email} belongs to an account, a link to choose a new password is on its way. The link is valid for 2 hours.",
+      back: "Back to log in",
+    },
+    set: {
+      title: "Choose your",
+      accent: "password.",
+      introInvite: "Welcome, {name}. Choose a password to activate your account.",
+      introReset: "Choose a new password for {email}.",
+      intro: "Choose the password you will log in with.",
+      formTitle: "Set your password",
+      password: "New password",
+      repeat: "Repeat password",
+      hint: "At least 10 characters.",
+      submit: "Save password and log in",
+      checking: "Checking your link…",
+      invalidTitle: "This link is no longer valid",
+      invalidBody: "A link can be used once and expires after a while. Ask for a new one below.",
+      newLink: "Send me a new link",
+    },
+    asideTitle: "Good to know",
+    aside: [
+      "Accounts are set up by our team once your request for access is approved.",
+      "A link from our emails can be used once.",
+      "Your password is stored encrypted: nobody at mainframe can read it.",
+    ],
+  },
+
+  // The client portal.
+  portal: {
+    metaTitle: "Client portal — mainframe",
+    metaDescription:
+      "Book omnibus waves, send your questions and follow your team's bookings.",
+    nav: {
+      overview: "Overview",
+      waves: "Book a wave",
+      account: "Account",
+    },
+    menu: "Account menu",
+    adminNotice:
+      "You are logged in as a mainframe admin. Waves are booked from client accounts.",
+    adminLink: "Open the admin dashboard",
+    overview: {
+      hello: "Hello, {name}",
+      intro: "Here is what {company} has booked, and what is open for booking.",
+      bookings: "Your team's bookings",
+      noBookings: "Your team has not booked a wave yet.",
+      noBookingsHint: "Choose a wave below to send your first questions.",
+      open: "Open for booking",
+      noOpen: "No wave is open for booking right now. New waves are added regularly.",
+      all: "See all waves",
+      team: "Your team",
+      teamHint: "Everyone in your team sees the same bookings and can add questions to them.",
+      you: "you",
+      invited: "invited",
+    },
+    card: {
+      questions: "Questions: {count}",
+      yours: "Added by you: {count}",
+      total: "Team total: {price}",
+      bookedBy: "Booked by {name}",
+      daysLeft: "Days left to send questions: {count}",
+      lastDay: "Last day to send questions",
+      open: "Open",
+      book: "Book",
+      booked: "Booked by your team",
+    },
+    waves: {
+      title: "Book a wave",
+      intro:
+        "Choose a market. Waves your team has already booked are marked: you can add your questions to them.",
+    },
+    wave: {
+      back: "All waves",
+      sample: "{count} interviews, nationally representative",
+      pricing: "Pricing",
+      base: "First {count} questions",
+      extra: "Each additional question",
+      freeNote: "This wave is free of charge.",
+      limit: "Questions per team, at most: {count}",
+      perTeam:
+        "Prices are per team: when a colleague adds questions, the base price is not charged again.",
+      language: "Language of the questions",
+      languageBody:
+        "Fieldwork in {country} is done in {language}. Please send your questions in {language}.",
+      notes: "Notes from mainframe",
+      notBookable: "Booking for this wave has closed.",
+    },
+    book: {
+      title: "Book this wave",
+      intro:
+        "Write your questions to book your team's place. You and your colleagues can add or change questions until {date}.",
+      addAnother: "Add another question",
+      removeDraft: "Remove question {n}",
+      reference: "Your reference or PO number",
+      summary: "Your team's price",
+      sumBase: "Base price · first {count} questions",
+      sumExtra: "Additional questions · {count} × {price}",
+      sumTotal: "Total",
+      agree:
+        "By booking, your company agrees to be invoiced the total shown above. Questions added later are added to the invoice.",
+      confirm: "Confirm booking",
+    },
+    question: {
+      n: "Question {n}",
+      text: "Question wording, in {language}",
+      answers: "Answer options",
+      answersHint: "One per line. Leave empty for an open-ended question.",
+      english: "English version",
+      englishHint:
+        "It helps our team check the question. It is not used in fieldwork.",
+      languageConfirm: "I confirm that the questions are written in {language}.",
+      by: "Added by {name} on {date}",
+      edited: "edited on {date}",
+      included: "Included in base price",
+      plus: "+ {price}",
+      free: "Free of charge",
+      openEnded: "Open-ended question",
+      edit: "Edit",
+      remove: "Remove",
+      save: "Save changes",
+      removeTitle: "Remove this question?",
+      removeBody: "Your team's total is recalculated. This cannot be undone.",
+    },
+    booked: {
+      title: "Questions in this wave",
+      status: "Booked by {name} on {date}",
+      reference: "Reference: {reference}",
+      add: "Add a question",
+      addCost: "Adding this question raises your team's total by {price}.",
+      addIncluded: "This question is covered by your team's base price.",
+      addFree: "This question is free of charge.",
+      addSubmit: "Add question",
+      full: "Your team has reached this wave's limit. Questions per team, at most: {count}",
+      closed: "Questions closed on {date}. If something needs to change, please contact us.",
+      cancel: "Cancel booking",
+      cancelTitle: "Cancel this booking?",
+      cancelBody:
+        "All of your team's questions in this wave are removed, including those of your colleagues.",
+      cancelConfirm: "Yes, cancel booking",
+      keep: "Keep booking",
+      cancelBy: "Only {name}, who made the booking, can cancel it.",
+    },
+    activity: {
+      title: "Activity",
+      booked: "{name} booked this wave",
+      cancelled: "{name} cancelled the booking",
+      added: "{name} added question {n}",
+      updated: "{name} edited question {n}",
+      removed: "{name} removed question {n}",
+    },
+    account: {
+      title: "Account",
+      details: "Your details",
+      firstName: "First name",
+      lastName: "Last name",
+      email: "Email address",
+      emailHint: "To change your email address, please contact us.",
+      language: "Language of the emails we send you",
+      save: "Save",
+      saved: "Your details have been saved.",
+      company: "Company",
+      companyName: "Company name",
+      vat: "VAT / Tax ID",
+      password: "Change password",
+      current: "Current password",
+      next: "New password",
+      hint: "At least 10 characters.",
+      change: "Change password",
+      changed: "Your password has been changed.",
+    },
+    done: {
+      booked: "Booking confirmed.",
+      added: "Question added.",
+      updated: "Question updated.",
+      removed: "Question removed.",
+      cancelled: "Booking cancelled.",
+    },
+  },
+
+  // Messages for the error codes the platform returns, and for wrong fields.
+  errors: {
+    network: "We could not reach the server. Check your connection and try again.",
+    unknown: "Something went wrong. Please try again.",
+    invalid: "Please check the highlighted fields.",
+    credentials: "The email address or password is not correct.",
+    rateLimited: "Too many attempts. Please wait a few minutes and try again.",
+    session: "Your session has ended. Please log in again.",
+    forbidden: "You do not have permission to do this.",
+    notFound: "This no longer exists.",
+    tokenInvalid: "This link is no longer valid.",
+    alreadyBooked:
+      "A colleague has just booked this wave. You can add your questions to their booking.",
+    notBooked: "This booking no longer exists.",
+    closed: "Questions for this wave are closed.",
+    maxQuestions: "Your team has reached this wave's limit of questions.",
+    lastQuestion: "A booking needs at least one question. Cancel the booking instead.",
+    notYours: "Only the person who added a question can change it.",
+    passwordWrong: "The current password is not correct.",
+    field: {
+      required: "This field is required.",
+      tooShort: "This is too short.",
+      tooLong: "This is too long.",
+      email: "Enter a valid email address, like name@company.com.",
+      passwordShort: "Use at least 10 characters.",
+      passwordMismatch: "The two passwords do not match.",
+      confirm: "Please confirm this to continue.",
+    },
+  },
+
+  // Shown only on the demonstration version of the site, where the platform
+  // runs inside the visitor's browser.
+  demo: {
+    bar: "Demo: what you do here is saved in this browser only, and no emails are sent.",
+    mailbox: "Demo mailbox",
+    reset: "Reset demo",
+    resetConfirm: "Reset all demo data in this browser? Everything you changed will be lost.",
+    mailboxIntro:
+      "Emails the platform would send are collected here, so you can follow their links.",
+    mailboxEmpty: "No emails yet.",
+    to: "To: {email}",
+    accounts: "Demo accounts",
+    accountsHint: "Choose an account to fill in the form. Every demo account has the password {password}",
+    roleAdmin: "mainframe admin",
+    roleClient: "Client",
+  },
+
+  // Emails to clients, in their language. Each paragraph is one string.
+  emails: {
+    greeting: "Hello {name},",
+    signature: "The mainframe team",
+    requestReceived: {
+      subject: "We received your access request",
+      body: [
+        "Thank you for requesting access to the mainframe omnibus platform for {company}.",
+        "Our team will review your details and email you once your account is ready.",
+      ],
+    },
+    existingAccount: {
+      subject: "You already have a mainframe account",
+      body: [
+        "Access to the mainframe omnibus platform was requested with this email address, which already has an account.",
+        "You can log in here: {link}",
+        "If you forgot your password, you can choose a new one from the login page.",
+      ],
+    },
+    invite: {
+      subject: "Your mainframe account is ready",
+      body: [
+        "Your access to the mainframe omnibus platform has been set up.",
+        "Choose your password to activate your account: {link}",
+        "This link is valid for {days} days and can be used once.",
+      ],
+    },
+    reset: {
+      subject: "Choose a new mainframe password",
+      body: [
+        "We received a request to reset the password of your account.",
+        "Choose a new password: {link}",
+        "This link is valid for 2 hours and can be used once. If you did not ask for it, you can ignore this email.",
+      ],
+    },
+    declined: {
+      subject: "Your mainframe access request",
+      body: [
+        "Thank you for your interest in the mainframe omnibus platform.",
+        "We are not able to set up an account for {company} at the moment.",
+      ],
+    },
+    booked: {
+      subject: "Booking confirmed: {country}, {month}",
+      body: [
+        "Your booking of the omnibus wave in {country} is confirmed.",
+        "Questions: {count}\nTeam total: {price} excl. VAT",
+        "Your team can add or change questions until {date}: {link}",
+      ],
+    },
+    teamBooked: {
+      subject: "{actor} booked {country}, {month}",
+      body: [
+        "Your colleague {actor} booked the omnibus wave in {country} for your team.",
+        "You can see the questions and add your own until {date}: {link}",
+      ],
+    },
+  },
+};
+
+export type PlatformDictionary = typeof platformEn;

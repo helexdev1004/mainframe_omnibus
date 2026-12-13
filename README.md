@@ -1,8 +1,10 @@
-# mainframe — omnibus homepage
+# mainframe — omnibus platform
 
-Marketing homepage for the mainframe omnibus platform, built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and three.js.
+The website and booking platform for the mainframe omnibus, built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and three.js.
 
-This is the visual homepage only. Buttons, log in, booking and the language switcher are not wired up yet.
+- **Public site**: homepage with the 3D globe, the wave schedule, registration (a request for access) and login, in seven languages.
+- **Client portal**: clients book omnibus waves, send their questions in the fieldwork language, and see their team's bookings, questions and prices.
+- **Admin dashboard**: the mainframe team approves access requests into client groups, manages clients and the wave schedule, and follows bookings, questions and emails.
 
 ## Run it
 
@@ -10,91 +12,144 @@ Requires Node.js 20.9 or newer.
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
+npm run dev      # http://localhost:3000, with a local database and sample data
+npm test         # the platform's rules, on both databases it runs on
 npm run build    # production build
-npm start        # serve the production build
+npm start        # serve the production build (needs DATABASE_URL, see below)
 ```
 
-## Deploying
+In development the database is a SQLite file in your home folder (`~/.mainframe-omnibus/dev.db`), filled with sample data on first start. Every sample account has the password `omnibus-demo` (`admin@mainframe.demo`, `anna.keller@northwind.demo`, …; the list is in `src/platform/demo/accounts.ts`). Delete the file to start again.
 
-Every push to `main` publishes the site to GitHub Pages through `.github/workflows/deploy.yml`. The workflow builds a static export (`out/`) with the repository name as the base path; `next.config.ts` only switches to that mode when the workflow's `GITHUB_PAGES` variable is set, so local development is unaffected.
+## Two ways the site runs
 
-Pages has to be enabled once per repository: Settings → Pages → Source → GitHub Actions.
+| | Demo (GitHub Pages) | Server |
+| --- | --- | --- |
+| Built by | the deploy workflow (`GITHUB_PAGES=true`) | `npm run build` |
+| Platform runs | in the visitor's browser | on the server, behind `/api` |
+| Database | SQLite in the browser (sql.js), kept in that browser's `localStorage` | libSQL: a SQLite file, or a hosted Turso database |
+| Shared between visitors | no: each browser has its own copy | yes |
+| Emails | not sent; readable in the "Demo mailbox" | sent through Resend when `RESEND_API_KEY` is set; always listed in the admin's Emails page |
+| Login | demo accounts listed on the login page | real accounts only |
 
-## Languages
+Both run the **same code**: the platform's rules are written once, in `src/platform/core`, against a small database interface (`sql.ts`). The demo answers the pages' API calls inside the browser (`src/platform/demo/runtime.ts`); a server answers them in `src/app/api/[...path]/route.server.ts`.
 
-The site is published in English, French, Italian, Spanish, German, Polish and Turkish. English is served at the site root and every other language at `/<code>/` (for example `/fr/`), each as its own static page with the right `<html lang>`, title and `hreflang` links.
+The demo site says on every platform page that it is a demo: what a visitor does is saved in their browser only, and no emails are sent. "Reset demo" starts it over. Until a visitor uses the demo (logs in, registers…), the public pages show the sample schedule without starting the in-browser database at all.
 
-| Path | What it holds |
+### Going live with a real backend
+
+GitHub Pages can only serve files, so it always stays a demo. To run the platform for real:
+
+1. **Database.** On a host with a persistent disk (a VPS, Docker with a volume), a SQLite file is enough: `DATABASE_URL=file:/path/to/omnibus.db`. On serverless hosts such as Vercel the disk is not kept, so use a hosted libSQL database: create one at [turso.tech](https://turso.tech) and set `DATABASE_URL=libsql://…` and `DATABASE_AUTH_TOKEN`.
+2. **Emails.** Create an account at [resend.com](https://resend.com), verify the domain the emails come from, and set `RESEND_API_KEY` and `EMAIL_FROM`.
+3. **Host.** Deploy the repository to a Node.js host (for Vercel: import the repository; the default build settings work) with the variables below, then point the domain at it.
+4. **First admin.** Set `ADMIN_EMAIL` and `ADMIN_PASSWORD`: that account is created on start if no account has that address. Log in at `/login/` and continue from `/admin/`.
+
+The tables are created on first start. Copy `.env.example` to `.env.local` for local use, or set the variables in the host's settings:
+
+| Variable | Purpose |
 | --- | --- |
-| `src/i18n/config.ts` | The list of languages, their names and flags |
-| `src/i18n/dictionaries/*.ts` | All copy, one file per language. `en.ts` defines the shape the others must follow, so a missing string is a type error |
-| `src/i18n/index.ts` | Looks up a dictionary and localises country and month names with `Intl` |
-| `src/app/(default)` and `src/app/[lang]` | The two page trees: English, and everything else |
-| `src/components/LanguageSwitcher.tsx` | The language menu (header and footer) and the chips in the mobile menu |
+| `DATABASE_URL` | `file:/path/to.db` or `libsql://…`. Required in production |
+| `DATABASE_AUTH_TOKEN` | Token for a hosted database |
+| `APP_URL` | The site's public address, used for links in emails (otherwise taken from the request) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin account |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails. Without a key, emails are recorded but not sent |
+| `SEED_DEMO_DATA` | `true` fills an empty database with sample data (default: on in development, off in production) |
+| `PLATFORM_MODE` | `demo` builds the in-browser demo without GitHub Pages' settings |
 
-Country and month names are not in the dictionaries: they come from `Intl`, so adding a market or a month needs no translation work.
+## How the platform works
 
-To add a language: add it to `LOCALES` and `LANGUAGES` in `config.ts`, add a dictionary, register it in `index.ts`, and make sure `Flag.tsx` has its flag.
+**Access.** Nobody signs up. The registration page sends a request for access (name, company, email, VAT / tax ID). The mainframe team is emailed and the request appears on the admin dashboard; the person gets an acknowledgement in their language. An admin approves the request into a **client group** – an existing one or a new one – or declines it. The dashboard suggests the group of colleagues from the same company (same VAT number, same email domain, or a similar company name). Approval emails a link to choose a password, valid for 7 days; the account works from then on. Admins can also create accounts directly, resend links and disable accounts.
 
-Things that keep long translations fitting:
+**Logging in.** Sessions are cookies (`HttpOnly`, `SameSite=Lax`, `Secure` in production): half a day, or 30 days with "keep me logged in". Passwords are stored as PBKDF2-SHA256 hashes, and session and link secrets only as SHA-256 hashes. Repeated failed logins are slowed down. "Forgot password" sends a reset link, valid for 2 hours, and never says whether an address has an account. Changes to data are refused when they come from another site.
 
-- The hero headline is written line by line in each dictionary; on desktop its size follows the longest line (`headlineFit` in `Hero.tsx`), so keep lines short.
-- Labels inside the "How it works" illustrations are sized to their text (`labelWidth` in `HowItWorks.tsx`).
-- The header shows the full menu from 1280px; below that it uses the menu button.
+**Waves.** A wave runs in one market and has four dates: questions to be received by, start of fieldwork, end of fieldwork, and data and tabulations delivered. From those dates the platform derives where a wave stands (open for booking, questions closed, in field, data processing, delivered), using today's date in Central European Time. Admins create waves for several markets at once and choose whether each is published (visible and bookable), a draft, or cancelled. A wave is Standard or Free.
 
-Changing language is an ordinary page load. The switcher remembers which section you were reading and returns you to it (`RestorePosition`).
+**Booking and team pricing.** A client books a wave by sending its first questions. Everyone in the client's group then sees that booking: each question, who added it and when, and the team's total. Colleagues add their own questions to it until the questions are due; people change or remove only their own questions, and only the person who booked can cancel. Prices are per market and per client group:
+
+- the first 3 questions cost 470.00 € together (the base price);
+- each further question costs 95.00 €;
+- a colleague's questions continue the team's count, so the base price is never charged twice for one wave.
+
+So 5 questions from one team cost 470.00 + 2 × 95.00 = 660.00 €, however many colleagues wrote them. Free waves cost nothing and accept up to 3 questions per team. These are the defaults in the admin's Settings; each wave keeps the terms it was created with, and each booking keeps the terms it was made at. Prices are shown excluding VAT; there is no online payment.
+
+**Fieldwork language.** Each market has its fieldwork language(s) (`src/platform/core/markets.ts`; an admin can change them per wave). Clients see which language to write in and confirm it when they send questions; an English version is optional.
+
+**Admin dashboard** (`/admin/`, English only): numbers at a glance, notifications (requests, bookings, added questions, cancellations, activations), deadlines in the next three weeks; access requests; clients and groups; waves with their bookings, where admins can correct or remove questions (also after the deadline) and cancel bookings; all bookings, with spreadsheets of the questions (for fieldwork) and of the bookings (for invoicing); every email sent; settings.
+
+**Emails** to clients are in their language: acknowledgement of a request, account ready (activation link), password reset, request declined, booking confirmed, and a note to colleagues when someone books for their team. The mainframe team is emailed about new requests, bookings and cancellations (to the addresses in Settings, or to every admin).
 
 ## Pages
 
 | Page | Address | Component |
 | --- | --- | --- |
 | Homepage | `/` and `/<code>/` | `HomePage` |
+| Omnibus schedule | `/schedule/` and `/<code>/schedule/` | `SchedulePage` |
 | Registration | `/register/` and `/<code>/register/` | `RegisterPage` |
 | Login | `/login/` and `/<code>/login/` | `LoginPage` |
+| Password (forgot / choose from a link) | `/password/` and `/<code>/password/` | `PasswordPage` |
+| Client portal | `/portal/` and `/<code>/portal/` | `PortalPage` |
+| Admin dashboard | `/admin/` | `src/app/(default)/admin/page.tsx` |
 
 Pages are listed in `PAGES` in `src/i18n/config.ts`. Each needs a route in both `src/app/(default)` and `src/app/[lang]`, and its copy in every dictionary. `pageHref(locale, page)` gives a page's address; links between pages and languages are plain `<a>` elements (ordinary page loads), not `next/link`.
 
+The portal and the admin dashboard are single pages whose views are in the address (`?view=wave&id=…`, `?tab=waves`), so a static host can serve them and views can be bookmarked, reloaded and walked through with the back button.
+
 ### Account pages
 
-Registration and login share their frame (`AuthLayout.tsx`), their inputs (`Field.tsx`), their rules (`src/lib/validation.ts`) and their styles (`src/app/auth.css`).
+Registration, login and the password page share their frame (`AuthLayout.tsx`), their inputs (`Field.tsx`), their rules (`src/lib/validation.ts`) and their styles (`src/app/auth.css`). Each form checks its fields in the browser before sending; the platform checks again. A field's error appears once the field has been left, or once sending was attempted, and focus moves to the first field that needs attention. What has been typed (never a password) is kept in the tab's session storage, so it survives a change of language.
 
-On wide screens the two columns are lined up: the form card's top edge is level with the top of the headline (the small label sits above that line), and both columns end on the same line. A card that has to grow to reach that line keeps its fields at the top and its button at the bottom. The grid is `.auth-grid` in `auth.css`.
+Registration validation (all fields required): names in letters from any alphabet, plus spaces, hyphens, apostrophes and full stops; a company of at least two characters; an email of the form `something@domain.tld`; a VAT / tax ID of 4 to 16 letters and digits with at least two digits, once spaces, dots, dashes and slashes are removed (formats differ by country, so this only rules out what cannot be one).
 
-**Neither form talks to a server yet.** Both validate in the browser only; each form's `submit` function is marked as the place where a backend call belongs.
+## Languages
 
-In both forms a field's error appears once the field has been left, or once sending was attempted, and focus moves to the first field that needs attention.
+The site is published in English, French, Italian, Spanish, German, Polish and Turkish. English is served at the site root and every other language at `/<code>/` (for example `/fr/`), each as its own static page with the right `<html lang>`, title and `hreflang` links. The admin dashboard is English only.
 
-#### Registration
+| Path | What it holds |
+| --- | --- |
+| `src/i18n/config.ts` | The list of languages, their names and flags, and the pages |
+| `src/i18n/dictionaries/<code>.ts` | The public site's copy, one file per language. `en.ts` defines the shape |
+| `src/i18n/dictionaries/<code>.platform.ts` | The platform's copy and the emails to clients. `en.platform.ts` defines the shape |
+| `src/i18n/index.ts` | Joins the two, and localises country names with `Intl` |
+| `src/app/(default)` and `src/app/[lang]` | The two page trees: English, and everything else |
+| `src/components/LanguageSwitcher.tsx` | The language menu (header and footer) and the chips in the mobile menu |
 
-Accounts are created by the mainframe team, so the page is a request for access: first name, last name, company name, email address and company VAT / tax ID. A valid form shows a confirmation.
+A missing string in any language is a type error. Country, language, month and date names are not in the dictionaries: they come from `Intl`. Counts are written as labels ("Questions: 4") so that no language needs plural forms.
 
-Validation rules (all fields required):
+To add a language: add it to `LOCALES` and `LANGUAGES` in `config.ts`, add both dictionaries, register them in `index.ts`, and make sure `Flag.tsx` has its flag.
 
-- Names: letters from any alphabet, plus spaces, hyphens, apostrophes and full stops.
-- Company: at least two characters.
-- Email: `something@domain.tld`. Deliberately loose; only a sent email proves an address.
-- VAT / tax ID: formats differ by country, so the check only rules out what cannot be one. After removing spaces, dots, dashes and slashes it must be 4 to 16 letters and digits, with at least two digits.
+Things that keep long translations fitting:
 
-What has been typed is kept in the tab's session storage, so it survives a change of language.
+- The hero headline is written line by line in each dictionary; on desktop its size follows the longest line (`headlineFit` in `Hero.tsx`), so keep lines short.
+- Labels inside the "How it works" illustrations are sized to their text (`labelWidth` in `HowItWorks.tsx`).
+- The header shows the full menu from 1280px; below that it uses the menu button.
+- Lists of waves lay themselves out by the width they are given (container queries in `platform.css`), not by the window's.
 
-#### Login
-
-Email and password, with a show/hide control for the password, a "keep me logged in" checkbox and a "forgot password" link (which has no destination yet). The email must be well formed and the password present; what makes a password acceptable is left to the server.
-
-Because nobody can be signed in yet, a correctly filled form shows a notice saying that logging in is not available, rather than pretending to succeed or to reject the password. Only the email survives a change of language; the password is never stored.
+Changing language is an ordinary page load. The switcher remembers which section you were reading and returns you to it (`RestorePosition`); in the portal it keeps the view you are on.
 
 ## Layout of the code
 
 | Path | What it holds |
 | --- | --- |
-| `src/app` | The page trees per language (see Languages) and the stylesheets |
-| `src/components` | One file per page section: `Header`, `Hero`, `UpcomingWaves`, `HowItWorks`, `Markets`, `WhyMainframe`, `CallToAction`, `Footer`. `HomePage` assembles them for one language; `RootShell` is the shared `<html>` wrapper and fonts |
-| `src/data/schedule.ts` | The sample wave schedule shown in the hero and in "Upcoming waves" |
+| `src/platform/core` | The platform's rules, used by both the server and the demo: database tables (`schema.ts`), getting in (`accounts.ts`), the client portal (`portal.ts`), the admin dashboard (`admin.ts`), prices (`pricing.ts`), dates and phases (`dates.ts`), emails (`mail.ts`), the API's routes (`router.ts`), sample data (`seed.ts`, `demoSchedule.ts`) |
+| `src/platform/server` | The server: libSQL database, cookies, sending emails |
+| `src/platform/demo` | The in-browser demo: sql.js, saving to `localStorage`, the sample accounts |
+| `src/platform/client` | What the pages use to call the platform (`api.ts`) and to load data and views (`hooks.ts`) |
+| `src/app/api/[...path]/route.server.ts` | The API on a server. `next.config.ts` counts `.server.ts` files as routes only in server builds, so the static export leaves it out |
+| `src/components/portal`, `src/components/admin` | The client portal's views and the admin dashboard's tabs |
+| `src/components/platform` | Shared pieces: the portal and admin frame, dialogs, form fields, wave rows and timelines, the demo notice |
+| `src/components` | The public pages, one file per section: `Header`, `Hero`, `UpcomingWaves`, `HowItWorks`, `Markets`, `WhyMainframe`, `CallToAction`, `Footer`. `HomePage` assembles them; `RootShell` is the shared `<html>` wrapper and fonts |
 | `src/components/globe` | The hero globe (see below) |
 | `src/data` | Generated data: dot masks for the globe and the Europe map, the market list, and one dot shape per market |
 | `scripts/generate-geo.mjs` | Builds `src/data` from Natural Earth country shapes |
+| `scripts/copy-vendor.mjs` | Copies sql.js into `public/vendor` before each build (not committed) |
+| `tests/platform.test.ts` | The platform's rules, run against sql.js and libSQL (`npm test`) |
 | `public/brand` | Logo files |
+
+## Deploying the demo
+
+Every push to `main` publishes the site to GitHub Pages through `.github/workflows/deploy.yml`. The workflow builds a static export (`out/`) with the repository name as the base path; `next.config.ts` only switches to that mode when the workflow's `GITHUB_PAGES` variable is set, so local development is unaffected.
+
+Pages has to be enabled once per repository: Settings → Pages → Source → GitHub Actions.
 
 ## The globe
 
@@ -111,18 +166,18 @@ The glass sphere and its glow never change as the globe turns, so `plate.ts` ren
 
 Text is never placed on a rotated or perspective-transformed element: browsers rasterise such elements and resample them, which leaves text soft, most visibly on machines without a GPU. The 3D artwork in "How it works" is therefore vector SVG, drawn with the small isometric kit in `src/components/iso.tsx`, and the country shapes in "Upcoming waves" are SVG dots built from `src/data/market-shapes.json`.
 
-Animations that finish (`.reveal`, `.fade-up`) leave no transform or `will-change` behind, for the same reason.
+Animations that finish (`.reveal`, `.fade-up`) leave no transform or `will-change` behind, for the same reason. Form states (errors, focus) apply without transitions.
 
 ## Changing markets or dot density
 
-The markets the omnibus runs in are listed once, at the top of `scripts/generate-geo.mjs`. That list produces everything market-related in `src/data`: the highlighted dots on the globe, the Europe map with the list shown in the Markets section, and the country shapes on the wave cards.
+The markets the omnibus runs in are listed once, at the top of `scripts/generate-geo.mjs`. That list produces everything market-related in `src/data`: the highlighted dots on the globe, the Europe map with the list shown in the Markets section, the country shapes on the wave cards, and the markets an admin can create waves in.
 
-To add or remove a market, edit that list, make sure `src/components/Flag.tsx` has a flag under the market's two-letter code, then regenerate the data and commit the result:
+To add or remove a market, edit that list, make sure `src/components/Flag.tsx` has a flag under the market's two-letter code, add its fieldwork language to `src/platform/core/markets.ts`, then regenerate the data and commit the result:
 
 ```bash
 npm run geo
 ```
 
-The languages in the header's language switcher (`src/components/LanguagePill.tsx`) are a separate, shorter list: the languages the site will be translated into, not the markets.
+The languages in the language switcher are a separate, shorter list: the languages the site is translated into, not the markets.
 
 The six capitals in `src/components/globe/config.ts` only place the globe's beacons and arcs; they are decoration, not the market list.

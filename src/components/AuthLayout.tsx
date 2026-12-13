@@ -3,6 +3,7 @@ import { getDictionary } from "@/i18n";
 import Footer from "./Footer";
 import Header from "./Header";
 import { RestorePosition } from "./LanguageSwitcher";
+import DemoBar from "./platform/DemoBar";
 
 const delay = (seconds: number) => ({ "--d": `${seconds}s` }) as React.CSSProperties;
 
@@ -29,9 +30,9 @@ export default function AuthLayout({
   page: Exclude<PageKey, "home">;
   eyebrow: string;
   /** the headline's first line; `accent` is its second, in yellow italics */
-  title: string;
-  accent: string;
-  intro: string;
+  title: React.ReactNode;
+  accent: React.ReactNode;
+  intro: React.ReactNode;
   /** the form card */
   children: React.ReactNode;
   /** what sits under the introduction */
@@ -42,7 +43,7 @@ export default function AuthLayout({
   return (
     <>
       <RestorePosition />
-      <Header locale={locale} page={page} t={dictionary.header} />
+      <Header locale={locale} page={page} t={dictionary.header} account={dictionary.account} />
       <main>
         <section id={page} className="hero-bg auth relative isolate overflow-hidden text-white">
           <div aria-hidden className="auth-dots" />
@@ -78,6 +79,7 @@ export default function AuthLayout({
         </section>
       </main>
       <Footer locale={locale} page={page} t={dictionary.footer} header={dictionary.header} />
+      <DemoBar t={dictionary.demo} closeLabel={dictionary.common.close} />
     </>
   );
 }

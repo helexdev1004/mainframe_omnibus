@@ -2,6 +2,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 import GlobeCanvas from "./globe/GlobeCanvas";
 import HeroWaves from "./HeroWaves";
 import { ArrowRight, DragArrows, People, Rosette } from "./Icons";
+import NextWaveBadge from "./NextWaveBadge";
 
 const delay = (seconds: number) => ({ "--d": `${seconds}s` }) as React.CSSProperties;
 
@@ -21,11 +22,16 @@ function headlineFit(lines: string[]) {
 
 export default function Hero({
   t,
+  locale,
+  names,
   next,
 }: {
   t: Dictionary["hero"];
-  /** the next wave, already in the page's language */
-  next: { country: string; when: string };
+  locale: string;
+  /** market names in this language, by market code */
+  names: Record<string, string>;
+  /** the next wave as known when the page was built, in the page's language */
+  next: { country: string; when: string } | null;
 }) {
   const lines = [
     ...t.headline.plain.map((text) => ({ text, accent: false })),
@@ -41,20 +47,14 @@ export default function Hero({
       {/* Copy */}
       <div className="pointer-events-none relative z-10 mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-10 lg:pb-28">
         <div className="pointer-events-auto max-w-[660px] pt-[132px] lg:pt-[clamp(150px,19svh,196px)]">
-          <a
-            href="#waves"
-            className="fade-up group inline-flex items-center gap-3 rounded-full border border-white/15 bg-white/[0.06] py-1.5 pl-3.5 pr-3 text-[13px] font-semibold leading-snug text-white/85 transition-colors duration-300 hover:border-sun/60 hover:text-white"
+          <NextWaveBadge
+            label={t.nextWave}
+            locale={locale}
+            names={names}
+            initial={next}
+            className="fade-up"
             style={delay(0.1)}
-          >
-            <span className="pulse-dot shrink-0" />
-            <span>
-              {t.nextWave} · {next.country} · {next.when}
-            </span>
-            <ArrowRight
-              size={14}
-              className="shrink-0 text-sun transition-transform duration-500 group-hover:translate-x-1"
-            />
-          </a>
+          />
 
           <h1 className="display hero-title mt-7" style={{ "--fit": fit } as React.CSSProperties}>
             {lines.map((line, index) => (

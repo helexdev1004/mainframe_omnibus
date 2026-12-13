@@ -33,7 +33,14 @@ export const localeHref = (locale: Locale) =>
  * homepage. A page added here needs a route in both app/(default) and
  * app/[lang].
  */
-export const PAGES = { home: "", register: "register/", login: "login/" } as const;
+export const PAGES = {
+  home: "",
+  register: "register/",
+  login: "login/",
+  password: "password/",
+  schedule: "schedule/",
+  portal: "portal/",
+} as const;
 export type PageKey = keyof typeof PAGES;
 
 // Where the site is mounted (set by next.config.ts for GitHub Pages).

@@ -243,6 +243,8 @@
 .field {
   display: grid;
   gap: 7px;
+  /* in a row of fields, one with a hint must not push the others' inputs down */
+  align-content: start;
 }
 
 .field-top {

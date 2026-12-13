@@ -1,0 +1,499 @@
+// The platform's rules, exercised through its API on both databases it runs
+// on: sql.js (the in-browser demo) and libSQL (a server).
+//
+//   npm test
+
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, describe, test } from "node:test";
+import initSqlJs from "sql.js";
+import { getDictionary } from "../src/i18n";
+import type { Ctx } from "../src/platform/core/context";
+import { addDays, phaseOf, todayIn } from "../src/platform/core/dates";
+import { breakdown, DEFAULT_TERMS, priceOfQuestion, totalFor } from "../src/platform/core/pricing";
+import { handle } from "../src/platform/core/router";
+import { migrate } from "../src/platform/core/schema";
+import { DEMO_PASSWORD, demoSchedule, ensureSettings, extendDemoSchedule, seedDemo } from "../src/platform/core/seed";
+import type { Sql } from "../src/platform/core/sql";
+import type {
+  AdminBookings,
+  AdminClients,
+  AdminDashboard,
+  AdminEmail,
+  AdminRequests,
+  AdminWaveDetail,
+  Me,
+  PortalOverview,
+  PortalWave,
+  PublicWaves,
+} from "../src/platform/core/types";
+import { sqlJs } from "../src/platform/demo/sqljs";
+import { openLibsql } from "../src/platform/server/libsql";
+import { money } from "../src/platform/format";
+
+/* ------------------------------------------------------------------ */
+/* Pure rules                                                          */
+/* ------------------------------------------------------------------ */
+describe("pricing", () => {
+  const terms = DEFAULT_TERMS.standard;
+
+  test("the first three questions cost 470.00 € together", () => {
+    assert.equal(totalFor(terms, 0), 0);
+    assert.equal(totalFor(terms, 1), 47_000);
+    assert.equal(totalFor(terms, 3), 47_000);
+  });
+
+  test("each further question costs 95.00 €", () => {
+    assert.equal(totalFor(terms, 4), 56_500);
+    assert.equal(totalFor(terms, 6), 47_000 + 3 * 9_500);
+    assert.equal(priceOfQuestion(terms, 1), 47_000);
+    assert.equal(priceOfQuestion(terms, 2), 0);
+    assert.equal(priceOfQuestion(terms, 4), 9_500);
+    assert.deepEqual(breakdown(terms, 5), {
+      baseCents: 47_000,
+      extraCount: 2,
+      extraCents: 19_000,
+      totalCents: 66_000,
+    });
+  });
+
+  test("a free wave costs nothing", () => {
+    assert.equal(totalFor(DEFAULT_TERMS.free, 3), 0);
+  });
+
+  test("prices are written the client's way in English", () => {
+    assert.equal(money(47_000, "en"), "470.00 €");
+    assert.equal(money(123_456_00, "en"), "123,456.00 €");
+    assert.match(money(47_000, "de"), /^470,00\s€$/);
+  });
+});
+
+describe("a wave's phases", () => {
+  const wave = {
+    questionsDue: "2027-01-11",
+    fieldworkStart: "2027-01-18",
+    fieldworkEnd: "2027-01-27",
+    deliveryDate: "2027-02-03",
+  };
+  test("follow its four dates", () => {
+    assert.equal(phaseOf(wave, "2027-01-11"), "open");
+    assert.equal(phaseOf(wave, "2027-01-12"), "closed");
+    assert.equal(phaseOf(wave, "2027-01-18"), "field");
+    assert.equal(phaseOf(wave, "2027-01-27"), "field");
+    assert.equal(phaseOf(wave, "2027-01-28"), "processing");
+    assert.equal(phaseOf(wave, "2027-02-03"), "delivered");
+  });
+
+  test("the demo calendar always has waves open for booking", () => {
+    for (const today of ["2026-12-13", "2027-01-01", "2027-01-31", "2027-02-28", "2027-07-15"]) {
+      const open = demoSchedule(today).filter((item) => item.phase === "open");
+      assert.ok(open.length >= 12, `${today}: ${open.length} open`);
+      assert.ok(open.some((item) => item.type === "free"));
+    }
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* The API, on each database                                           */
+/* ------------------------------------------------------------------ */
+const NOW = new Date("2026-12-13T10:00:00Z");
+const scratch = mkdtempSync(join(tmpdir(), "omnibus-test-"));
+const closers: (() => void)[] = [];
+after(() => {
+  for (const close of closers) close();
+  try {
+    rmSync(scratch, { recursive: true, force: true });
+  } catch {
+    // Windows can keep a database file locked for a moment; it is in the temp folder
+  }
+});
+
+const databases: Record<string, () => Promise<Sql>> = {
+  "sql.js": async () => sqlJs(new (await initSqlJs()).Database()),
+  libsql: async () => {
+    const { sql, client } = openLibsql(`file:${join(scratch, `${Date.now()}.db`).replace(/\\/g, "/")}`);
+    closers.push(() => client.close());
+    return sql;
+  },
+};
+
+for (const [name, open] of Object.entries(databases)) {
+  describe(`the platform on ${name}`, async () => {
+    const sql = await open();
+    const base = (session: string | null = null, now = NOW): Ctx => ({
+      sql,
+      now,
+      session,
+      ip: "test",
+      siteUrl: "https://example.test",
+      demo: true,
+      passwordIterations: 1000,
+      deliver: null,
+      outbox: [],
+      out: {},
+    });
+
+    /** Calls the API as a visitor would. Returns the data, or throws the error code. */
+    const call = async <T>(session: string | null, route: string, input: object = {}, now = NOW) => {
+      const [method, path] = route.split(" ");
+      const ctx = base(session, now);
+      const response = await handle(ctx, {
+        method,
+        path,
+        query: method === "GET" ? (input as Record<string, string>) : {},
+        body: method === "POST" ? input : undefined,
+      });
+      if (response.status !== 200) {
+        const failure = (response.body as { error: { code: string; fields?: object } }).error;
+        throw Object.assign(new Error(failure.code), failure);
+      }
+      return { data: response.body as T, session: ctx.out.session };
+    };
+    const fails = (code: string, work: Promise<unknown>) =>
+      assert.rejects(work, (error: Error) => error.message === code, `expected "${code}"`);
+    const signIn = async (email: string, password = DEMO_PASSWORD) => {
+      const { session } = await call<Me>(null, "POST /auth/login", { email, password });
+      assert.ok(session?.secret);
+      return session.secret;
+    };
+    const lastEmail = async (to: string) => {
+      const [email] = await sql.all<{ subject: string; body: string }>(
+        `select subject, body from emails where to_addr = ? order by rowid desc limit 1`,
+        [to],
+      );
+      return email;
+    };
+
+    await migrate(sql);
+    await ensureSettings(sql);
+    await seedDemo(base());
+
+    let admin = "";
+    let anna = "";
+    let marc = "";
+    let sofia = "";
+    // Some tests move the clock forward, which ends the sessions made before:
+    // each test starts by logging in again.
+    const everyone = async () => {
+      admin = await signIn("admin@mainframe.demo");
+      anna = await signIn("anna.keller@northwind.demo");
+      sofia = await signIn("sofia.rossi@helio.demo");
+    };
+
+    test("the demo data is there", async () => {
+      await everyone();
+
+      const { data } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
+      assert.equal(data.stats.pendingRequests, 2);
+      assert.equal(data.stats.groups, 2);
+      assert.ok(data.stats.openWaves >= 12);
+      assert.ok(data.notifications.some((item) => item.kind === "request.new"));
+      assert.ok(data.notifications.some((item) => item.kind === "booking.new"));
+      // nothing is added twice
+      assert.equal(await extendDemoSchedule(base()), false);
+    });
+
+    test("anyone can read the schedule; only published waves that are not over", async () => {
+      const { data } = await call<PublicWaves>(null, "GET /public/waves");
+      assert.equal(data.today, todayIn(NOW));
+      assert.ok(data.waves.length > 15);
+      assert.ok(data.waves.every((wave) => wave.status === "published" && wave.fieldworkEnd >= data.today));
+      assert.ok(data.waves.some((wave) => wave.phase === "field"));
+    });
+
+    test("the portal and the admin pages need the right account", async () => {
+      await everyone();
+      await fails("session", call(null, "GET /portal/overview"));
+      await fails("session", call("made-up", "GET /admin/dashboard"));
+      await fails("forbidden", call(anna, "GET /admin/dashboard"));
+      await fails("forbidden", call(admin, "GET /portal/overview"));
+      await fails("notFound", call(null, "GET /demo/nothing"));
+    });
+
+    test("a wrong password is refused, and repeated attempts are slowed down", async () => {
+      await fails("credentials", call(null, "POST /auth/login", { email: "nobody@example.com", password: "x" }));
+      // an invited account has no password yet: nothing logs it in
+      for (let attempt = 0; attempt < 8; attempt++) {
+        await fails("credentials", call(null, "POST /auth/login", { email: "luca.bianchi@helio.demo", password: "wrong" }));
+      }
+      await fails("rateLimited", call(null, "POST /auth/login", { email: "luca.bianchi@helio.demo", password: "wrong" }));
+    });
+
+    test("colleagues share a booking, and the base price is charged once", async () => {
+      await everyone();
+      marc = await signIn("marc.dubois@northwind.demo");
+      const { data: overview } = await call<PortalOverview>(marc, "GET /portal/overview");
+      assert.equal(overview.team.name, "Northwind Foods");
+      assert.equal(overview.team.members.length, 2);
+      const booked = overview.bookings.find((item) => item.wave.phase === "open");
+      assert.ok(booked, "the team's open booking");
+      // Anna booked with three questions (470.00 €), Marc added a fourth (95.00 €)
+      assert.equal(booked.questions, 4);
+      assert.equal(booked.mine, 1);
+      assert.equal(booked.totalCents, 56_500);
+      assert.equal(booked.by.name, "Anna Keller");
+
+      const { data: wave } = await call<PortalWave>(marc, "GET /portal/wave", { id: booked.wave.id });
+      assert.deepEqual(wave.booking?.questions.map((question) => question.priceCents), [47_000, 0, 0, 9_500]);
+      assert.deepEqual(wave.booking?.questions.map((question) => question.by.name), [
+        "Anna Keller",
+        "Anna Keller",
+        "Anna Keller",
+        "Marc Dubois",
+      ]);
+      assert.equal(wave.activity[0].kind, "question.added");
+      assert.equal(wave.activity.at(-1)?.kind, "booking.created");
+
+      // a colleague cannot book the same wave again: there is one booking per team
+      await fails(
+        "alreadyBooked",
+        call(marc, "POST /portal/book", {
+          waveId: booked.wave.id,
+          languageConfirmed: true,
+          questions: [{ text: "Noch eine Frage?", answers: "", textEn: "" }],
+        }),
+      );
+
+      // Marc adds another: 95.00 € more
+      const { data: after } = await call<PortalWave>(marc, "POST /portal/questions/add", {
+        waveId: booked.wave.id,
+        languageConfirmed: true,
+        text: "Welche Verpackungsgröße bevorzugen Sie?",
+        answers: "250 g\n500 g\n750 g",
+        textEn: "Which pack size do you prefer?",
+      });
+      assert.equal(after.booking?.totalCents, 66_000);
+      const mine = after.booking?.questions.filter((question) => question.mine) ?? [];
+      assert.equal(mine.length, 2);
+
+      // people change their own questions only
+      const annas = after.booking?.questions.find((question) => !question.mine);
+      await fails("notYours", call(marc, "POST /portal/questions/update", { id: annas?.id, text: "Geändert?", answers: "", textEn: "" }));
+      await fails("notYours", call(marc, "POST /portal/questions/delete", { id: annas?.id }));
+      // and another company sees none of it
+      await fails("notFound", call(sofia, "POST /portal/questions/delete", { id: annas?.id }));
+      const { data: other } = await call<PortalWave>(sofia, "GET /portal/wave", { id: booked.wave.id });
+      assert.equal(other.booking, null);
+
+      // removing a question closes the gap and lowers the total
+      const { data: removed } = await call<PortalWave>(marc, "POST /portal/questions/delete", { id: mine[0].id });
+      assert.deepEqual(removed.booking?.questions.map((question) => question.position), [1, 2, 3, 4]);
+      assert.equal(removed.booking?.totalCents, 56_500);
+
+      // only the person who booked can cancel
+      await fails("forbidden", call(marc, "POST /portal/booking/cancel", { waveId: booked.wave.id }));
+    });
+
+    test("questions must be complete, confirmed, and sent before the deadline", async () => {
+      await everyone();
+      const { data } = await call<PortalOverview>(sofia, "GET /portal/overview");
+      const free = data.waves.find((wave) => wave.phase === "open" && wave.type === "free" && wave.maxQuestions === 3);
+      const closed = data.waves.find((wave) => wave.phase !== "open");
+      assert.ok(free && closed);
+      const question = { text: "Which of these have you used?", answers: "A\nB", textEn: "" };
+
+      await assert.rejects(
+        call(sofia, "POST /portal/book", { waveId: free.id, questions: [{ text: "", answers: "", textEn: "" }] }),
+        (error: Error & { fields?: Record<string, string> }) =>
+          error.message === "invalid" &&
+          error.fields?.["questions.0.text"] === "required" &&
+          error.fields?.languageConfirmed === "confirm",
+      );
+      await fails("closed", call(sofia, "POST /portal/book", { waveId: closed.id, languageConfirmed: true, questions: [question] }));
+      // a free wave takes a limited number of questions
+      await fails(
+        "maxQuestions",
+        call(sofia, "POST /portal/book", { waveId: free.id, languageConfirmed: true, questions: [question, question, question, question] }),
+      );
+      const { data: booked } = await call<PortalWave>(sofia, "POST /portal/book", {
+        waveId: free.id,
+        languageConfirmed: true,
+        questions: [question, question, question],
+      });
+      assert.equal(booked.booking?.totalCents, 0);
+      await fails("maxQuestions", call(sofia, "POST /portal/questions/add", { waveId: free.id, languageConfirmed: true, ...question }));
+      // the last question cannot be removed; the booking can be cancelled
+      const ids = booked.booking?.questions.map((item) => item.id) ?? [];
+      await call(sofia, "POST /portal/questions/delete", { id: ids[0] });
+      await call(sofia, "POST /portal/questions/delete", { id: ids[1] });
+      await fails("lastQuestion", call(sofia, "POST /portal/questions/delete", { id: ids[2] }));
+      // after the deadline nothing can be changed by the client
+      const late = new Date(`${addDays(free.questionsDue, 1)}T08:00:00Z`);
+      await fails("session", call(sofia, "POST /portal/questions/add", { waveId: free.id, languageConfirmed: true, ...question }, new Date("2031-01-01")));
+      const lateSession = (await call<Me>(null, "POST /auth/login", { email: "anna.keller@northwind.demo", password: DEMO_PASSWORD }, late)).session?.secret ?? "";
+      await fails("closed", call(lateSession, "POST /portal/book", { waveId: free.id, languageConfirmed: true, questions: [question] }, late));
+
+      await everyone();
+      const { data: cancelled } = await call<PortalWave>(sofia, "POST /portal/booking/cancel", { waveId: free.id });
+      assert.equal(cancelled.booking, null);
+      // and the wave can be booked again afterwards
+      const { data: again } = await call<PortalWave>(sofia, "POST /portal/book", { waveId: free.id, languageConfirmed: true, questions: [question] });
+      assert.equal(again.booking?.questions.length, 1);
+    });
+
+    test("registration is a request: an admin approves it into a client group", async () => {
+      await everyone();
+      const applicant = { firstName: "Jonas", lastName: "Weber", company: "Northwind Foods", email: "Jonas.Weber@northwind.demo", vat: "DE 811 907 980", locale: "de" };
+      await assert.rejects(
+        call(null, "POST /public/access-requests", { ...applicant, email: "not-an-email", vat: "x" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.email === "email" && error.fields?.vat === "vat",
+      );
+      await call(null, "POST /public/access-requests", applicant);
+      // sending the form twice does not make two requests
+      await call(null, "POST /public/access-requests", { ...applicant, firstName: "Jonas-Peter" });
+
+      // no account exists yet
+      await fails("credentials", call(null, "POST /auth/login", { email: applicant.email, password: "anything-at-all" }));
+      // the applicant is told in their language; the team is notified
+      // (the applicant asked in German, so their emails are in German)
+      const german = getDictionary("de").emails;
+      assert.equal((await lastEmail("jonas.weber@northwind.demo")).subject, german.requestReceived.subject);
+      assert.match((await lastEmail("admin@mainframe.demo")).subject, /^New access request: Jonas Weber/);
+
+      const { data: list } = await call<AdminRequests>(admin, "GET /admin/requests");
+      const request = list.requests.find((item) => item.email === "jonas.weber@northwind.demo");
+      assert.ok(request);
+      assert.equal(list.requests.filter((item) => item.email === request.email).length, 1);
+      assert.equal(request.firstName, "Jonas-Peter");
+      assert.equal(request.vat, "DE811907980");
+      // same VAT number as an existing client: that group is suggested
+      assert.equal(request.suggestions[0]?.group.name, "Northwind Foods");
+      assert.equal(request.suggestions[0]?.reason, "vat");
+
+      await call(admin, "POST /admin/requests/approve", { id: request.id, groupId: request.suggestions[0].group.id });
+      await fails("notFound", call(admin, "POST /admin/requests/approve", { id: request.id, groupId: request.suggestions[0].group.id }));
+
+      // the account cannot be used until its owner chooses a password from the link
+      const invite = await lastEmail(request.email);
+      assert.equal(invite.subject, german.invite.subject);
+      const token = /password\/\?token=([\w-]+)/.exec(invite.body)?.[1] ?? "";
+      assert.match(invite.body, /https:\/\/example\.test\/de\/password\/\?token=/);
+      const { data: info } = await call<{ kind: string; email: string }>(null, "GET /auth/password/token", { token });
+      assert.deepEqual(info, { kind: "invite", email: request.email, firstName: "Jonas-Peter" });
+      await assert.rejects(
+        call(null, "POST /auth/password/set", { token, password: "short" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.password === "passwordShort",
+      );
+      const { data: activated, session } = await call<Me>(null, "POST /auth/password/set", { token, password: "a-long-password" });
+      assert.equal(activated.user?.group?.name, "Northwind Foods");
+      await fails("tokenInvalid", call(null, "POST /auth/password/set", { token, password: "another-password" }));
+
+      // the new colleague sees the team's bookings straight away
+      const { data: overview } = await call<PortalOverview>(session?.secret ?? "", "GET /portal/overview");
+      assert.equal(overview.team.members.length, 3);
+      assert.ok(overview.bookings.length >= 2);
+
+      // an address that already has an account gets an email instead of a request
+      await call(null, "POST /public/access-requests", applicant);
+      assert.equal((await lastEmail(request.email)).subject, german.existingAccount.subject);
+    });
+
+    test("a new company gets its own group; a request can be declined", async () => {
+      await everyone();
+      const { data: list } = await call<AdminRequests>(admin, "GET /admin/requests");
+      const elif = list.requests.find((item) => item.lastName === "Yılmaz");
+      const tom = list.requests.find((item) => item.lastName === "Becker");
+      assert.ok(elif && tom);
+      assert.deepEqual(elif.suggestions, []);
+      await call(admin, "POST /admin/requests/approve", { id: elif.id, groupName: "Bosphorus Retail", groupVat: "TR4930255801" });
+      await call(admin, "POST /admin/requests/reject", { id: tom.id, note: "Please apply through your procurement team.", notify: true });
+      const declined = await lastEmail(tom.email);
+      assert.match(declined.body, /procurement team/);
+
+      const { data: clients } = await call<AdminClients>(admin, "GET /admin/clients");
+      assert.ok(clients.groups.some((group) => group.name === "Bosphorus Retail" && group.members === 1));
+      assert.equal(clients.users.find((user) => user.email === elif.email)?.status, "invited");
+      const { data: dashboard } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
+      assert.equal(dashboard.stats.pendingRequests, 0);
+    });
+
+    test("forgotten passwords: the same answer for everyone, a link for real accounts", async () => {
+      marc = await signIn("marc.dubois@northwind.demo");
+      await call(null, "POST /auth/password/forgot", { email: "nobody@example.com" });
+      assert.equal(await lastEmail("nobody@example.com"), undefined);
+      await call(null, "POST /auth/password/forgot", { email: "marc.dubois@northwind.demo" });
+      const token = /token=([\w-]+)/.exec((await lastEmail("marc.dubois@northwind.demo")).body)?.[1] ?? "";
+      await call(null, "POST /auth/password/set", { token, password: "marc-new-password" });
+      // the old session and the old password stop working
+      await fails("session", call(marc, "GET /portal/overview"));
+      await fails("credentials", call(null, "POST /auth/login", { email: "marc.dubois@northwind.demo", password: DEMO_PASSWORD }));
+      marc = await signIn("marc.dubois@northwind.demo", "marc-new-password");
+      await fails("passwordWrong", call(marc, "POST /auth/password/change", { current: "nope", password: "yet-another-one" }));
+      await call(marc, "POST /auth/password/change", { current: "marc-new-password", password: "yet-another-one" });
+      await call(marc, "POST /auth/logout");
+      await fails("session", call(marc, "GET /portal/overview"));
+    });
+
+    test("an admin runs the schedule and sees every booking", async () => {
+      await everyone();
+      const dates = { questionsDue: "2027-05-03", fieldworkStart: "2027-05-10", fieldworkEnd: "2027-05-19", deliveryDate: "2027-05-26" };
+      const terms = { type: "standard", status: "draft", sampleSize: 1000, basePriceCents: 47_000, includedQuestions: 3, extraPriceCents: 9_500, maxQuestions: null, notes: "" };
+      await assert.rejects(
+        call(admin, "POST /admin/waves/create", { markets: ["de"], ...terms, ...dates, fieldworkStart: "2027-05-01" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.fieldworkStart === "order",
+      );
+      const { data: created } = await call<{ ids: string[] }>(admin, "POST /admin/waves/create", { markets: ["de", "be", "xx"], ...terms, ...dates });
+      assert.equal(created.ids.length, 2);
+
+      // a draft is not public, and cannot be booked
+      const visible = async () => (await call<PublicWaves>(null, "GET /public/waves")).data.waves.some((wave) => created.ids.includes(wave.id));
+      assert.equal(await visible(), false);
+      await fails("notFound", call(anna, "GET /portal/wave", { id: created.ids[0] }));
+      await call(admin, "POST /admin/waves/update", { id: created.ids[1], ...terms, ...dates, status: "published", basePriceCents: 50_000 });
+      assert.equal(await visible(), true);
+      const { data: belgium } = await call<PortalWave>(anna, "GET /portal/wave", { id: created.ids[1] });
+      assert.deepEqual(belgium.wave.languages, ["nl", "fr"]);
+
+      // a booking keeps the price it was made at
+      const question = { text: "Welke merken kent u?", answers: "", textEn: "" };
+      await call(anna, "POST /portal/book", { waveId: created.ids[1], languageConfirmed: true, questions: [question] });
+      await call(admin, "POST /admin/waves/update", { id: created.ids[1], ...terms, ...dates, status: "published", basePriceCents: 99_000 });
+      const { data: detail } = await call<AdminWaveDetail>(admin, "GET /admin/wave", { id: created.ids[1] });
+      assert.equal(detail.wave.basePriceCents, 99_000);
+      assert.equal(detail.bookings[0].totalCents, 50_000);
+      assert.equal(detail.bookings[0].group.name, "Northwind Foods");
+
+      // a booked wave cannot be deleted; an unbooked one can
+      await fails("waveBooked", call(admin, "POST /admin/waves/delete", { id: created.ids[1] }));
+      await call(admin, "POST /admin/waves/delete", { id: created.ids[0] });
+
+      // an admin can correct a question after the client's deadline, and cancel
+      const late = new Date("2027-05-05T09:00:00Z");
+      const lateAdmin = (await call<Me>(null, "POST /auth/login", { email: "admin@mainframe.demo", password: DEMO_PASSWORD }, late)).session?.secret ?? "";
+      await call(lateAdmin, "POST /admin/questions/update", { id: detail.bookings[0].questions[0].id, text: "Welke merken kent u, al is het maar van naam?", answers: "", textEn: "" }, late);
+      const { data: all } = await call<AdminBookings>(lateAdmin, "GET /admin/bookings", {}, late);
+      assert.ok(all.rows.some((row) => row.text.endsWith("van naam?") && row.priceCents === 50_000));
+      await call(lateAdmin, "POST /admin/bookings/cancel", { id: detail.bookings[0].id }, late);
+      const { data: afterCancel } = await call<AdminBookings>(lateAdmin, "GET /admin/bookings", {}, late);
+      assert.equal(afterCancel.bookings.find((row) => row.id === detail.bookings[0].id)?.status, "cancelled");
+    });
+
+    test("an admin manages accounts, and cannot lock themselves out", async () => {
+      await everyone();
+      const { data: clients } = await call<AdminClients>(admin, "GET /admin/clients");
+      const sofiaUser = clients.users.find((user) => user.email === "sofia.rossi@helio.demo");
+      const self = clients.users.find((user) => user.id === clients.me);
+      assert.ok(sofiaUser && self);
+      const same = { firstName: sofiaUser.firstName, lastName: sofiaUser.lastName, role: "client", groupId: sofiaUser.group?.id, locale: "it" };
+      await call(admin, "POST /admin/users/update", { id: sofiaUser.id, ...same, disabled: true });
+      await fails("session", call(sofia, "GET /portal/overview"));
+      await call(admin, "POST /admin/users/update", { id: sofiaUser.id, ...same, disabled: false });
+      await fails("ownAccount", call(admin, "POST /admin/users/update", { id: self.id, firstName: "A", lastName: "B", role: "admin", disabled: true }));
+      await fails("emailTaken", call(admin, "POST /admin/users/create", { email: sofiaUser.email, ...same }));
+      await fails("groupInUse", call(admin, "POST /admin/groups/delete", { id: sofiaUser.group?.id }));
+      const { data: group } = await call<{ id: string }>(admin, "POST /admin/groups/create", { name: "Empty Co", vat: "", notes: "" });
+      await call(admin, "POST /admin/groups/delete", { id: group.id });
+
+      const { data: saved } = await call<{ notifyEmails: string }>(admin, "POST /admin/settings", {
+        basePriceCents: 47_000, includedQuestions: 3, extraPriceCents: 9_500, freeMaxQuestions: 3, sampleSize: 1000,
+        notifyEmails: "omnibus@mainframe.demo; ray@mainframe.demo",
+      });
+      assert.equal(saved.notifyEmails, "omnibus@mainframe.demo, ray@mainframe.demo");
+      const { data: outbox } = await call<{ emails: AdminEmail[] }>(admin, "GET /admin/emails");
+      assert.ok(outbox.emails.length > 10);
+      assert.ok(outbox.emails.every((email) => email.status === "logged"));
+    });
+  });
+}

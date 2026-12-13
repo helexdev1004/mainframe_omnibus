@@ -9,3 +9,6 @@ next-env.d.ts
 # Design references kept local, not in the repository (client brief and mock-up)
 /Hello_Omnibus_v1.pptx
 /Mainframe Consumer Insights Homepage.png
+
+# Copied from node_modules by scripts/copy-vendor.mjs before each build
+/public/vendor/

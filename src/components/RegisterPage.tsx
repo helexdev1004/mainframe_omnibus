@@ -9,7 +9,8 @@ import RegisterForm from "./RegisterForm";
  * /<locale>/register/.
  */
 export default function RegisterPage({ locale }: { locale: Locale }) {
-  const t = getDictionary(locale).register;
+  const dictionary = getDictionary(locale);
+  const t = dictionary.register;
 
   return (
     <AuthLayout
@@ -40,6 +41,8 @@ export default function RegisterPage({ locale }: { locale: Locale }) {
     >
       <RegisterForm
         t={t}
+        errors={dictionary.errors}
+        locale={locale}
         homeHref={pageHref(locale)}
         loginHref={pageHref(locale, "login")}
       />

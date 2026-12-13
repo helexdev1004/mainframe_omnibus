@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { Dictionary } from "@/i18n/dictionaries/en";
+import type { Dictionary } from "@/i18n";
 import { isEmail, isName, isVat, normaliseVat } from "@/lib/validation";
+import { api, problemText } from "@/platform/client/api";
 import Field from "./Field";
 import { Alert, ArrowRight, Check } from "./Icons";
 
 /* ------------------------------------------------------------------ */
 /* The request-for-access form.                                        */
 /*                                                                     */
-/* It validates in the browser and then shows a confirmation.          */
-/* NOTHING IS SENT ANYWHERE YET: there is no backend. When there is    */
-/* one, `submit` below is the place to call it (and to handle failure).*/
+/* It checks the fields in the browser, then sends the request to the  */
+/* platform, which checks them again, notifies the mainframe team and  */
+/* keeps the request for an admin to approve. No account exists until  */
+/* then.                                                               */
 /* ------------------------------------------------------------------ */
 
 type Copy = Dictionary["register"];
@@ -62,10 +64,16 @@ const INPUT: Record<FieldName, React.InputHTMLAttributes<HTMLInputElement>> = {
 
 export default function RegisterForm({
   t,
+  errors: errorCopy,
+  locale,
   homeHref,
   loginHref,
 }: {
   t: Copy;
+  /** messages for what the platform can answer */
+  errors: Dictionary["errors"];
+  /** the page's language: the team's emails to this person will use it */
+  locale: string;
   /** the homepage in this language */
   homeHref: string;
   /** the login page in this language */
@@ -77,6 +85,8 @@ export default function RegisterForm({
   const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>({});
   const [attempted, setAttempted] = useState(false);
   const [sent, setSent] = useState<Values | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const inputs = useRef<Partial<Record<FieldName, HTMLInputElement | null>>>({});
   const confirmation = useRef<HTMLHeadingElement>(null);
 
@@ -119,22 +129,32 @@ export default function RegisterForm({
     if (tidy !== values[field]) update(field, tidy);
   };
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setAttempted(true);
     if (invalid.length) {
       inputs.current[invalid[0]]?.focus();
       return;
     }
-    // TODO: send the request to the backend here. Until then this only
-    // shows the confirmation.
-    setSent({
+    const request: Values = {
       firstName: values.firstName.trim(),
       lastName: values.lastName.trim(),
       company: values.company.trim(),
       email: values.email.trim(),
       vat: normaliseVat(values.vat),
-    });
+    };
+    setBusy(true);
+    setFailure(null);
+    try {
+      await api("POST /public/access-requests", { ...request, locale });
+    } catch (error) {
+      // the confirmation is shown only for a request that was really received
+      setFailure(problemText(errorCopy, error));
+      return;
+    } finally {
+      setBusy(false);
+    }
+    setSent(request);
     try {
       sessionStorage.removeItem(DRAFT_KEY);
     } catch {
@@ -230,9 +250,21 @@ export default function RegisterForm({
           </p>
         )}
 
-        <button type="submit" className="btn btn-sun mt-6 h-[54px] w-full text-[16px]">
+        {failure && (
+          <p role="alert" className="field-error mt-6">
+            <Alert size={16} strokeWidth={2.2} />
+            <span>{failure}</span>
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={busy}
+          className="btn btn-sun mt-6 h-[54px] w-full text-[16px]"
+        >
+          {busy && <span className="pf-spinner" />}
           {t.submit}
-          <ArrowRight size={18} />
+          {!busy && <ArrowRight size={18} />}
         </button>
 
         <p className="mt-5 text-center text-[14.5px] text-stone">

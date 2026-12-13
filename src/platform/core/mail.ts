@@ -1,0 +1,103 @@
+import { fill, getDictionary } from "@/i18n";
+import { isLocale } from "@/i18n/config";
+import type { PlatformDictionary } from "@/i18n/dictionaries/en.platform";
+import type { Ctx } from "./context";
+import { newId } from "./crypto";
+import { getSettings } from "./settings";
+import type { Sql } from "./sql";
+
+// Every email goes through here and is recorded in the `emails` table, sent
+// or not: that table is the admin's "Emails" page, and the demo's mailbox.
+
+type Templates = PlatformDictionary["emails"];
+export type ClientTemplate = {
+  [K in keyof Templates]: Templates[K] extends { subject: string } ? K : never;
+}[keyof Templates];
+
+async function record(
+  sql: Sql,
+  ctx: Ctx,
+  email: { to: string; subject: string; body: string; kind: string },
+) {
+  const id = newId();
+  await sql.run(
+    `insert into emails (id, at, to_addr, subject, body, kind, status)
+     values (?, ?, ?, ?, ?, ?, 'logged')`,
+    [id, ctx.now.toISOString(), email.to, email.subject, email.body, email.kind],
+  );
+  ctx.outbox.push({ id, to: email.to, subject: email.subject, text: email.body });
+}
+
+/**
+ * Sends what a request recorded. Called once the request's work is saved:
+ * never inside a transaction (sending is slow), and a failure to send does
+ * not undo the work – it shows as "failed" on the admin's Emails page.
+ */
+export async function flushMail(ctx: Ctx) {
+  const pending = ctx.outbox.splice(0);
+  if (!ctx.deliver) return;
+  for (const email of pending) {
+    let status: "sent" | "failed" = "failed";
+    let error = "";
+    try {
+      const result = await ctx.deliver(email);
+      status = result.status;
+      error = result.error ?? "";
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    }
+    await ctx.sql.run(`update emails set status = ?, error = ? where id = ?`, [
+      status,
+      error.slice(0, 500),
+      email.id,
+    ]);
+  }
+}
+
+/** An email to a client, in their language, from the dictionaries' templates. */
+export async function mailClient(
+  sql: Sql,
+  ctx: Ctx,
+  to: { email: string; first_name: string; locale: string },
+  template: ClientTemplate,
+  values: Record<string, string> = {},
+  /** paragraphs added after the template's own, e.g. a personal note */
+  extra: string[] = [],
+) {
+  const copy = getDictionary(isLocale(to.locale) ? to.locale : "en").emails;
+  const body = [
+    fill(copy.greeting, { name: to.first_name }),
+    ...copy[template].body.map((paragraph) => fill(paragraph, values)),
+    ...extra,
+    copy.signature,
+  ].join("\n\n");
+  await record(sql, ctx, {
+    to: to.email,
+    subject: fill(copy[template].subject, values),
+    body,
+    kind: template,
+  });
+}
+
+/** An email to the mainframe team (English), about something that needs them. */
+export async function mailTeam(
+  sql: Sql,
+  ctx: Ctx,
+  kind: string,
+  subject: string,
+  paragraphs: string[],
+) {
+  const { notifyEmails } = await getSettings(sql);
+  let recipients = notifyEmails
+    .split(/[,;\s]+/)
+    .map((address) => address.trim())
+    .filter(Boolean);
+  if (!recipients.length) {
+    const admins = await sql.all<{ email: string }>(
+      `select email from users where role = 'admin' and status = 'active'`,
+    );
+    recipients = admins.map((admin) => admin.email);
+  }
+  const body = [...paragraphs, "mainframe omnibus platform"].join("\n\n");
+  for (const to of recipients) await record(sql, ctx, { to, subject, body, kind });
+}

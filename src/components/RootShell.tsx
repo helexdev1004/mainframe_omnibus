@@ -63,6 +63,8 @@ export function buildMetadata(locale: Locale, page: PageKey = "home"): Metadata 
     title: meta.title,
     description: meta.description,
     openGraph: { title: meta.title, description: meta.description, type: "website", locale },
+    // pages for people with an account are of no use in search results
+    ...((page === "portal" || page === "password") && { robots: { index: false, follow: false } }),
     ...(site && {
       alternates: {
         canonical: address(locale),

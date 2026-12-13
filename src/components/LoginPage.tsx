@@ -3,6 +3,7 @@ import { getDictionary } from "@/i18n";
 import AuthLayout from "./AuthLayout";
 import { ArrowRight } from "./Icons";
 import LoginForm from "./LoginForm";
+import DemoAccounts from "./platform/DemoAccounts";
 
 /**
  * The login page in one language. Rendered at /login/ and /<locale>/login/.
@@ -10,7 +11,8 @@ import LoginForm from "./LoginForm";
  * the registration page rather than to a sign-up form.
  */
 export default function LoginPage({ locale }: { locale: Locale }) {
-  const t = getDictionary(locale).login;
+  const dictionary = getDictionary(locale);
+  const t = dictionary.login;
 
   return (
     <AuthLayout
@@ -33,10 +35,16 @@ export default function LoginPage({ locale }: { locale: Locale }) {
               <ArrowRight size={17} />
             </a>
           </div>
+          <DemoAccounts t={dictionary.demo} />
         </>
       }
     >
-      <LoginForm t={t} />
+      <LoginForm
+        t={t}
+        errors={dictionary.errors}
+        portalHref={pageHref(locale, "portal")}
+        passwordHref={pageHref(locale, "password")}
+      />
     </AuthLayout>
   );
 }

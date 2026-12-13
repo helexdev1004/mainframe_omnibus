@@ -77,7 +77,11 @@ function LanguageLink({
       lang={locale}
       aria-current={current ? "true" : undefined}
       data-current={current || undefined}
-      onClick={rememberPosition}
+      onClick={(event) => {
+        rememberPosition();
+        // keep what the address says beyond the page: a portal view, a link's token
+        event.currentTarget.href = pageHref(locale, page) + window.location.search;
+      }}
       className={className}
     >
       <Flag code={language.flag} size={flagSize} />

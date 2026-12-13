@@ -1,31 +1,44 @@
 // Everything a page needs to render in one language.
 //
-// These helpers use Intl, so they are meant for Server Components: the
-// results are baked into the static HTML and handed to Client Components
-// as plain strings, which keeps server and browser output identical.
+// getMarkets uses Intl, so it is meant for Server Components: the results are
+// baked into the static HTML and handed to Client Components as plain
+// strings, which keeps server and browser output identical.
 import europe from "@/data/europe.json";
-import { SCHEDULE, type WaveType } from "@/data/schedule";
 import type { Locale } from "./config";
 import { de } from "./dictionaries/de";
-import { en, type Dictionary } from "./dictionaries/en";
+import { en, type Dictionary as SiteDictionary } from "./dictionaries/en";
+import { platformEn, type PlatformDictionary } from "./dictionaries/en.platform";
 import { es } from "./dictionaries/es";
+import { platformEs } from "./dictionaries/es.platform";
 import { fr } from "./dictionaries/fr";
+import { platformFr } from "./dictionaries/fr.platform";
+import { platformDe } from "./dictionaries/de.platform";
 import { it } from "./dictionaries/it";
+import { platformIt } from "./dictionaries/it.platform";
 import { pl } from "./dictionaries/pl";
+import { platformPl } from "./dictionaries/pl.platform";
 import { tr } from "./dictionaries/tr";
+import { platformTr } from "./dictionaries/tr.platform";
 
-export type { Dictionary };
+/**
+ * A language's whole copy: the public site's (./dictionaries/<code>.ts) and
+ * the platform's (./dictionaries/<code>.platform.ts).
+ */
+export type Dictionary = SiteDictionary & PlatformDictionary;
 
-const DICTIONARIES: Record<Locale, Dictionary> = { en, fr, it, es, de, pl, tr };
+const DICTIONARIES: Record<Locale, Dictionary> = {
+  en: { ...en, ...platformEn },
+  fr: { ...fr, ...platformFr },
+  it: { ...it, ...platformIt },
+  es: { ...es, ...platformEs },
+  de: { ...de, ...platformDe },
+  pl: { ...pl, ...platformPl },
+  tr: { ...tr, ...platformTr },
+};
 
 export const getDictionary = (locale: Locale) => DICTIONARIES[locale];
 
-/** Replaces {name} placeholders in a dictionary string. */
-export const fill = (template: string, values: Record<string, string>) =>
-  template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
-
-const capitalise = (text: string, locale: Locale) =>
-  text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+export { fill } from "./fill";
 
 export type Market = { key: string; code: string; name: string };
 
@@ -43,32 +56,6 @@ export function getMarkets(locale: Locale): Market[] {
     .sort((a, b) => collator.compare(a.name, b.name));
 }
 
-export type LocalWave = { code: string; country: string; type: WaveType };
-export type LocalMonth = {
-  /** the month as a heading, e.g. "December" */
-  month: string;
-  /** the month as it reads inside a sentence, e.g. "décembre" */
-  monthInText: string;
-  year: string;
-  waves: LocalWave[];
-};
-
-/** The wave schedule with month and country names in `locale`. */
-export function getSchedule(locale: Locale): LocalMonth[] {
-  const names = new Map(getMarkets(locale).map((market) => [market.code, market.name]));
-  const monthFormat = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
-
-  return SCHEDULE.map((entry) => {
-    const monthInText = monthFormat.format(new Date(Date.UTC(entry.year, entry.month - 1, 15)));
-    return {
-      month: capitalise(monthInText, locale),
-      monthInText,
-      year: String(entry.year),
-      waves: entry.waves.map(([code, type]) => {
-        const country = names.get(code);
-        if (!country) throw new Error(`Unknown market "${code}" – see scripts/generate-geo.mjs`);
-        return { code, country, type };
-      }),
-    };
-  });
-}
+/** Market names in `locale`, by market code. */
+export const getMarketNames = (locale: Locale): Record<string, string> =>
+  Object.fromEntries(getMarkets(locale).map((market) => [market.code, market.name]));

@@ -3,7 +3,9 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { pageHref, type Locale, type PageKey } from "@/i18n/config";
-import type { Dictionary } from "@/i18n/dictionaries/en";
+import type { Dictionary } from "@/i18n";
+import { readAccount, type AccountNote } from "@/platform/client/api";
+import { BASE_PATH } from "@/platform/mode";
 // imported (not referenced by URL) so the path survives a basePath deploy
 import logo from "../../public/brand/mainframe-logo.png";
 import { Close, Menu } from "./Icons";
@@ -19,14 +21,25 @@ export default function Header({
   locale,
   page = "home",
   t,
+  account,
 }: {
   locale: Locale;
   /** which page this header is on */
   page?: PageKey;
   t: Dictionary["header"];
+  /** what "Log in" becomes for someone who is logged in */
+  account: Dictionary["account"];
 }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // read after the page has loaded: the static HTML always says "Log in"
+  const [note, setNote] = useState<AccountNote | null>(null);
+  useEffect(() => setNote(readAccount()), []);
+  const entry = !note
+    ? { label: t.login, href: pageHref(locale, "login") }
+    : note.role === "admin"
+      ? { label: account.admin, href: `${BASE_PATH}/admin/` }
+      : { label: account.portal, href: pageHref(locale, "portal") };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -89,11 +102,11 @@ export default function Header({
             <LanguagePill locale={locale} page={page} label={t.language} compact />
           </div>
           <a
-            href={pageHref(locale, "login")}
+            href={entry.href}
             aria-current={page === "login" ? "page" : undefined}
             className="hidden text-[15px] font-semibold text-white/90 transition-colors duration-300 hover:text-sun aria-[current]:text-sun md:block"
           >
-            {t.login}
+            {entry.label}
           </a>
           <a
             href={`${home}#cta`}
@@ -145,11 +158,11 @@ export default function Header({
                   {t.cta}
                 </a>
                 <a
-                  href={pageHref(locale, "login")}
+                  href={entry.href}
                   aria-current={page === "login" ? "page" : undefined}
                   className="text-[15px] font-semibold text-white/85 aria-[current]:text-sun md:hidden"
                 >
-                  {t.login}
+                  {entry.label}
                 </a>
               </div>
 

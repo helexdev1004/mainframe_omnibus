@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { Dictionary } from "@/i18n/dictionaries/en";
+import type { Dictionary } from "@/i18n";
 import { isEmail } from "@/lib/validation";
+import { api, problemText, rememberAccount } from "@/platform/client/api";
+import type { Me } from "@/platform/core/types";
+import { BASE_PATH } from "@/platform/mode";
 import Field from "./Field";
-import { Alert, ArrowRight, Eye, EyeOff, Info } from "./Icons";
+import { Alert, ArrowRight, Eye, EyeOff } from "./Icons";
 
 /* ------------------------------------------------------------------ */
 /* The login form.                                                     */
 /*                                                                     */
-/* It validates in the browser and nothing more. THERE IS NO SIGN-IN   */
-/* YET: a correctly filled form shows a notice saying so, rather than  */
-/* pretending to succeed or to reject the password. `submit` below is  */
-/* where the real call belongs.                                        */
+/* It checks that both fields are filled in, then asks the platform to */
+/* log the visitor in. On success they go to where they were heading:  */
+/* the wave they wanted to book, the client portal, or – for the       */
+/* mainframe team – the admin dashboard.                               */
 /* ------------------------------------------------------------------ */
 
 type Copy = Dictionary["login"];
@@ -21,15 +24,34 @@ type Copy = Dictionary["login"];
 // is never stored.
 const DRAFT_KEY = "mainframe:login";
 
-export default function LoginForm({ t }: { t: Copy }) {
+/** The demo site's list of sample accounts fills the form through this event. */
+export const FILL_EVENT = "mainframe:fill-login";
+export type FillDetail = { email: string; password: string };
+
+export default function LoginForm({
+  t,
+  errors,
+  portalHref,
+  passwordHref,
+}: {
+  t: Copy;
+  /** messages for what the platform can answer */
+  errors: Dictionary["errors"];
+  /** the client portal in this language */
+  portalHref: string;
+  /** the "forgot password" page in this language */
+  passwordHref: string;
+}) {
   const id = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [remember, setRemember] = useState(false);
   const [revealed, setRevealed] = useState(false);
   // a field's error shows once it has been left, or once sending was tried
   const [touched, setTouched] = useState({ email: false, password: false });
   const [attempted, setAttempted] = useState(false);
-  const [notice, setNotice] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const emailInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
 
@@ -40,6 +62,15 @@ export default function LoginForm({ t }: { t: Copy }) {
     } catch {
       // no storage: start empty
     }
+    const fillIn = (event: Event) => {
+      const detail = (event as CustomEvent<FillDetail>).detail;
+      setEmail(detail.email);
+      setPassword(detail.password);
+      setFailure(null);
+      passwordInput.current?.focus();
+    };
+    window.addEventListener(FILL_EVENT, fillIn);
+    return () => window.removeEventListener(FILL_EVENT, fillIn);
   }, []);
 
   const emailProblem = !email.trim()
@@ -47,13 +78,12 @@ export default function LoginForm({ t }: { t: Copy }) {
     : isEmail(email)
       ? null
       : t.errors.emailInvalid;
-  // only "is there one": the rules a password must meet are the server's to
-  // judge, and they may have changed since the account was created
+  // only "is there one": whether it is the right one is the platform's to say
   const passwordProblem = password ? null : t.errors.passwordRequired;
 
   const changeEmail = (value: string) => {
     setEmail(value);
-    setNotice(false);
+    setFailure(null);
     try {
       sessionStorage.setItem(DRAFT_KEY, value.trim());
     } catch {
@@ -61,7 +91,7 @@ export default function LoginForm({ t }: { t: Copy }) {
     }
   };
 
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setAttempted(true);
     if (emailProblem) {
@@ -72,9 +102,34 @@ export default function LoginForm({ t }: { t: Copy }) {
       passwordInput.current?.focus();
       return;
     }
-    // TODO: sign in through the backend here, then send the visitor on or
-    // show its error. Until then, say plainly that signing in is not live.
-    setNotice(true);
+
+    setBusy(true);
+    setFailure(null);
+    try {
+      const { user } = await api<Me>("POST /auth/login", { email: email.trim(), password, remember });
+      if (!user) throw new Error("no user");
+      rememberAccount(user);
+      try {
+        sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // nothing to clear
+      }
+      // "Book now" on a wave sent the visitor here with ?next=wave:<id>
+      const next = new URLSearchParams(window.location.search).get("next") ?? "";
+      const wave = next.startsWith("wave:") ? next.slice(5) : "";
+      window.location.assign(
+        user.role === "admin"
+          ? `${BASE_PATH}/admin/`
+          : wave
+            ? `${portalHref}?view=wave&id=${encodeURIComponent(wave)}`
+            : portalHref,
+      );
+      // the button stays busy until the next page takes over
+    } catch (error) {
+      setFailure(problemText(errors, error));
+      setBusy(false);
+      passwordInput.current?.focus();
+    }
   };
 
   const showEmail = touched.email || attempted;
@@ -125,13 +180,13 @@ export default function LoginForm({ t }: { t: Copy }) {
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
-              setNotice(false);
+              setFailure(null);
             }}
             onBlur={() => setTouched((state) => ({ ...state, password: true }))}
             error={showPassword ? passwordProblem : null}
             inputRef={passwordInput}
             aside={
-              <a href="#" className="auth-text-link text-[13.5px]">
+              <a href={passwordHref} className="auth-text-link text-[13.5px]">
                 {t.forgot}
               </a>
             }
@@ -150,7 +205,12 @@ export default function LoginForm({ t }: { t: Copy }) {
         </div>
 
         <label className="auth-check mt-5">
-          <input type="checkbox" name="remember" />
+          <input
+            type="checkbox"
+            name="remember"
+            checked={remember}
+            onChange={(event) => setRemember(event.target.checked)}
+          />
           {t.remember}
         </label>
 
@@ -163,19 +223,21 @@ export default function LoginForm({ t }: { t: Copy }) {
           </p>
         )}
 
-        {notice && (
-          <div role="status" className="auth-notice mt-6">
-            <Info size={20} strokeWidth={2} />
-            <p>
-              <strong>{t.notice.title}</strong>
-              {t.notice.body}
-            </p>
-          </div>
+        {failure && (
+          <p role="alert" className="field-error mt-6">
+            <Alert size={16} strokeWidth={2.2} />
+            <span>{failure}</span>
+          </p>
         )}
 
-        <button type="submit" className="btn btn-sun mt-6 h-[54px] w-full text-[16px]">
+        <button
+          type="submit"
+          disabled={busy}
+          className="btn btn-sun mt-6 h-[54px] w-full text-[16px]"
+        >
+          {busy && <span className="pf-spinner" />}
           {t.submit}
-          <ArrowRight size={18} />
+          {!busy && <ArrowRight size={18} />}
         </button>
       </form>
     </div>

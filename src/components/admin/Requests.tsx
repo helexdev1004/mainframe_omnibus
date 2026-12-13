@@ -1,0 +1,315 @@
+"use client";
+
+import { useId, useState } from "react";
+import { LANGUAGES, isLocale } from "@/i18n/config";
+import { api } from "@/platform/client/api";
+import { useLoad } from "@/platform/client/hooks";
+import type { AdminRequest, AdminRequests, GroupRef, GroupSuggestion } from "@/platform/core/types";
+import Field from "../Field";
+import { Check } from "../Icons";
+import { Dialog, LoadProblem, Loading, Submit, TextArea } from "../platform/ui";
+import {
+  errorMessage,
+  Failure,
+  fieldMessage,
+  fieldsOf,
+  Head,
+  moment,
+  type AdminView,
+} from "./common";
+
+const REASONS: Record<GroupSuggestion["reason"], string> = {
+  vat: "same VAT number",
+  domain: "same email domain",
+  name: "similar company name",
+};
+
+const languageName = (code: string) => (isLocale(code) ? LANGUAGES[code].label : code);
+
+function RequestCard({
+  request,
+  groups,
+  onDone,
+  toast,
+}: {
+  request: AdminRequest;
+  groups: GroupRef[];
+  onDone: () => void;
+  toast: (message: string) => void;
+}) {
+  const id = useId();
+  const suggested = request.suggestions[0]?.group.id ?? "";
+  const [mode, setMode] = useState<"existing" | "new">(suggested ? "existing" : "new");
+  const [groupId, setGroupId] = useState(suggested || groups[0]?.id || "");
+  const [groupName, setGroupName] = useState(request.company);
+  const [groupVat, setGroupVat] = useState(request.vat);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [declining, setDeclining] = useState(false);
+  const [note, setNote] = useState("");
+  const [notify, setNotify] = useState(true);
+  const name = `${request.firstName} ${request.lastName}`;
+
+  const approve = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setFailure(null);
+    setFields({});
+    try {
+      await api(
+        "POST /admin/requests/approve",
+        mode === "existing" ? { id: request.id, groupId } : { id: request.id, groupName, groupVat },
+      );
+      toast(`${name} is approved. An activation link has been emailed.`);
+      onDone();
+    } catch (error) {
+      setFields(fieldsOf(error));
+      setFailure(errorMessage(error));
+      setBusy(false);
+    }
+  };
+
+  const decline = async () => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await api("POST /admin/requests/reject", { id: request.id, note, notify });
+      setDeclining(false);
+      toast(`The request from ${name} is declined.`);
+      onDone();
+    } catch (error) {
+      setFailure(errorMessage(error));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article className="pf-card">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-10">
+        <div>
+          <h2 className="text-[21px] font-bold tracking-[-0.015em]">{name}</h2>
+          <p className="pf-small pf-muted">Received {moment(request.createdAt)}</p>
+          <dl className="mt-4 grid gap-2.5 text-[14.5px]">
+            {[
+              ["Company", request.company],
+              ["Email", request.email],
+              ["VAT / Tax ID", request.vat],
+              ["Language", languageName(request.locale)],
+            ].map(([label, value]) => (
+              <div key={label} className="grid grid-cols-[120px_minmax(0,1fr)] gap-3">
+                <dt className="pf-muted font-semibold">{label}</dt>
+                <dd className="font-bold [overflow-wrap:anywhere]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <form noValidate onSubmit={approve} className="pf-compact">
+          <p className="pf-label">Client group</p>
+          <p className="pf-small pf-muted mt-1">
+            Colleagues from one company share a group: they see each other&rsquo;s bookings and share the price.
+          </p>
+
+          {request.suggestions.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {request.suggestions.map((suggestion) => (
+                <button
+                  key={suggestion.group.id}
+                  type="button"
+                  className="pf-chip"
+                  data-tone={mode === "existing" && groupId === suggestion.group.id ? "sun" : undefined}
+                  onClick={() => {
+                    setMode("existing");
+                    setGroupId(suggestion.group.id);
+                  }}
+                >
+                  {mode === "existing" && groupId === suggestion.group.id && <Check size={13} strokeWidth={3} />}
+                  {suggestion.group.name} · {REASONS[suggestion.reason]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-4 grid gap-3">
+            <label className="pf-check">
+              <input
+                type="radio"
+                name={`${id}-mode`}
+                checked={mode === "existing"}
+                disabled={!groups.length}
+                onChange={() => setMode("existing")}
+              />
+              Add to an existing group
+            </label>
+            {mode === "existing" && (
+              <select
+                aria-label="Existing group"
+                className="field-select"
+                value={groupId}
+                onChange={(event) => setGroupId(event.target.value)}
+              >
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <label className="pf-check">
+              <input
+                type="radio"
+                name={`${id}-mode`}
+                checked={mode === "new"}
+                onChange={() => setMode("new")}
+              />
+              Create a new group
+            </label>
+            {mode === "new" && (
+              <div className="pf-form-grid" data-cols="2">
+                <Field
+                  id={`${id}-group-name`}
+                  name="groupName"
+                  label="Group name"
+                  value={groupName}
+                  maxLength={120}
+                  onChange={(event) => setGroupName(event.target.value)}
+                  error={fieldMessage(fields.groupName)}
+                />
+                <Field
+                  id={`${id}-group-vat`}
+                  name="groupVat"
+                  label="VAT / Tax ID"
+                  value={groupVat}
+                  maxLength={40}
+                  onChange={(event) => setGroupVat(event.target.value)}
+                  error={fieldMessage(fields.groupVat)}
+                />
+              </div>
+            )}
+          </div>
+
+          <Failure message={failure} />
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Submit busy={busy} className="btn btn-sun pf-btn">
+              {!busy && <Check size={17} strokeWidth={2.6} />}
+              Approve and send activation link
+            </Submit>
+            <button type="button" className="btn pf-btn-danger pf-btn" onClick={() => setDeclining(true)}>
+              Decline
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <Dialog open={declining} onClose={() => setDeclining(false)} title={`Decline ${name}?`} closeLabel="Close">
+        <div className="grid gap-4">
+          <TextArea
+            id={`${id}-note`}
+            label="Message"
+            optional="optional"
+            hint="Added to the email, if one is sent. Also kept with the request."
+            rows={3}
+            maxLength={1000}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+          <label className="pf-check">
+            <input type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} />
+            Email {request.firstName} that the request was declined
+          </label>
+        </div>
+        <Failure message={failure} />
+        <div className="pf-dialog-actions">
+          <button type="button" className="btn pf-btn-danger pf-btn" disabled={busy} onClick={decline}>
+            {busy && <span className="pf-spinner" />}
+            Decline request
+          </button>
+          <button type="button" className="btn pf-btn-plain pf-btn" onClick={() => setDeclining(false)}>
+            Cancel
+          </button>
+        </div>
+      </Dialog>
+    </article>
+  );
+}
+
+export default function Requests({ toast, refreshCounts }: AdminView) {
+  const state = useLoad<AdminRequests>("GET /admin/requests");
+
+  if (!state.data) {
+    return state.error ? (
+      <LoadProblem message={errorMessage(state.error)} retry="Try again" onRetry={state.reload} />
+    ) : (
+      <Loading label="Loading…" />
+    );
+  }
+
+  const { requests, groups } = state.data;
+  const pending = requests.filter((request) => request.status === "pending");
+  const decided = requests.filter((request) => request.status !== "pending");
+  const done = () => {
+    void state.reload();
+    refreshCounts();
+  };
+
+  return (
+    <>
+      <Head
+        title="Access requests"
+        lede="People who asked for access through the registration page. Approving creates their account in a client group and emails them a link to choose their password."
+      />
+
+      {pending.length ? (
+        <div className="pf-stack">
+          {pending.map((request) => (
+            <RequestCard key={request.id} request={request} groups={groups} onDone={done} toast={toast} />
+          ))}
+        </div>
+      ) : (
+        <p className="pf-empty">No requests are waiting.</p>
+      )}
+
+      {decided.length > 0 && (
+        <section className="pf-section pf-card">
+          <h2 className="pf-h2 mb-4">Decided</h2>
+          <div className="pf-table-wrap">
+            <table className="pf-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Company</th>
+                  <th>Email</th>
+                  <th>Decision</th>
+                  <th>By</th>
+                  <th>When</th>
+                </tr>
+              </thead>
+              <tbody>
+                {decided.map((request) => (
+                  <tr key={request.id}>
+                    <td>
+                      <strong>
+                        {request.firstName} {request.lastName}
+                      </strong>
+                    </td>
+                    <td>{request.company}</td>
+                    <td>{request.email}</td>
+                    <td>
+                      <span className="pf-chip" data-tone={request.status === "approved" ? "good" : "bad"}>
+                        {request.status === "approved" ? "Approved" : "Declined"}
+                      </span>
+                      {request.note && <span className="pf-small pf-muted block mt-1">{request.note}</span>}
+                    </td>
+                    <td>{request.decidedBy ?? ""}</td>
+                    <td className="pf-nowrap">{request.decidedAt ? moment(request.decidedAt) : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
