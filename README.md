@@ -41,7 +41,7 @@ GitHub Pages can only serve files, so it always stays a demo. To run the platfor
 
 1. **Database.** On a host with a persistent disk (a VPS, Docker with a volume), a SQLite file is enough: `DATABASE_URL=file:/path/to/omnibus.db`. On serverless hosts such as Vercel the disk is not kept, so use a hosted libSQL database: create one at [turso.tech](https://turso.tech) and set `DATABASE_URL=libsql://…` and `DATABASE_AUTH_TOKEN`.
 2. **Emails.** Create an account at [resend.com](https://resend.com), verify the domain the emails come from, and set `RESEND_API_KEY` and `EMAIL_FROM`.
-3. **Host.** Deploy the repository to a Node.js host (for Vercel: import the repository; the default build settings work) with the variables below, then point the domain at it.
+3. **Host.** Deploy the repository to a Node.js host (for Vercel: import the repository; the default build settings work, and `vercel.json` runs the server in Frankfurt, so put the database in Frankfurt too) with the variables below, then point the domain at it.
 4. **First admin.** Set `ADMIN_EMAIL` and `ADMIN_PASSWORD`: that account is created on start if no account has that address. Log in at `/login/` and continue from `/admin/`.
 
 The tables are created on first start. Copy `.env.example` to `.env.local` for local use, or set the variables in the host's settings:
