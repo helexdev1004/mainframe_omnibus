@@ -7,7 +7,8 @@ import type { Dictionary } from "@/i18n";
 import { readAccount, type AccountNote } from "@/platform/client/api";
 import { BASE_PATH } from "@/platform/mode";
 // imported (not referenced by URL) so the path survives a basePath deploy
-import logo from "../../public/brand/mainframe-logo.png";
+import logo from "../../public/brand/hello-omnibus-logo.svg";
+import logoCompact from "../../public/brand/hello-omnibus-logo-compact.svg";
 import { Close, Menu } from "./Icons";
 import LanguagePill, { LanguageChips } from "./LanguageSwitcher";
 
@@ -73,12 +74,15 @@ export default function Header({
           scrolled ? "h-[68px]" : "h-[84px]"
         }`}
       >
+        {/* phones: "Hello! Omnibus" alone; from 640px the full logo, whose
+            "a product by mainframe" line is too small to read below 40px */}
         <a href={home || "#top"} aria-label={t.home} className="shrink-0">
+          <Image src={logoCompact} alt="Hello! Omnibus" preload className="h-[22px] w-auto sm:hidden" />
           <Image
             src={logo}
-            alt="mainframe"
+            alt="Hello! Omnibus – a product by mainframe"
             preload
-            className="h-[22px] w-auto sm:h-[30px]"
+            className="hidden h-[40px] w-auto sm:block lg:h-[44px]"
           />
         </a>
 

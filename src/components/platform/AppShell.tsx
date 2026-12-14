@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 // imported (not referenced by URL) so the path survives a basePath deploy
-import logo from "../../../public/brand/mainframe-logo.png";
+import logo from "../../../public/brand/hello-omnibus-logo-compact.svg";
 import { ChevronDown } from "../Icons";
 import { initials } from "./ui";
 
@@ -89,7 +89,7 @@ export default function AppShell({
       <header className="pf-top">
         <div className="pf-top-in">
           <a href={homeHref} aria-label={homeLabel} className="shrink-0">
-            <Image src={logo} alt="mainframe" preload className="h-[22px] w-auto sm:h-[26px]" />
+            <Image src={logo} alt="Hello! Omnibus" preload className="h-[22px] w-auto sm:h-[24px]" />
           </a>
           {badge && <span className="pf-top-label">{badge}</span>}
           {tabs && <Tabs tabs={tabs} current={current} onSelect={onSelect} label={navLabel} />}

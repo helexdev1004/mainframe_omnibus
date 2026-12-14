@@ -2,7 +2,7 @@ import Image from "next/image";
 import { pageHref, type Locale, type PageKey } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 // imported (not referenced by URL) so the path survives a basePath deploy
-import logo from "../../public/brand/mainframe-logo.png";
+import logo from "../../public/brand/hello-omnibus-logo.svg";
 import LanguagePill from "./LanguageSwitcher";
 
 export default function Footer({
@@ -32,7 +32,7 @@ export default function Footer({
         <div className="flex flex-col gap-8 py-10 lg:flex-row lg:items-center lg:gap-x-10 lg:py-9">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <a href={home || "#top"} aria-label={page === "home" ? t.top : header.home} className="shrink-0">
-              <Image src={logo} alt="mainframe" className="h-[30px] w-auto" />
+              <Image src={logo} alt="Hello! Omnibus – a product by mainframe" className="h-[48px] w-auto" />
             </a>
             <span className="hidden h-9 w-px shrink-0 bg-white/15 sm:mx-2 sm:block" />
             <p className="max-w-[250px] text-[14px] font-medium leading-[1.45] text-white/75">
