@@ -75,7 +75,7 @@ export default function AppShell({
   /** the bar's right-hand end: language, account menu */
   right?: React.ReactNode;
   children: React.ReactNode;
-  /** after the page: the demo notice, a passing confirmation */
+  /** after the page: a passing confirmation */
   after?: React.ReactNode;
 }) {
   const row = useRef<HTMLDivElement>(null);

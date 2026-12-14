@@ -1,14 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { Dictionary } from "@/i18n";
 import { api, forgetAccount, rememberAccount, SESSION_ENDED } from "@/platform/client/api";
 import { useRoute } from "@/platform/client/hooks";
 import type { AdminDashboard, Me, SessionUser } from "@/platform/core/types";
 import { BASE_PATH } from "@/platform/mode";
 import { ArrowRight } from "../Icons";
 import AppShell, { UserMenu } from "../platform/AppShell";
-import DemoBar from "../platform/DemoBar";
 import { LoadProblem, Loading, Note, useToast } from "../platform/ui";
 import Bookings from "./Bookings";
 import Clients from "./Clients";
@@ -52,7 +50,7 @@ const VIEWS = {
 
 const isTab = (value: string): value is TabKey => value in VIEWS;
 
-export default function AdminApp({ demo, close }: { demo: Dictionary["demo"]; close: string }) {
+export default function AdminApp() {
   const route = useRoute();
   const { toast, show } = useToast();
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -179,12 +177,7 @@ export default function AdminApp({ demo, close }: { demo: Dictionary["demo"]; cl
           />
         )
       }
-      after={
-        <>
-          <DemoBar t={demo} closeLabel={close} />
-          {toast}
-        </>
-      }
+      after={toast}
     >
       {body}
     </AppShell>

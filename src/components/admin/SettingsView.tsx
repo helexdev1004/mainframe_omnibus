@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { api } from "@/platform/client/api";
+import { api, forgetAccount } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
 import type { Settings } from "@/platform/core/types";
+import { BASE_PATH, IS_DEMO } from "@/platform/mode";
 import Field from "../Field";
 import { LoadProblem, Loading, SelectField, Submit, TextArea } from "../platform/ui";
 
@@ -262,6 +263,38 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
   );
 }
 
+/**
+ * Only where the platform runs in the browser (GitHub Pages): puts this
+ * browser's data back as it was on the first visit.
+ */
+function StartOver() {
+  const [busy, setBusy] = useState(false);
+  if (!IS_DEMO) return null;
+
+  const startOver = async () => {
+    if (!window.confirm("Put back the original clients, waves, bookings and emails? Everything changed since is lost.")) {
+      return;
+    }
+    setBusy(true);
+    const { demoReset } = await import("@/platform/demo/runtime");
+    await demoReset();
+    forgetAccount();
+    window.location.assign(`${BASE_PATH}/login/`);
+  };
+
+  return (
+    <section className="pf-card mt-10">
+      <h2 className="pf-h2">Start over</h2>
+      <p className="pf-small pf-muted mt-1">
+        Puts back the original clients, waves, bookings and emails, as on the first visit. You will need to log in again.
+      </p>
+      <button type="button" className="btn pf-btn-plain pf-btn mt-5" onClick={startOver} disabled={busy}>
+        Start over
+      </button>
+    </section>
+  );
+}
+
 export default function SettingsView({ toast }: AdminView) {
   const state = useLoad<Settings>("GET /admin/settings");
 
@@ -285,6 +318,7 @@ export default function SettingsView({ toast }: AdminView) {
             toast("Settings saved.");
           }}
         />
+        <StartOver />
       </div>
     </>
   );

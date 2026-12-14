@@ -75,11 +75,6 @@ const ROUTES: Record<string, Handler> = {
   "POST /admin/settings": admin.updateSettings,
 };
 
-// Only in the in-browser demo: the emails nobody is sent, for anyone to read.
-const DEMO_ROUTES: Record<string, Handler> = {
-  "GET /demo/emails": async (ctx) => ({ emails: await admin.listEmails(ctx.sql, 60) }),
-};
-
 export type ApiRequest = {
   method: string;
   /** e.g. "/portal/wave" */
@@ -94,7 +89,7 @@ export type ApiResponse =
 
 export async function handle(ctx: Ctx, request: ApiRequest): Promise<ApiResponse> {
   const key = `${request.method} ${request.path.replace(/\/+$/, "")}`;
-  const route = ROUTES[key] ?? (ctx.demo ? DEMO_ROUTES[key] : undefined);
+  const route = ROUTES[key];
   if (!route) return { status: 404, body: { error: { code: "notFound" } } };
 
   try {

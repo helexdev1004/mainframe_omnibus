@@ -1494,94 +1494,7 @@
   color: var(--color-sun);
 }
 
-/* ---- the demo's notice, at the bottom of the window ---- */
-.pf-demo {
-  position: sticky;
-  bottom: 0;
-  z-index: 45;
-  background: #141414;
-  color: #fff;
-  border-top: 2px solid var(--color-sun);
-}
-
-.pf-demo-in {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 9px 20px;
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-@media (min-width: 640px) {
-  .pf-demo-in {
-    padding: 9px 32px;
-  }
-}
-
-.pf-demo-text {
-  flex: 1;
-  min-width: 220px;
-  color: rgb(255 255 255 / 0.85);
-}
-
-.pf-demo-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.pf-demo-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / 0.3);
-  white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 700;
-}
-
-.pf-demo-btn:hover {
-  border-color: var(--color-sun);
-  color: var(--color-sun);
-}
-
-.pf-demo :focus-visible {
-  outline-color: var(--color-sun);
-}
-
-/* phones: one line of text, and the buttons as icons (they keep their names
-   for assistive technology) */
-@media (max-width: 639.98px) {
-  .pf-demo-in {
-    flex-wrap: nowrap;
-    gap: 10px;
-    padding: 8px 14px;
-    font-size: 12px;
-  }
-
-  .pf-demo-text {
-    min-width: 0;
-  }
-
-  .pf-demo-btn {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .pf-demo-btn-label {
-    display: none;
-  }
-}
-
-/* the demo mailbox */
+/* emails, on the admin's Emails page */
 .pf-mail {
   padding: 14px 0;
   border-top: 1px solid rgb(17 17 17 / 0.1);
@@ -1632,39 +1545,6 @@
   text-decoration-color: var(--color-sun-deep);
   text-decoration-thickness: 2px;
   text-underline-offset: 2px;
-}
-
-/* demo accounts on the login page */
-.pf-accounts {
-  display: grid;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.pf-account {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 9px 12px;
-  border-radius: 14px;
-  border: 1px solid rgb(255 255 255 / 0.14);
-  text-align: left;
-  font-size: 13.5px;
-  line-height: 1.3;
-  color: rgb(255 255 255 / 0.7);
-}
-
-.pf-account:hover {
-  border-color: var(--color-sun);
-  background: rgb(255 229 0 / 0.08);
-}
-
-.pf-account strong {
-  display: block;
-  font-size: 14.5px;
-  color: #fff;
 }
 
 /* ---- public schedule page ---- */

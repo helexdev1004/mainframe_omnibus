@@ -1,6 +1,5 @@
 // English copy for the platform: prices and timings, the schedule, passwords,
-// the client portal, error messages, the demo notices and the emails sent to
-// clients. It is merged into the main dictionary in ./en.ts, and it is the
+// the client portal, error messages and the emails sent to clients. It is merged into the main dictionary in ./en.ts, and it is the
 // shape the other languages' *.platform.ts files must follow.
 //
 // Conventions:
@@ -391,23 +390,6 @@ export const platformEn = {
       passwordMismatch: "The two passwords do not match.",
       confirm: "Please confirm this to continue.",
     },
-  },
-
-  // Shown only on the demonstration version of the site, where the platform
-  // runs inside the visitor's browser.
-  demo: {
-    bar: "Demo: what you do here is saved in this browser only, and no emails are sent.",
-    mailbox: "Demo mailbox",
-    reset: "Reset demo",
-    resetConfirm: "Reset all demo data in this browser? Everything you changed will be lost.",
-    mailboxIntro:
-      "Emails the platform would send are collected here, so you can follow their links.",
-    mailboxEmpty: "No emails yet.",
-    to: "To: {email}",
-    accounts: "Demo accounts",
-    accountsHint: "Choose an account to fill in the form. Every demo account has the password {password}",
-    roleAdmin: "mainframe admin",
-    roleClient: "Client",
   },
 
   // Emails to clients, in their language. Each paragraph is one string.

@@ -23,7 +23,6 @@ export default function PortalPage({ locale }: { locale: Locale }) {
         errors: t.errors,
         common: t.common,
         account: t.account,
-        demo: t.demo,
         header: t.header,
         calendar: t.calendar,
       }}

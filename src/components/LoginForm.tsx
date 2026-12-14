@@ -24,10 +24,6 @@ type Copy = Dictionary["login"];
 // is never stored.
 const DRAFT_KEY = "mainframe:login";
 
-/** The demo site's list of sample accounts fills the form through this event. */
-export const FILL_EVENT = "mainframe:fill-login";
-export type FillDetail = { email: string; password: string };
-
 export default function LoginForm({
   t,
   errors,
@@ -62,15 +58,6 @@ export default function LoginForm({
     } catch {
       // no storage: start empty
     }
-    const fillIn = (event: Event) => {
-      const detail = (event as CustomEvent<FillDetail>).detail;
-      setEmail(detail.email);
-      setPassword(detail.password);
-      setFailure(null);
-      passwordInput.current?.focus();
-    };
-    window.addEventListener(FILL_EVENT, fillIn);
-    return () => window.removeEventListener(FILL_EVENT, fillIn);
   }, []);
 
   const emailProblem = !email.trim()

@@ -15,7 +15,6 @@ import { BASE_PATH } from "@/platform/mode";
 import { ArrowRight } from "../Icons";
 import LanguagePill from "../LanguageSwitcher";
 import AppShell, { UserMenu } from "../platform/AppShell";
-import DemoBar from "../platform/DemoBar";
 import { LoadProblem, Loading, Note, useToast } from "../platform/ui";
 import Account from "./Account";
 import type { PortalCopy } from "./copy";
@@ -159,12 +158,7 @@ export default function PortalApp({
           )}
         </>
       }
-      after={
-        <>
-          <DemoBar t={t.demo} closeLabel={t.common.close} />
-          {toast}
-        </>
-      }
+      after={toast}
     >
       {body}
     </AppShell>

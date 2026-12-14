@@ -3,7 +3,6 @@ import { getDictionary } from "@/i18n";
 import AuthLayout from "./AuthLayout";
 import { ArrowRight } from "./Icons";
 import LoginForm from "./LoginForm";
-import DemoAccounts from "./platform/DemoAccounts";
 
 /**
  * The login page in one language. Rendered at /login/ and /<locale>/login/.
@@ -35,7 +34,6 @@ export default function LoginPage({ locale }: { locale: Locale }) {
               <ArrowRight size={17} />
             </a>
           </div>
-          <DemoAccounts t={dictionary.demo} />
         </>
       }
     >

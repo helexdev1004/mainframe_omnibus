@@ -7,7 +7,8 @@ import type { Sql } from "./sql";
 // database by the statements below; the in-browser demo then starts afresh.
 // (A server database needs a real migration at that point.)
 // 2: meetings booked in a calendar (meeting_requests.starts_at)
-export const DATA_VERSION = 2;
+// 3: the sample people's new addresses and password
+export const DATA_VERSION = 3;
 
 const TABLES = [
   `create table if not exists settings (

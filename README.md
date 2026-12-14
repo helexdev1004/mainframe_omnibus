@@ -18,7 +18,7 @@ npm run build    # production build
 npm start        # serve the production build (needs DATABASE_URL, see below)
 ```
 
-In development the database is a SQLite file in your home folder (`~/.mainframe-omnibus/dev.db`), filled with sample data on first start. Every sample account has the password `omnibus-demo` (`admin@mainframe.demo`, `anna.keller@northwind.demo`, …; the list is in `src/platform/demo/accounts.ts`). Delete the file to start again.
+In development the database is a SQLite file in your home folder (`~/.mainframe-omnibus/dev.db`), filled with sample data on first start. Every sample account has the password `omnibus-platform` (`alex.morgan@mainframe.eu` is the admin, `anna.keller@northwind-foods.de` a client, …; the list is in `src/platform/demo/accounts.ts`). The sample people are invented, and the platform never emails their addresses, even on a server that sends email. Delete the file to start again.
 
 ## Two ways the site runs
 
@@ -28,12 +28,12 @@ In development the database is a SQLite file in your home folder (`~/.mainframe-
 | Platform runs | in the visitor's browser | on the server, behind `/api` |
 | Database | SQLite in the browser (sql.js), kept in that browser's `localStorage` | libSQL: a SQLite file, or a hosted Turso database |
 | Shared between visitors | no: each browser has its own copy | yes |
-| Emails | not sent; readable in the "Demo mailbox" | sent through Resend when `RESEND_API_KEY` is set; always listed in the admin's Emails page |
-| Login | demo accounts listed on the login page | real accounts only |
+| Emails | not sent; listed in the admin's Emails page, with working links | sent through Resend when `RESEND_API_KEY` is set; always listed in the admin's Emails page |
+| Login | the sample accounts (password `omnibus-platform`) | real accounts only |
 
 Both run the **same code**: the platform's rules are written once, in `src/platform/core`, against a small database interface (`sql.ts`). The demo answers the pages' API calls inside the browser (`src/platform/demo/runtime.ts`); a server answers them in `src/app/api/[...path]/route.server.ts`.
 
-The demo site says on every platform page that it is a demo: what a visitor does is saved in their browser only, and no emails are sent. "Reset demo" starts it over. Until a visitor uses the demo (logs in, registers…), the public pages show the sample schedule without starting the in-browser database at all.
+The demo site looks like the real one: no page says it is a demo, so it can be shown to clients as it is. What a visitor does is saved in their browser only, and no emails are sent; an admin reads them on the Emails page. "Start over", at the bottom of the admin's Settings, puts the sample data back. Until a visitor uses the demo (logs in, registers…), the public pages show the sample schedule without starting the in-browser database at all.
 
 ### Going live with a real backend
 

@@ -3,7 +3,7 @@ import * as admin from "./admin";
 import * as meetings from "./meetings";
 import type { Ctx } from "./context";
 import { hashPassword, newId, newSecret, sha256 } from "./crypto";
-import { DEMO_PASSWORD } from "../demo/accounts";
+import { DEMO_PASSWORD, SAMPLE_PEOPLE } from "../demo/accounts";
 import { addDays, monthStart, todayIn } from "./dates";
 import { demoInField, demoMonth, demoSchedule } from "./demoSchedule";
 import * as portal from "./portal";
@@ -118,7 +118,7 @@ export async function extendDemoSchedule(ctx: Ctx) {
 /* ------------------------------------------------------------------ */
 /* The demonstration data                                              */
 /* ------------------------------------------------------------------ */
-// the sample accounts are listed in ../demo/accounts.ts, for the login page
+// the sample people's addresses are listed in ../demo/accounts.ts
 export { DEMO_PASSWORD };
 
 /** Acts as a user for the length of `work`, the way a logged-in request would. */
@@ -174,12 +174,12 @@ export async function seedDemo(ctx: Ctx) {
       locale,
     });
 
-  const adminId = await user("admin@mainframe.demo", "Alex", "Morgan", null);
+  const adminId = await user(SAMPLE_PEOPLE.alex, "Alex", "Morgan", null);
   const northwind = await group("Northwind Foods", "DE811907980");
   const helio = await group("Helio Mobility", "IT07643520567");
-  const anna = await user("anna.keller@northwind.demo", "Anna", "Keller", northwind);
-  const marc = await user("marc.dubois@northwind.demo", "Marc", "Dubois", northwind);
-  const sofia = await user("sofia.rossi@helio.demo", "Sofia", "Rossi", helio);
+  const anna = await user(SAMPLE_PEOPLE.anna, "Anna", "Keller", northwind);
+  const marc = await user(SAMPLE_PEOPLE.marc, "Marc", "Dubois", northwind);
+  const sofia = await user(SAMPLE_PEOPLE.sofia, "Sofia", "Rossi", helio);
 
   // the calendar, plus one wave that is in field right now
   for (const wave of demoSchedule(today)) await insertWave(ctx, wave);
@@ -299,7 +299,7 @@ export async function seedDemo(ctx: Ctx) {
       firstName: "Tom",
       lastName: "Becker",
       company: "Northwind Foods GmbH",
-      email: "tom.becker@northwind.demo",
+      email: SAMPLE_PEOPLE.tom,
       vat: "DE811907980",
       locale: "de",
     },
@@ -310,7 +310,7 @@ export async function seedDemo(ctx: Ctx) {
       firstName: "Elif",
       lastName: "Yılmaz",
       company: "Bosphorus Retail A.Ş.",
-      email: "elif.yilmaz@bosphorus.demo",
+      email: SAMPLE_PEOPLE.elif,
       vat: "TR4930255801",
       locale: "tr",
     },
@@ -326,7 +326,7 @@ export async function seedDemo(ctx: Ctx) {
         firstName: "Lena",
         lastName: "Novak",
         company: "Adriatic Beverages d.o.o.",
-        email: "lena.novak@adriatic.demo",
+        email: SAMPLE_PEOPLE.lena,
         phone: "+386 1 234 5678",
         format: "video",
         startsAt: free[2].startsAt,
@@ -340,7 +340,7 @@ export async function seedDemo(ctx: Ctx) {
   // one manually invited user, to show the "invited" state
   await as(ctx, adminId, (session) =>
     admin.createUserByAdmin(session, {
-      email: "luca.bianchi@helio.demo",
+      email: SAMPLE_PEOPLE.luca,
       firstName: "Luca",
       lastName: "Bianchi",
       role: "client",

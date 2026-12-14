@@ -15,7 +15,7 @@ import { sqlJs } from "./sqljs";
 /* WebAssembly (sql.js). The database is kept in this browser's        */
 /* localStorage, so a visitor's changes survive a reload – and are     */
 /* seen by nobody else. No email leaves the browser: emails are only   */
-/* recorded, and shown in the "demo mailbox".                          */
+/* recorded, and shown on the admin's Emails page.                     */
 /* ------------------------------------------------------------------ */
 
 // DB_KEY is shared with ./public.ts, which checks whether the demo has started

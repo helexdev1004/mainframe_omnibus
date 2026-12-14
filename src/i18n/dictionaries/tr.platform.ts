@@ -368,21 +368,6 @@ export const platformTr: PlatformDictionary = {
     },
   },
 
-  demo: {
-    bar: "Demo: burada yaptıklarınız yalnızca bu tarayıcıda saklanır ve hiçbir e-posta gönderilmez.",
-    mailbox: "Demo posta kutusu",
-    reset: "Demoyu sıfırla",
-    resetConfirm: "Bu tarayıcıdaki tüm demo verileri sıfırlansın mı? Yaptığınız tüm değişiklikler kaybolur.",
-    mailboxIntro:
-      "Platformun göndereceği e-postalar burada toplanır; böylece içlerindeki bağlantıları kullanabilirsiniz.",
-    mailboxEmpty: "Henüz e-posta yok.",
-    to: "Kime: {email}",
-    accounts: "Demo hesapları",
-    accountsHint: "Formu doldurmak için bir hesap seçin. Tüm demo hesaplarının şifresi: {password}",
-    roleAdmin: "mainframe admin",
-    roleClient: "Müşteri",
-  },
-
   emails: {
     greeting: "Merhaba {name},",
     signature: "mainframe ekibi",

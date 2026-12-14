@@ -3,7 +3,6 @@ import { getDictionary } from "@/i18n";
 import Footer from "./Footer";
 import Header from "./Header";
 import { RestorePosition } from "./LanguageSwitcher";
-import DemoBar from "./platform/DemoBar";
 
 const delay = (seconds: number) => ({ "--d": `${seconds}s` }) as React.CSSProperties;
 
@@ -79,7 +78,6 @@ export default function AuthLayout({
         </section>
       </main>
       <Footer locale={locale} page={page} t={dictionary.footer} header={dictionary.header} />
-      <DemoBar t={dictionary.demo} closeLabel={dictionary.common.close} />
     </>
   );
 }

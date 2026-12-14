@@ -371,23 +371,6 @@ export const platformIt: PlatformDictionary = {
     },
   },
 
-  demo: {
-    bar: "Demo: quello che fai qui viene salvato solo in questo browser e non viene inviata alcuna e-mail.",
-    mailbox: "Casella di posta demo",
-    reset: "Reimposta la demo",
-    resetConfirm:
-      "Reimpostare tutti i dati della demo in questo browser? Tutto ciò che hai modificato andrà perso.",
-    mailboxIntro:
-      "Le e-mail che la piattaforma invierebbe vengono raccolte qui, così puoi seguirne i link.",
-    mailboxEmpty: "Ancora nessuna e-mail.",
-    to: "A: {email}",
-    accounts: "Account demo",
-    accountsHint:
-      "Scegli un account per compilare il modulo. Tutti gli account demo hanno la password {password}",
-    roleAdmin: "admin di mainframe",
-    roleClient: "Cliente",
-  },
-
   emails: {
     greeting: "Ciao {name},",
     signature: "Il team di mainframe",

@@ -1,13 +1,14 @@
 import { fill, getDictionary } from "@/i18n";
 import { isLocale } from "@/i18n/config";
 import type { PlatformDictionary } from "@/i18n/dictionaries/en.platform";
+import { isSampleAddress } from "../demo/accounts";
 import type { Ctx } from "./context";
 import { newId } from "./crypto";
 import { getSettings } from "./settings";
 import type { Sql } from "./sql";
 
 // Every email goes through here and is recorded in the `emails` table, sent
-// or not: that table is the admin's "Emails" page, and the demo's mailbox.
+// or not: that table is the admin's "Emails" page.
 
 type Templates = PlatformDictionary["emails"];
 export type ClientTemplate = {
@@ -37,6 +38,8 @@ export async function flushMail(ctx: Ctx) {
   const pending = ctx.outbox.splice(0);
   if (!ctx.deliver) return;
   for (const email of pending) {
+    // the sample data's people are invented: their emails are only recorded
+    if (isSampleAddress(email.to)) continue;
     let status: "sent" | "failed" = "failed";
     let error = "";
     try {

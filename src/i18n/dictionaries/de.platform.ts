@@ -363,22 +363,6 @@ export const platformDe: PlatformDictionary = {
       confirm: "Bitte bestätigen Sie dies, um fortzufahren.",
     },
   },
-  demo: {
-    bar: "Demo: Was Sie hier tun, wird nur in diesem Browser gespeichert, und es werden keine E-Mails versendet.",
-    mailbox: "Demo-Postfach",
-    reset: "Demo zurücksetzen",
-    resetConfirm:
-      "Alle Demo-Daten in diesem Browser zurücksetzen? Ihre Änderungen gehen dabei verloren.",
-    mailboxIntro:
-      "Hier werden die E-Mails gesammelt, die die Plattform versenden würde – so können Sie den Links darin folgen.",
-    mailboxEmpty: "Noch keine E-Mails.",
-    to: "An: {email}",
-    accounts: "Demo-Konten",
-    accountsHint:
-      "Wählen Sie ein Konto, um das Formular auszufüllen. Jedes Demo-Konto hat das Passwort {password}",
-    roleAdmin: "mainframe-Admin",
-    roleClient: "Kundenkonto",
-  },
   emails: {
     greeting: "Hallo {name},",
     signature: "Ihr mainframe-Team",

@@ -13,6 +13,7 @@ import { getDictionary } from "../src/i18n";
 import type { Ctx } from "../src/platform/core/context";
 import { addDays, phaseOf, todayIn } from "../src/platform/core/dates";
 import { breakdown, DEFAULT_TERMS, priceOfQuestion, totalFor } from "../src/platform/core/pricing";
+import { flushMail, mailClient } from "../src/platform/core/mail";
 import { handle } from "../src/platform/core/router";
 import { migrate } from "../src/platform/core/schema";
 import { DEMO_PASSWORD, demoSchedule, ensureSettings, extendDemoSchedule, seedDemo } from "../src/platform/core/seed";
@@ -32,6 +33,7 @@ import type {
   PortalWave,
   PublicWaves,
 } from "../src/platform/core/types";
+import { SAMPLE_PEOPLE } from "../src/platform/demo/accounts";
 import { sqlJs } from "../src/platform/demo/sqljs";
 import { openLibsql } from "../src/platform/server/libsql";
 import { money } from "../src/platform/format";
@@ -180,9 +182,9 @@ for (const [name, open] of Object.entries(databases)) {
     // Some tests move the clock forward, which ends the sessions made before:
     // each test starts by logging in again.
     const everyone = async () => {
-      admin = await signIn("admin@mainframe.demo");
-      anna = await signIn("anna.keller@northwind.demo");
-      sofia = await signIn("sofia.rossi@helio.demo");
+      admin = await signIn("alex.morgan@mainframe.eu");
+      anna = await signIn("anna.keller@northwind-foods.de");
+      sofia = await signIn("sofia.rossi@heliomobility.it");
     };
 
     test("the demo data is there", async () => {
@@ -196,6 +198,29 @@ for (const [name, open] of Object.entries(databases)) {
       assert.ok(data.notifications.some((item) => item.kind === "booking.new"));
       // nothing is added twice
       assert.equal(await extendDemoSchedule(base()), false);
+    });
+
+    test("the sample people are never emailed, even where emails are sent", async () => {
+      const sent: string[] = [];
+      const ctx: Ctx = {
+        ...base(),
+        deliver: async (email) => {
+          sent.push(email.to);
+          return { status: "sent" };
+        },
+      };
+      const person = { first_name: "Someone", locale: "en" };
+      await mailClient(sql, ctx, { ...person, email: SAMPLE_PEOPLE.anna }, "requestReceived");
+      await mailClient(sql, ctx, { ...person, email: "outside@example.test" }, "requestReceived");
+      await flushMail(ctx);
+      assert.deepEqual(sent, ["outside@example.test"]);
+      const status = async (to: string) =>
+        (await sql.all<{ status: string }>(`select status from emails where to_addr = ? order by rowid desc limit 1`, [to]))[0]
+          .status;
+      assert.equal(await status(SAMPLE_PEOPLE.anna), "logged");
+      assert.equal(await status("outside@example.test"), "sent");
+      // the other tests expect nothing to have been sent
+      await sql.run(`delete from emails where id in (select id from emails order by rowid desc limit 2)`);
     });
 
     test("anyone can read the schedule; only published waves that are not over", async () => {
@@ -219,14 +244,14 @@ for (const [name, open] of Object.entries(databases)) {
       await fails("credentials", call(null, "POST /auth/login", { email: "nobody@example.com", password: "x" }));
       // an invited account has no password yet: nothing logs it in
       for (let attempt = 0; attempt < 8; attempt++) {
-        await fails("credentials", call(null, "POST /auth/login", { email: "luca.bianchi@helio.demo", password: "wrong" }));
+        await fails("credentials", call(null, "POST /auth/login", { email: "luca.bianchi@heliomobility.it", password: "wrong" }));
       }
-      await fails("rateLimited", call(null, "POST /auth/login", { email: "luca.bianchi@helio.demo", password: "wrong" }));
+      await fails("rateLimited", call(null, "POST /auth/login", { email: "luca.bianchi@heliomobility.it", password: "wrong" }));
     });
 
     test("colleagues share a booking, and the base price is charged once", async () => {
       await everyone();
-      marc = await signIn("marc.dubois@northwind.demo");
+      marc = await signIn("marc.dubois@northwind-foods.de");
       const { data: overview } = await call<PortalOverview>(marc, "GET /portal/overview");
       assert.equal(overview.team.name, "Northwind Foods");
       assert.equal(overview.team.members.length, 2);
@@ -325,7 +350,7 @@ for (const [name, open] of Object.entries(databases)) {
       // after the deadline nothing can be changed by the client
       const late = new Date(`${addDays(free.questionsDue, 1)}T08:00:00Z`);
       await fails("session", call(sofia, "POST /portal/questions/add", { waveId: free.id, languageConfirmed: true, ...question }, new Date("2031-01-01")));
-      const lateSession = (await call<Me>(null, "POST /auth/login", { email: "anna.keller@northwind.demo", password: DEMO_PASSWORD }, late)).session?.secret ?? "";
+      const lateSession = (await call<Me>(null, "POST /auth/login", { email: "anna.keller@northwind-foods.de", password: DEMO_PASSWORD }, late)).session?.secret ?? "";
       await fails("closed", call(lateSession, "POST /portal/book", { waveId: free.id, languageConfirmed: true, questions: [question] }, late));
 
       await everyone();
@@ -353,7 +378,7 @@ for (const [name, open] of Object.entries(databases)) {
       // (the applicant asked in German, so their emails are in German)
       const german = getDictionary("de").emails;
       assert.equal((await lastEmail("jonas.weber@northwind.demo")).subject, german.requestReceived.subject);
-      assert.match((await lastEmail("admin@mainframe.demo")).subject, /^New access request: Jonas Weber/);
+      assert.match((await lastEmail("alex.morgan@mainframe.eu")).subject, /^New access request: Jonas Weber/);
 
       const { data: list } = await call<AdminRequests>(admin, "GET /admin/requests");
       const request = list.requests.find((item) => item.email === "jonas.weber@northwind.demo");
@@ -413,16 +438,16 @@ for (const [name, open] of Object.entries(databases)) {
     });
 
     test("forgotten passwords: the same answer for everyone, a link for real accounts", async () => {
-      marc = await signIn("marc.dubois@northwind.demo");
+      marc = await signIn("marc.dubois@northwind-foods.de");
       await call(null, "POST /auth/password/forgot", { email: "nobody@example.com" });
       assert.equal(await lastEmail("nobody@example.com"), undefined);
-      await call(null, "POST /auth/password/forgot", { email: "marc.dubois@northwind.demo" });
-      const token = /token=([\w-]+)/.exec((await lastEmail("marc.dubois@northwind.demo")).body)?.[1] ?? "";
+      await call(null, "POST /auth/password/forgot", { email: "marc.dubois@northwind-foods.de" });
+      const token = /token=([\w-]+)/.exec((await lastEmail("marc.dubois@northwind-foods.de")).body)?.[1] ?? "";
       await call(null, "POST /auth/password/set", { token, password: "marc-new-password" });
       // the old session and the old password stop working
       await fails("session", call(marc, "GET /portal/overview"));
-      await fails("credentials", call(null, "POST /auth/login", { email: "marc.dubois@northwind.demo", password: DEMO_PASSWORD }));
-      marc = await signIn("marc.dubois@northwind.demo", "marc-new-password");
+      await fails("credentials", call(null, "POST /auth/login", { email: "marc.dubois@northwind-foods.de", password: DEMO_PASSWORD }));
+      marc = await signIn("marc.dubois@northwind-foods.de", "marc-new-password");
       await fails("passwordWrong", call(marc, "POST /auth/password/change", { current: "nope", password: "yet-another-one" }));
       await call(marc, "POST /auth/password/change", { current: "marc-new-password", password: "yet-another-one" });
       await call(marc, "POST /auth/logout");
@@ -464,7 +489,7 @@ for (const [name, open] of Object.entries(databases)) {
 
       // an admin can correct a question after the client's deadline, and cancel
       const late = new Date("2027-05-05T09:00:00Z");
-      const lateAdmin = (await call<Me>(null, "POST /auth/login", { email: "admin@mainframe.demo", password: DEMO_PASSWORD }, late)).session?.secret ?? "";
+      const lateAdmin = (await call<Me>(null, "POST /auth/login", { email: "alex.morgan@mainframe.eu", password: DEMO_PASSWORD }, late)).session?.secret ?? "";
       await call(lateAdmin, "POST /admin/questions/update", { id: detail.bookings[0].questions[0].id, text: "Welke merken kent u, al is het maar van naam?", answers: "", textEn: "" }, late);
       const { data: all } = await call<AdminBookings>(lateAdmin, "GET /admin/bookings", {}, late);
       assert.ok(all.rows.some((row) => row.text.endsWith("van naam?") && row.priceCents === 50_000));
@@ -499,7 +524,7 @@ for (const [name, open] of Object.entries(databases)) {
 
       // the visitor hears back in their language; the team is told
       assert.equal((await lastEmail("jan@wisla.demo")).subject, getDictionary("pl").emails.meetingReceived.subject);
-      assert.match((await lastEmail("admin@mainframe.demo")).subject, /^Meeting request: Jan Kowalski, Wisła Foods/);
+      assert.match((await lastEmail("alex.morgan@mainframe.eu")).subject, /^Meeting request: Jan Kowalski, Wisła Foods/);
 
       const { data: dashboard } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
       assert.equal(dashboard.stats.pendingMeetings, 1); // Jan's: the sample meeting was booked in the calendar
@@ -556,7 +581,7 @@ for (const [name, open] of Object.entries(databases)) {
       const confirmation = await lastEmail("eva@nordic.demo");
       assert.match(confirmation.subject, /^Ihr Termin mit mainframe: Montag, 14\. Dezember 2026 um 11:00 MEZ$/);
       assert.match(confirmation.body, new RegExp(getDictionary("de").meeting.howVideo));
-      assert.match((await lastEmail("admin@mainframe.demo")).subject, /^Meeting booked: Eva Lindqvist, Nordic Snacks AB, Monday, 14 December 2026 at 11:00 CET/);
+      assert.match((await lastEmail("alex.morgan@mainframe.eu")).subject, /^Meeting booked: Eva Lindqvist, Nordic Snacks AB, Monday, 14 December 2026 at 11:00 CET/);
 
       // the time is gone from the calendar, and cannot be booked twice
       const { data: after } = await call<MeetingSlots>(null, "GET /public/meeting-slots");
@@ -619,7 +644,7 @@ for (const [name, open] of Object.entries(databases)) {
     test("an admin manages accounts, and cannot lock themselves out", async () => {
       await everyone();
       const { data: clients } = await call<AdminClients>(admin, "GET /admin/clients");
-      const sofiaUser = clients.users.find((user) => user.email === "sofia.rossi@helio.demo");
+      const sofiaUser = clients.users.find((user) => user.email === "sofia.rossi@heliomobility.it");
       const self = clients.users.find((user) => user.id === clients.me);
       assert.ok(sofiaUser && self);
       const same = { firstName: sofiaUser.firstName, lastName: sofiaUser.lastName, role: "client", groupId: sofiaUser.group?.id, locale: "it" };

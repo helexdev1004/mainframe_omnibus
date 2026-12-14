@@ -13,7 +13,6 @@ export type PortalCopy = Pick<
   | "errors"
   | "common"
   | "account"
-  | "demo"
   | "header"
   | "calendar"
 >;
