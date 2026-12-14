@@ -52,6 +52,7 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 | `DATABASE_AUTH_TOKEN` | Token for a hosted database |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Read when the two above are not set: the names Vercel's Turso integration gives them |
 | `APP_URL` | The site's public address, used for links in emails (otherwise taken from the request) |
+| `SITE_URL` | The site's public address again, read when the site is built: each page then tells search engines where its other language versions are. Redeploy after changing it |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin account |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails. Without a key, emails are recorded but not sent |
 | `SEED_DEMO_DATA` | `true` fills an empty database with sample data (default: on in development, off in production) |
