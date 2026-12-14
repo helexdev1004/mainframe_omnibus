@@ -12,6 +12,8 @@ import { openLibsql } from "./libsql";
 /*                                                                     */
 /*   DATABASE_URL         file:/path/to/omnibus.db, or libsql://… (Turso)
 /*   DATABASE_AUTH_TOKEN  for a hosted database                        */
+/*   (or TURSO_DATABASE_URL / TURSO_AUTH_TOKEN, as Vercel's Turso       */
+/*   integration names them)                                           */
 /*   APP_URL              the site's public address, for links in emails
 /*   ADMIN_EMAIL / ADMIN_PASSWORD   the first admin account            */
 /*   RESEND_API_KEY / EMAIL_FROM    to really send emails (resend.com) */
@@ -26,7 +28,9 @@ const PASSWORD_ITERATIONS = 600_000;
 export const SESSION_COOKIE = "mainframe_session";
 
 function databaseUrl() {
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
+  // TURSO_*: the names Vercel's Turso integration sets
+  const url = process.env.DATABASE_URL ?? process.env.TURSO_DATABASE_URL;
+  if (url) return url;
   if (production) throw new Error("DATABASE_URL is not set: the platform has no database to use.");
   // development: a file in the home folder (outside the project, which may be
   // in a synced folder that does not get along with database files)
@@ -69,7 +73,7 @@ const contextFor = (sql: Sql, siteUrl: string, session: string | null, ip: strin
 });
 
 async function start(): Promise<Sql> {
-  const { sql } = openLibsql(databaseUrl(), process.env.DATABASE_AUTH_TOKEN);
+  const { sql } = openLibsql(databaseUrl(), process.env.DATABASE_AUTH_TOKEN ?? process.env.TURSO_AUTH_TOKEN);
   await migrate(sql);
   await ensureSettings(sql);
 

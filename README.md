@@ -50,6 +50,7 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 | --- | --- |
 | `DATABASE_URL` | `file:/path/to.db` or `libsql://…`. Required in production |
 | `DATABASE_AUTH_TOKEN` | Token for a hosted database |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Read when the two above are not set: the names Vercel's Turso integration gives them |
 | `APP_URL` | The site's public address, used for links in emails (otherwise taken from the request) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin account |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails. Without a key, emails are recorded but not sent |
