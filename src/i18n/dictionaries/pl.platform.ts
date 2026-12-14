@@ -16,6 +16,47 @@ export const platformPl: PlatformDictionary = {
     logout: "Wyloguj się",
   },
 
+  meeting: {
+    metaTitle: "Umów spotkanie — mainframe",
+    metaDescription:
+      "Umów spotkanie z zespołem mainframe i porozmawiaj o swoich badaniach konsumenckich i omnibusie.",
+    eyebrow: "Umów spotkanie",
+    title: "Porozmawiajmy o",
+    accent: "Twoim badaniu.",
+    intro:
+      "Napisz, kim jesteś i czego chcesz się dowiedzieć. Nasz zespół odpowie e-mailem, aby ustalić dogodny dla Ciebie termin.",
+    nextTitle: "Co dalej",
+    next: [
+      { title: "Wysyłasz prośbę", body: "To zajmie około minuty." },
+      { title: "Ustalamy termin", body: "Odpowiadamy e-mailem, aby znaleźć dogodny dla Ciebie termin." },
+      { title: "Spotykamy się", body: "Rozmowa wideo lub telefoniczna z naszym zespołem o Twoim badaniu." },
+    ],
+    formTitle: "Twoja prośba",
+    fields: {
+      phone: "Numer telefonu",
+      format: "Jak chcesz się spotkać?",
+      video: "Rozmowa wideo",
+      call: "Rozmowa telefoniczna",
+      times: "Kiedy Ci pasuje?",
+      topic: "O czym chcesz porozmawiać?",
+    },
+    phonePlaceholder: "+48 22 123 45 67",
+    phoneHint: "Potrzebny do rozmowy telefonicznej.",
+    timesHint: "Na przykład: wtorek lub czwartek po południu.",
+    topicHint: "Rynki, tematy, terminy – wszystko, co pomoże nam się przygotować.",
+    errors: {
+      phoneRequired: "Podaj numer telefonu do rozmowy.",
+      phoneInvalid: "Używaj tylko cyfr, spacji i znaków + ( ) -.",
+    },
+    submit: "Wyślij prośbę",
+    success: {
+      title: "Prośba wysłana",
+      body: "Dziękujemy, {name}. Napiszemy na adres: {email}, aby ustalić termin.",
+      home: "Wróć na stronę główną",
+      again: "Wyślij kolejną prośbę",
+    },
+  },
+
   price: {
     from: "Od {price} · pytania w cenie: {count}",
     free: "Bezpłatnie",
@@ -353,6 +394,13 @@ export const platformPl: PlatformDictionary = {
         "Twoja rezerwacja fali omnibusa została potwierdzona. Rynek: {country}.",
         "Pytania: {count}\nŁącznie dla zespołu: {price} netto",
         "Twój zespół może dodawać i zmieniać pytania. Termin: {date}. Rezerwacja: {link}",
+      ],
+    },
+    meetingReceived: {
+      subject: "Otrzymaliśmy Twoją prośbę o spotkanie",
+      body: [
+        "Dziękujemy za prośbę o spotkanie z zespołem mainframe.",
+        "Odpowiemy e-mailem, aby ustalić dogodny dla Ciebie termin.",
       ],
     },
     teamBooked: {

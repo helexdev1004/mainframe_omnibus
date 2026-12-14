@@ -22,6 +22,7 @@ import type {
   AdminClients,
   AdminDashboard,
   AdminEmail,
+  AdminMeeting,
   AdminRequests,
   AdminWaveDetail,
   Me,
@@ -470,6 +471,56 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(afterCancel.bookings.find((row) => row.id === detail.bookings[0].id)?.status, "cancelled");
     });
 
+    test("a meeting request reaches the team, and an admin marks it arranged", async () => {
+      await everyone();
+      const visitor = {
+        firstName: "Jan",
+        lastName: "Kowalski",
+        company: "Wisła Foods",
+        email: "jan@wisla.demo",
+        format: "phone",
+        phone: "",
+        times: "Monday morning",
+        topic: "Prices for Poland",
+        locale: "pl",
+      };
+      // a phone call needs a phone number, written like one
+      await assert.rejects(
+        call(null, "POST /public/meeting-requests", visitor),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.phone === "required",
+      );
+      await assert.rejects(
+        call(null, "POST /public/meeting-requests", { ...visitor, phone: "call me" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.phone === "phone",
+      );
+      await call(null, "POST /public/meeting-requests", { ...visitor, phone: "+48 22 123 45 67" });
+
+      // the visitor hears back in their language; the team is told
+      assert.equal((await lastEmail("jan@wisla.demo")).subject, getDictionary("pl").emails.meetingReceived.subject);
+      assert.match((await lastEmail("admin@mainframe.demo")).subject, /^Meeting request: Jan Kowalski, Wisła Foods/);
+
+      const { data: dashboard } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
+      assert.equal(dashboard.stats.pendingMeetings, 2); // the sample request and Jan's
+      assert.ok(dashboard.notifications.some((item) => item.kind === "meeting.new" && item.detail.name === "Jan Kowalski"));
+
+      await fails("forbidden", call(anna, "GET /admin/meetings"));
+      const { data } = await call<{ meetings: AdminMeeting[] }>(admin, "GET /admin/meetings");
+      const jan = data.meetings.find((meeting) => meeting.email === "jan@wisla.demo");
+      assert.ok(jan);
+      assert.equal(jan.format, "phone");
+      assert.equal(jan.phone, "+48 22 123 45 67");
+      assert.equal(jan.status, "pending");
+
+      await call(admin, "POST /admin/meetings/update", { id: jan.id, status: "arranged" });
+      const { data: after } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
+      assert.equal(after.stats.pendingMeetings, 1);
+      // its notification no longer needs attention
+      assert.ok(
+        after.notifications.every((item) => item.kind !== "meeting.new" || item.detail.name !== "Jan Kowalski" || item.read),
+      );
+      const { data: list } = await call<{ meetings: AdminMeeting[] }>(admin, "GET /admin/meetings");
+      assert.equal(list.meetings.find((meeting) => meeting.id === jan.id)?.handledBy, "Alex Morgan");
+    });
     test("an admin manages accounts, and cannot lock themselves out", async () => {
       await everyone();
       const { data: clients } = await call<AdminClients>(admin, "GET /admin/clients");

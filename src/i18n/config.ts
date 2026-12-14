@@ -37,6 +37,7 @@ export const PAGES = {
   home: "",
   register: "register/",
   login: "login/",
+  meeting: "meeting/",
   password: "password/",
   schedule: "schedule/",
   portal: "portal/",

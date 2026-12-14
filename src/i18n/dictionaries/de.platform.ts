@@ -14,6 +14,47 @@ export const platformDe: PlatformDictionary = {
     admin: "Admin",
     logout: "Abmelden",
   },
+  meeting: {
+    metaTitle: "Termin buchen — mainframe",
+    metaDescription:
+      "Buchen Sie einen Termin mit dem mainframe-Team, um über Ihre Konsumentenforschung und den Omnibus zu sprechen.",
+    eyebrow: "Termin buchen",
+    title: "Sprechen wir über",
+    accent: "Ihre Studie.",
+    intro:
+      "Erzählen Sie uns, wer Sie sind und was Sie herausfinden möchten. Unser Team antwortet Ihnen per E-Mail, um einen passenden Termin zu vereinbaren.",
+    nextTitle: "So geht es weiter",
+    next: [
+      { title: "Sie senden Ihre Anfrage", body: "Das dauert etwa eine Minute." },
+      { title: "Wir vereinbaren einen Termin", body: "Wir antworten per E-Mail und finden eine Zeit, die Ihnen passt." },
+      { title: "Wir sprechen miteinander", body: "Ein Video- oder Telefongespräch mit unserem Team über Ihre Studie." },
+    ],
+    formTitle: "Ihre Anfrage",
+    fields: {
+      phone: "Telefonnummer",
+      format: "Wie möchten Sie sprechen?",
+      video: "Videogespräch",
+      call: "Telefonat",
+      times: "Wann passt es Ihnen?",
+      topic: "Worüber möchten Sie sprechen?",
+    },
+    phonePlaceholder: "+49 30 1234567",
+    phoneHint: "Für ein Telefonat erforderlich.",
+    timesHint: "Zum Beispiel: Dienstag oder Donnerstag nachmittags.",
+    topicHint: "Märkte, Themen, Zeitplan – alles, was uns bei der Vorbereitung hilft.",
+    errors: {
+      phoneRequired: "Geben Sie eine Telefonnummer für das Gespräch ein.",
+      phoneInvalid: "Verwenden Sie nur Ziffern, Leerzeichen und + ( ) -.",
+    },
+    submit: "Anfrage senden",
+    success: {
+      title: "Anfrage gesendet",
+      body: "Vielen Dank, {name}. Wir schreiben an {email}, um einen Termin zu vereinbaren.",
+      home: "Zur Startseite",
+      again: "Weitere Anfrage senden",
+    },
+  },
+
   price: {
     from: "Ab {price} für {count} Fragen",
     free: "Kostenlos",
@@ -349,6 +390,13 @@ export const platformDe: PlatformDictionary = {
         "Ihre Buchung der Omnibus-Welle im Markt {country} ist bestätigt.",
         "Fragen: {count}\nTeam gesamt: {price} zzgl. USt.",
         "Ihr Team kann bis zum {date} Fragen hinzufügen oder ändern: {link}",
+      ],
+    },
+    meetingReceived: {
+      subject: "Ihre Terminanfrage ist eingegangen",
+      body: [
+        "Vielen Dank für Ihre Terminanfrage an das mainframe-Team.",
+        "Wir antworten Ihnen per E-Mail, um einen passenden Termin zu vereinbaren.",
       ],
     },
     teamBooked: {

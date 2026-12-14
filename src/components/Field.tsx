@@ -4,6 +4,8 @@ type FieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "id" | "name
   id: string;
   name: string;
   label: string;
+  /** the word "optional", shown beside the label of a field that may stay empty */
+  optional?: string;
   /** the message to show; its presence is what marks the field invalid */
   error?: string | null;
   /** shown under the field while there is no error */
@@ -26,6 +28,7 @@ export default function Field({
   id,
   name,
   label,
+  optional,
   error,
   hint,
   ok,
@@ -40,6 +43,7 @@ export default function Field({
       <div className="field-top">
         <label htmlFor={id} className="field-label">
           {label}
+          {optional && <span className="field-optional"> · {optional}</span>}
         </label>
         {aside}
       </div>

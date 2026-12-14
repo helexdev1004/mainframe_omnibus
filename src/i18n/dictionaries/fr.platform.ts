@@ -16,6 +16,47 @@ export const platformFr: PlatformDictionary = {
     logout: "Déconnexion",
   },
 
+  meeting: {
+    metaTitle: "Prendre rendez-vous — mainframe",
+    metaDescription:
+      "Prenez rendez-vous avec l’équipe mainframe pour parler de vos études consommateurs et de l’omnibus.",
+    eyebrow: "Prendre rendez-vous",
+    title: "Parlons de",
+    accent: "votre étude.",
+    intro:
+      "Dites-nous qui vous êtes et ce que vous souhaitez apprendre. Notre équipe vous répondra par e-mail pour convenir d’un créneau qui vous convient.",
+    nextTitle: "La suite",
+    next: [
+      { title: "Vous envoyez votre demande", body: "Cela prend environ une minute." },
+      { title: "Nous convenons d’un créneau", body: "Nous vous répondons par e-mail pour trouver un moment qui vous convient." },
+      { title: "Nous échangeons", body: "Un appel vidéo ou téléphonique avec notre équipe au sujet de votre étude." },
+    ],
+    formTitle: "Votre demande",
+    fields: {
+      phone: "Numéro de téléphone",
+      format: "Comment souhaitez-vous échanger ?",
+      video: "Appel vidéo",
+      call: "Appel téléphonique",
+      times: "Quand êtes-vous disponible ?",
+      topic: "De quoi souhaitez-vous parler ?",
+    },
+    phonePlaceholder: "+33 1 23 45 67 89",
+    phoneHint: "Nécessaire pour un appel téléphonique.",
+    timesHint: "Par exemple : mardi ou jeudi après-midi.",
+    topicHint: "Marchés, sujets, calendrier : tout ce qui nous aide à préparer l’échange.",
+    errors: {
+      phoneRequired: "Indiquez un numéro de téléphone pour l’appel.",
+      phoneInvalid: "Utilisez uniquement des chiffres, des espaces et + ( ) -.",
+    },
+    submit: "Envoyer la demande",
+    success: {
+      title: "Demande envoyée",
+      body: "Merci, {name}. Nous écrirons à {email} pour convenir d’un créneau.",
+      home: "Retour à l’accueil",
+      again: "Envoyer une autre demande",
+    },
+  },
+
   price: {
     from: "À partir de {price} pour {count} questions",
     free: "Sans frais",
@@ -360,6 +401,13 @@ export const platformFr: PlatformDictionary = {
         "Votre réservation de la vague omnibus ({country}) est confirmée.",
         "Questions : {count}\nTotal de l’équipe : {price} HT",
         "Votre équipe peut ajouter ou modifier des questions jusqu’au {date} : {link}",
+      ],
+    },
+    meetingReceived: {
+      subject: "Nous avons bien reçu votre demande de rendez-vous",
+      body: [
+        "Merci d’avoir demandé un rendez-vous avec l’équipe mainframe.",
+        "Nous vous répondrons par e-mail pour convenir d’un créneau qui vous convient.",
       ],
     },
     teamBooked: {

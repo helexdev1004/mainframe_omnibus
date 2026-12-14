@@ -114,8 +114,11 @@ export function UserMenu({
   lines,
   label,
   items,
+  compact = false,
 }: {
   name: string;
+  /** show initials only in the bar (the name is in the menu), where the bar is full */
+  compact?: boolean;
   /** shown under the name in the menu: email, company */
   lines: string[];
   /** accessible name of the button, e.g. "Account menu" */
@@ -151,7 +154,7 @@ export function UserMenu({
         onClick={() => setOpen((value) => !value)}
       >
         <span className="pf-initials">{initials(name)}</span>
-        <span className="pf-user-name">{name}</span>
+        {!compact && <span className="pf-user-name">{name}</span>}
         <ChevronDown size={15} />
       </button>
       {open && (

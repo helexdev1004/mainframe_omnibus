@@ -2,7 +2,7 @@
 
 The website and booking platform for the mainframe omnibus, built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and three.js.
 
-- **Public site**: homepage with the 3D globe, the wave schedule, registration (a request for access) and login, in seven languages.
+- **Public site**: homepage with the 3D globe, the wave schedule, "Book a meeting", registration (a request for access) and login, in seven languages.
 - **Client portal**: clients book omnibus waves, send their questions in the fieldwork language, and see their team's bookings, questions and prices.
 - **Admin dashboard**: the mainframe team approves access requests into client groups, manages clients and the wave schedule, and follows bookings, questions and emails.
 
@@ -60,6 +60,8 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 
 **Access.** Nobody signs up. The registration page sends a request for access (name, company, email, VAT / tax ID). The mainframe team is emailed and the request appears on the admin dashboard; the person gets an acknowledgement in their language. An admin approves the request into a **client group** – an existing one or a new one – or declines it. The dashboard suggests the group of colleagues from the same company (same VAT number, same email domain, or a similar company name). Approval emails a link to choose a password, valid for 7 days; the account works from then on. Admins can also create accounts directly, resend links and disable accounts.
 
+**Meetings.** Every "Book a meeting" button leads to a short form: name, company, email, video or phone call (a phone call needs a number), when suits them, and what they would like to discuss. The team is emailed and the request appears on the admin dashboard; the visitor gets an acknowledgement in their language. The team replies by email to agree a time and marks the request as arranged.
+
 **Logging in.** Sessions are cookies (`HttpOnly`, `SameSite=Lax`, `Secure` in production): half a day, or 30 days with "keep me logged in". Passwords are stored as PBKDF2-SHA256 hashes, and session and link secrets only as SHA-256 hashes. Repeated failed logins are slowed down. "Forgot password" sends a reset link, valid for 2 hours, and never says whether an address has an account. Changes to data are refused when they come from another site.
 
 **Waves.** A wave runs in one market and has four dates: questions to be received by, start of fieldwork, end of fieldwork, and data and tabulations delivered. From those dates the platform derives where a wave stands (open for booking, questions closed, in field, data processing, delivered), using today's date in Central European Time. Admins create waves for several markets at once and choose whether each is published (visible and bookable), a draft, or cancelled. A wave is Standard or Free.
@@ -74,9 +76,9 @@ So 5 questions from one team cost 470.00 + 2 × 95.00 = 660.00 €, however many
 
 **Fieldwork language.** Each market has its fieldwork language(s) (`src/platform/core/markets.ts`; an admin can change them per wave). Clients see which language to write in and confirm it when they send questions; an English version is optional.
 
-**Admin dashboard** (`/admin/`, English only): numbers at a glance, notifications (requests, bookings, added questions, cancellations, activations), deadlines in the next three weeks; access requests; clients and groups; waves with their bookings, where admins can correct or remove questions (also after the deadline) and cancel bookings; all bookings, with spreadsheets of the questions (for fieldwork) and of the bookings (for invoicing); every email sent; settings.
+**Admin dashboard** (`/admin/`, English only): numbers at a glance, notifications (requests, meetings, bookings, added questions, cancellations, activations), deadlines in the next three weeks; access requests; meeting requests; clients and groups; waves with their bookings, where admins can correct or remove questions (also after the deadline) and cancel bookings; all bookings, with spreadsheets of the questions (for fieldwork) and of the bookings (for invoicing); every email sent; settings.
 
-**Emails** to clients are in their language: acknowledgement of a request, account ready (activation link), password reset, request declined, booking confirmed, and a note to colleagues when someone books for their team. The mainframe team is emailed about new requests, bookings and cancellations (to the addresses in Settings, or to every admin).
+**Emails** to clients are in their language: acknowledgement of an access or meeting request, account ready (activation link), password reset, request declined, booking confirmed, and a note to colleagues when someone books for their team. The mainframe team is emailed about new access and meeting requests, bookings and cancellations (to the addresses in Settings, or to every admin).
 
 ## Pages
 
@@ -84,6 +86,7 @@ So 5 questions from one team cost 470.00 + 2 × 95.00 = 660.00 €, however many
 | --- | --- | --- |
 | Homepage | `/` and `/<code>/` | `HomePage` |
 | Omnibus schedule | `/schedule/` and `/<code>/schedule/` | `SchedulePage` |
+| Book a meeting | `/meeting/` and `/<code>/meeting/` | `MeetingPage` |
 | Registration | `/register/` and `/<code>/register/` | `RegisterPage` |
 | Login | `/login/` and `/<code>/login/` | `LoginPage` |
 | Password (forgot / choose from a link) | `/password/` and `/<code>/password/` | `PasswordPage` |
@@ -96,7 +99,7 @@ The portal and the admin dashboard are single pages whose views are in the addre
 
 ### Account pages
 
-Registration, login and the password page share their frame (`AuthLayout.tsx`), their inputs (`Field.tsx`), their rules (`src/lib/validation.ts`) and their styles (`src/app/auth.css`). Each form checks its fields in the browser before sending; the platform checks again. A field's error appears once the field has been left, or once sending was attempted, and focus moves to the first field that needs attention. What has been typed (never a password) is kept in the tab's session storage, so it survives a change of language.
+Registration, "Book a meeting", login and the password page share their frame (`AuthLayout.tsx`), their inputs (`Field.tsx`), their rules (`src/lib/validation.ts`) and their styles (`src/app/auth.css`). Each form checks its fields in the browser before sending; the platform checks again. A field's error appears once the field has been left, or once sending was attempted, and focus moves to the first field that needs attention. What has been typed (never a password) is kept in the tab's session storage, so it survives a change of language.
 
 Registration validation (all fields required): names in letters from any alphabet, plus spaces, hyphens, apostrophes and full stops; a company of at least two characters; an email of the form `something@domain.tld`; a VAT / tax ID of 4 to 16 letters and digits with at least two digits, once spaces, dots, dashes and slashes are removed (formats differ by country, so this only rules out what cannot be one).
 

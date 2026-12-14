@@ -111,6 +111,10 @@ export async function dashboard(ctx: Ctx): Promise<AdminDashboard> {
         sql,
         `select count(*) as count from access_requests where status = 'pending'`,
       ),
+      pendingMeetings: await count(
+        sql,
+        `select count(*) as count from meeting_requests where status = 'pending'`,
+      ),
       clients: await count(
         sql,
         `select count(*) as count from users where role = 'client' and status <> 'disabled'`,

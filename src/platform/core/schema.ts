@@ -54,6 +54,25 @@ const TABLES = [
     user_id text references users (id)
   )`,
 
+  // What the "Book a meeting" form sends. The team answers by email and
+  // marks the request as arranged.
+  `create table if not exists meeting_requests (
+    id text primary key,
+    first_name text not null,
+    last_name text not null,
+    company text not null,
+    email text not null collate nocase,
+    phone text not null default '',
+    format text not null check (format in ('video', 'phone')),
+    times text not null default '',
+    topic text not null default '',
+    locale text not null default 'en',
+    status text not null check (status in ('pending', 'arranged')),
+    created_at text not null,
+    handled_at text,
+    handled_by text references users (id)
+  )`,
+
   // Single-use links: account activation and password reset. Only the hash
   // of a link's secret is stored, as with sessions.
   `create table if not exists tokens (

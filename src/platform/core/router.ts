@@ -3,6 +3,7 @@ import * as admin from "./admin";
 import { ApiError, isObject, type Ctx, type Input } from "./context";
 import { todayIn } from "./dates";
 import { flushMail } from "./mail";
+import * as meetings from "./meetings";
 import * as portal from "./portal";
 import type { ApiFailure, PublicWaves } from "./types";
 import { toWave, type WaveRow } from "./waves";
@@ -26,6 +27,7 @@ type Handler = (ctx: Ctx, input: Input) => Promise<unknown>;
 const ROUTES: Record<string, Handler> = {
   "GET /public/waves": publicWaves,
   "POST /public/access-requests": accounts.requestAccess,
+  "POST /public/meeting-requests": meetings.requestMeeting,
 
   "GET /auth/me": accounts.me,
   "POST /auth/login": accounts.login,
@@ -49,6 +51,8 @@ const ROUTES: Record<string, Handler> = {
   "GET /admin/requests": admin.requests,
   "POST /admin/requests/approve": admin.approveRequest,
   "POST /admin/requests/reject": admin.rejectRequest,
+  "GET /admin/meetings": meetings.meetings,
+  "POST /admin/meetings/update": meetings.updateMeeting,
   "GET /admin/clients": admin.clients,
   "POST /admin/users/create": admin.createUserByAdmin,
   "POST /admin/users/update": admin.updateUser,

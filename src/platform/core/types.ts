@@ -133,6 +133,7 @@ export type QuestionInput = { text: string; answers: string; textEn: string };
 /* ------------------------------------------------------------------ */
 export type NotificationKind =
   | "request.new"
+  | "meeting.new"
   | "booking.new"
   | "questions.added"
   | "booking.cancelled"
@@ -162,6 +163,7 @@ export type AdminDashboard = {
   today: string;
   stats: {
     pendingRequests: number;
+    pendingMeetings: number;
     clients: number;
     groups: number;
     openWaves: number;
@@ -262,6 +264,24 @@ export type ExportRow = {
 };
 
 export type AdminBookings = { today: string; bookings: AdminBookingRow[]; rows: ExportRow[] };
+
+export type AdminMeeting = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  company: string;
+  email: string;
+  phone: string;
+  format: "video" | "phone";
+  /** when suits them, in their words */
+  times: string;
+  topic: string;
+  locale: string;
+  status: "pending" | "arranged";
+  createdAt: string;
+  handledAt: string | null;
+  handledBy: string | null;
+};
 
 export type AdminEmail = {
   id: string;

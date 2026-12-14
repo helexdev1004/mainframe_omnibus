@@ -1,5 +1,6 @@
 import * as accounts from "./accounts";
 import * as admin from "./admin";
+import * as meetings from "./meetings";
 import type { Ctx } from "./context";
 import { hashPassword, newId, newSecret, sha256 } from "./crypto";
 import { DEMO_PASSWORD } from "../demo/accounts";
@@ -312,6 +313,23 @@ export async function seedDemo(ctx: Ctx) {
       email: "elif.yilmaz@bosphorus.demo",
       vat: "TR4930255801",
       locale: "tr",
+    },
+  );
+
+  // someone who would like to talk before asking for access
+  await meetings.requestMeeting(
+    { ...ctx, out: {} },
+    {
+      firstName: "Lena",
+      lastName: "Novak",
+      company: "Adriatic Beverages d.o.o.",
+      email: "lena.novak@adriatic.demo",
+      phone: "+386 1 234 5678",
+      format: "video",
+      times: "Tuesday or Thursday afternoon",
+      topic:
+        "We are launching a new soft drink in Slovenia, Croatia and Serbia in spring and would like to track brand awareness before and after the launch.",
+      locale: "en",
     },
   );
 

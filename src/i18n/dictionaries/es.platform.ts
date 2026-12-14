@@ -14,6 +14,47 @@ export const platformEs: PlatformDictionary = {
     admin: "Admin",
     logout: "Cerrar sesión",
   },
+  meeting: {
+    metaTitle: "Reservar reunión — mainframe",
+    metaDescription:
+      "Reserva una reunión con el equipo de mainframe para hablar de tu investigación de consumidores y del ómnibus.",
+    eyebrow: "Reservar reunión",
+    title: "Hablemos de",
+    accent: "tu investigación.",
+    intro:
+      "Cuéntanos quién eres y qué quieres averiguar. Nuestro equipo te responderá por correo electrónico para acordar un horario que te venga bien.",
+    nextTitle: "Qué pasa después",
+    next: [
+      { title: "Envías tu solicitud", body: "Solo te llevará un minuto." },
+      { title: "Acordamos un horario", body: "Te respondemos por correo para encontrar un momento que te venga bien." },
+      { title: "Nos reunimos", body: "Una videollamada o una llamada con nuestro equipo sobre tu investigación." },
+    ],
+    formTitle: "Tu solicitud",
+    fields: {
+      phone: "Número de teléfono",
+      format: "¿Cómo prefieres reunirte?",
+      video: "Videollamada",
+      call: "Llamada telefónica",
+      times: "¿Cuándo te viene bien?",
+      topic: "¿De qué te gustaría hablar?",
+    },
+    phonePlaceholder: "+34 912 345 678",
+    phoneHint: "Necesario para una llamada telefónica.",
+    timesHint: "Por ejemplo: martes o jueves por la tarde.",
+    topicHint: "Mercados, temas, plazos: todo lo que nos ayude a prepararnos.",
+    errors: {
+      phoneRequired: "Introduce un número de teléfono para la llamada.",
+      phoneInvalid: "Usa solo dígitos, espacios y + ( ) -.",
+    },
+    submit: "Enviar solicitud",
+    success: {
+      title: "Solicitud enviada",
+      body: "Gracias, {name}. Escribiremos a {email} para acordar un horario.",
+      home: "Volver al inicio",
+      again: "Enviar otra solicitud",
+    },
+  },
+
   price: {
     from: "Desde {price} por {count} preguntas",
     free: "Sin coste",
@@ -349,6 +390,13 @@ export const platformEs: PlatformDictionary = {
         "Tu reserva de la oleada ómnibus en {country} está confirmada.",
         "Preguntas: {count}\nTotal del equipo: {price} (IVA no incluido)",
         "Tu equipo puede añadir o cambiar preguntas hasta el {date}: {link}",
+      ],
+    },
+    meetingReceived: {
+      subject: "Hemos recibido tu solicitud de reunión",
+      body: [
+        "Gracias por pedir una reunión con el equipo de mainframe.",
+        "Te responderemos por correo electrónico para acordar un horario que te venga bien.",
       ],
     },
     teamBooked: {

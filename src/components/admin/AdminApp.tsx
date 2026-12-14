@@ -15,6 +15,7 @@ import Clients from "./Clients";
 import { errorMessage } from "./common";
 import Dashboard from "./Dashboard";
 import Emails from "./Emails";
+import Meetings from "./Meetings";
 import Requests from "./Requests";
 import SettingsView from "./SettingsView";
 import Waves from "./Waves";
@@ -28,6 +29,7 @@ import Waves from "./Waves";
 const TABS = [
   { key: "dashboard", label: "Dashboard" },
   { key: "requests", label: "Requests" },
+  { key: "meetings", label: "Meetings" },
   { key: "clients", label: "Clients" },
   { key: "waves", label: "Waves" },
   { key: "bookings", label: "Bookings" },
@@ -40,6 +42,7 @@ type TabKey = (typeof TABS)[number]["key"];
 const VIEWS = {
   dashboard: Dashboard,
   requests: Requests,
+  meetings: Meetings,
   clients: Clients,
   waves: Waves,
   bookings: Bookings,
@@ -55,7 +58,7 @@ export default function AdminApp({ demo, close }: { demo: Dictionary["demo"]; cl
   const [user, setUser] = useState<SessionUser | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
-  const [counts, setCounts] = useState({ requests: 0, unread: 0 });
+  const [counts, setCounts] = useState({ requests: 0, meetings: 0, unread: 0 });
   const login = `${BASE_PATH}/login/`;
 
   useEffect(() => {
@@ -84,7 +87,11 @@ export default function AdminApp({ demo, close }: { demo: Dictionary["demo"]; cl
   const refreshCounts = useCallback(async () => {
     try {
       const data = await api<AdminDashboard>("GET /admin/dashboard");
-      setCounts({ requests: data.stats.pendingRequests, unread: data.unread });
+      setCounts({
+        requests: data.stats.pendingRequests,
+        meetings: data.stats.pendingMeetings,
+        unread: data.unread,
+      });
     } catch {
       // the numbers on the tabs are a convenience
     }
@@ -148,7 +155,13 @@ export default function AdminApp({ demo, close }: { demo: Dictionary["demo"]; cl
               ...entry,
               href: route.href(entry.key === "dashboard" ? {} : { tab: entry.key }),
               count:
-                entry.key === "requests" ? counts.requests : entry.key === "dashboard" ? counts.unread : undefined,
+                entry.key === "requests"
+                  ? counts.requests
+                  : entry.key === "meetings"
+                    ? counts.meetings
+                    : entry.key === "dashboard"
+                      ? counts.unread
+                      : undefined,
             }))
           : null
       }
@@ -162,6 +175,7 @@ export default function AdminApp({ demo, close }: { demo: Dictionary["demo"]; cl
             lines={[user.email]}
             label="Account menu"
             items={[{ label: "Log out", onSelect: logout }]}
+            compact
           />
         )
       }

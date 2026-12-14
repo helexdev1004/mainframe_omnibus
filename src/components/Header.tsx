@@ -109,7 +109,8 @@ export default function Header({
             {entry.label}
           </a>
           <a
-            href={`${home}#cta`}
+            href={pageHref(locale, "meeting")}
+            aria-current={page === "meeting" ? "page" : undefined}
             className="btn btn-sun h-9 px-4 text-[13.5px] max-[439px]:hidden sm:h-10 sm:px-5 sm:text-[14.5px]"
           >
             {t.cta}
@@ -151,7 +152,7 @@ export default function Header({
             <div className="mx-auto mt-6 flex max-w-[1240px] flex-col gap-6">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
                 <a
-                  href={`${home}#cta`}
+                  href={pageHref(locale, "meeting")}
                   onClick={() => setOpen(false)}
                   className="btn btn-sun h-11 px-6 text-[15px] min-[440px]:hidden"
                 >

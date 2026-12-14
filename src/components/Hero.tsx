@@ -25,8 +25,11 @@ export default function Hero({
   locale,
   names,
   next,
+  meetingHref,
 }: {
   t: Dictionary["hero"];
+  /** the "Book a meeting" page in this language */
+  meetingHref: string;
   locale: string;
   /** market names in this language, by market code */
   names: Record<string, string>;
@@ -78,7 +81,7 @@ export default function Hero({
               {t.explore}
               <ArrowRight size={18} />
             </a>
-            <a href="#cta" className="btn btn-ghost h-[54px] px-7 text-[16px]">
+            <a href={meetingHref} className="btn btn-ghost h-[54px] px-7 text-[16px]">
               {t.meeting}
             </a>
           </div>

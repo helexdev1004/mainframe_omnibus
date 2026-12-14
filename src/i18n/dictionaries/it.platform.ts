@@ -16,6 +16,47 @@ export const platformIt: PlatformDictionary = {
     logout: "Esci",
   },
 
+  meeting: {
+    metaTitle: "Prenota un incontro — mainframe",
+    metaDescription:
+      "Prenota un incontro con il team mainframe per parlare della tua ricerca sui consumatori e dell’omnibus.",
+    eyebrow: "Prenota un incontro",
+    title: "Parliamo della",
+    accent: "tua ricerca.",
+    intro:
+      "Raccontaci chi sei e cosa vuoi scoprire. Il nostro team ti risponderà via e-mail per fissare un orario adatto a te.",
+    nextTitle: "Cosa succede dopo",
+    next: [
+      { title: "Invii la tua richiesta", body: "Ci vuole circa un minuto." },
+      { title: "Fissiamo un orario", body: "Ti rispondiamo via e-mail per trovare il momento più adatto a te." },
+      { title: "Ci incontriamo", body: "Una videochiamata o una telefonata con il nostro team sulla tua ricerca." },
+    ],
+    formTitle: "La tua richiesta",
+    fields: {
+      phone: "Numero di telefono",
+      format: "Come preferisci incontrarci?",
+      video: "Videochiamata",
+      call: "Telefonata",
+      times: "Quando sei disponibile?",
+      topic: "Di cosa vorresti parlare?",
+    },
+    phonePlaceholder: "+39 02 1234 5678",
+    phoneHint: "Necessario per una telefonata.",
+    timesHint: "Ad esempio: martedì o giovedì pomeriggio.",
+    topicHint: "Mercati, temi, tempistiche: tutto ciò che ci aiuta a prepararci.",
+    errors: {
+      phoneRequired: "Inserisci un numero di telefono per la chiamata.",
+      phoneInvalid: "Usa solo cifre, spazi e + ( ) -.",
+    },
+    submit: "Invia la richiesta",
+    success: {
+      title: "Richiesta inviata",
+      body: "Grazie, {name}. Scriveremo a {email} per fissare un orario.",
+      home: "Torna alla home",
+      again: "Invia un’altra richiesta",
+    },
+  },
+
   price: {
     from: "Da {price} per {count} domande",
     free: "Gratuita",
@@ -358,6 +399,13 @@ export const platformIt: PlatformDictionary = {
         "La tua prenotazione della rilevazione omnibus ({country}) è confermata.",
         "Domande: {count}\nTotale del team: {price} IVA esclusa",
         "Il tuo team può aggiungere o modificare le domande fino alla scadenza ({date}): {link}",
+      ],
+    },
+    meetingReceived: {
+      subject: "Abbiamo ricevuto la tua richiesta di incontro",
+      body: [
+        "Grazie per aver chiesto di incontrare il team mainframe.",
+        "Ti risponderemo via e-mail per fissare un orario adatto a te.",
       ],
     },
     teamBooked: {

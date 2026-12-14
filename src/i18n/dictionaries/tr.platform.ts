@@ -16,6 +16,47 @@ export const platformTr: PlatformDictionary = {
     logout: "Çıkış yap",
   },
 
+  meeting: {
+    metaTitle: "Toplantı planlayın — mainframe",
+    metaDescription:
+      "Tüketici araştırmanız ve omnibus hakkında konuşmak için mainframe ekibiyle bir toplantı planlayın.",
+    eyebrow: "Toplantı planlayın",
+    title: "Araştırmanızı",
+    accent: "konuşalım.",
+    intro:
+      "Bize kim olduğunuzu ve neyi öğrenmek istediğinizi anlatın. Ekibimiz size uygun bir zamanı belirlemek için e-postayla dönüş yapacak.",
+    nextTitle: "Sonraki adımlar",
+    next: [
+      { title: "Talebinizi gönderirsiniz", body: "Yaklaşık bir dakika sürer." },
+      { title: "Bir zaman belirleriz", body: "Size uygun bir zamanı bulmak için e-postayla dönüş yaparız." },
+      { title: "Görüşürüz", body: "Araştırmanız hakkında ekibimizle görüntülü ya da telefonla bir görüşme." },
+    ],
+    formTitle: "Talebiniz",
+    fields: {
+      phone: "Telefon numarası",
+      format: "Nasıl görüşmek istersiniz?",
+      video: "Görüntülü görüşme",
+      call: "Telefon görüşmesi",
+      times: "Size ne zaman uygun?",
+      topic: "Neyi konuşmak istersiniz?",
+    },
+    phonePlaceholder: "+90 212 123 45 67",
+    phoneHint: "Telefon görüşmesi için gereklidir.",
+    timesHint: "Örneğin: salı veya perşembe öğleden sonra.",
+    topicHint: "Pazarlar, konular, zamanlama: hazırlanmamıza yardımcı olacak her şey.",
+    errors: {
+      phoneRequired: "Görüşme için bir telefon numarası girin.",
+      phoneInvalid: "Yalnızca rakam, boşluk ve + ( ) - kullanın.",
+    },
+    submit: "Talebi gönder",
+    success: {
+      title: "Talebiniz gönderildi",
+      body: "Teşekkürler, {name}. Bir zaman belirlemek için size e-posta göndereceğiz: {email}",
+      home: "Ana sayfaya dön",
+      again: "Başka bir talep gönder",
+    },
+  },
+
   price: {
     from: "Başlangıç fiyatı: {price} · {count} soru dahil",
     free: "Ücretsiz",
@@ -353,6 +394,13 @@ export const platformTr: PlatformDictionary = {
         "Omnibus dalgası rezervasyonunuz onaylandı. Pazar: {country}.",
         "Sorular: {count}\nEkip toplamı: {price} (KDV hariç)",
         "Ekibiniz {date} tarihine kadar soru ekleyebilir veya soruları değiştirebilir: {link}",
+      ],
+    },
+    meetingReceived: {
+      subject: "Toplantı talebinizi aldık",
+      body: [
+        "mainframe ekibiyle görüşme talebiniz için teşekkür ederiz.",
+        "Size uygun bir zamanı belirlemek için e-postayla dönüş yapacağız.",
       ],
     },
     teamBooked: {

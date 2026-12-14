@@ -1,0 +1,328 @@
+"use client";
+
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { Dictionary } from "@/i18n";
+import { isEmail, isName } from "@/lib/validation";
+import { api, problemText } from "@/platform/client/api";
+import Field from "./Field";
+import { Alert, ArrowRight, Check } from "./Icons";
+import { TextArea } from "./platform/ui";
+
+/* ------------------------------------------------------------------ */
+/* The "Book a meeting" form.                                          */
+/*                                                                     */
+/* It checks the fields in the browser, then sends the request to the  */
+/* platform, which checks them again, emails the mainframe team, shows */
+/* the request on the admin dashboard and acknowledges it to the       */
+/* visitor. The team then replies by email to agree a time.            */
+/* ------------------------------------------------------------------ */
+
+type Copy = Dictionary["meeting"];
+
+const TEXT_FIELDS = ["firstName", "lastName", "company", "email", "phone", "times", "topic"] as const;
+type TextField = (typeof TEXT_FIELDS)[number];
+type Values = Record<TextField, string> & { format: "video" | "phone" };
+
+const EMPTY: Values = {
+  firstName: "",
+  lastName: "",
+  company: "",
+  email: "",
+  phone: "",
+  times: "",
+  topic: "",
+  format: "video",
+};
+
+// What has been typed survives a change of language (same tab only).
+const DRAFT_KEY = "mainframe:meeting";
+
+const PHONE = /^\+?[\d\s().-]{6,30}$/;
+const isPhone = (value: string) => PHONE.test(value.trim()) && /\d{6}/.test(value.replace(/\D/g, ""));
+
+export default function MeetingForm({
+  t,
+  labels,
+  register,
+  errors,
+  optional,
+  locale,
+  homeHref,
+}: {
+  t: Copy;
+  /** name, company and email are labelled as on the registration page */
+  labels: Dictionary["register"]["fields"];
+  /** …and checked with its messages */
+  register: Pick<Dictionary["register"], "errors" | "emailPlaceholder">;
+  /** messages for what the platform can answer */
+  errors: Dictionary["errors"];
+  /** the word "optional", beside fields that may stay empty */
+  optional: string;
+  locale: string;
+  homeHref: string;
+}) {
+  const id = useId();
+  const [values, setValues] = useState<Values>(EMPTY);
+  const [touched, setTouched] = useState<Partial<Record<TextField, boolean>>>({});
+  const [attempted, setAttempted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [sent, setSent] = useState<Values | null>(null);
+  const inputs = useRef<Partial<Record<TextField, HTMLInputElement | null>>>({});
+  const confirmation = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    try {
+      const draft = sessionStorage.getItem(DRAFT_KEY);
+      if (draft) setValues({ ...EMPTY, ...(JSON.parse(draft) as Partial<Values>) });
+    } catch {
+      // no storage, or a draft that is not ours: start empty
+    }
+  }, []);
+
+  useEffect(() => {
+    if (sent) confirmation.current?.focus();
+  }, [sent]);
+
+  const problems = useMemo(() => {
+    const e = register.errors;
+    const name = (value: string, missing: string) => (!value.trim() ? missing : isName(value) ? null : e.name);
+    return {
+      firstName: name(values.firstName, e.firstName),
+      lastName: name(values.lastName, e.lastName),
+      company: values.company.trim().length >= 2 ? null : e.company,
+      email: !values.email.trim() ? e.emailRequired : isEmail(values.email) ? null : e.emailInvalid,
+      phone: values.phone.trim()
+        ? isPhone(values.phone)
+          ? null
+          : t.errors.phoneInvalid
+        : values.format === "phone"
+          ? t.errors.phoneRequired
+          : null,
+      times: null,
+      topic: null,
+    } satisfies Record<TextField, string | null>;
+  }, [values, register.errors, t.errors]);
+
+  const invalid = TEXT_FIELDS.filter((field) => problems[field]);
+
+  const update = (next: Values) => {
+    setValues(next);
+    setFailure(null);
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(next));
+    } catch {
+      // the draft is a convenience only
+    }
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAttempted(true);
+    if (invalid.length) {
+      inputs.current[invalid[0]]?.focus();
+      return;
+    }
+    const request: Values = {
+      ...values,
+      ...Object.fromEntries(TEXT_FIELDS.map((field) => [field, values[field].trim()])),
+    };
+    setBusy(true);
+    setFailure(null);
+    try {
+      await api("POST /public/meeting-requests", { ...request, locale });
+    } catch (error) {
+      // the confirmation is shown only for a request that was really received
+      setFailure(problemText(errors, error));
+      return;
+    } finally {
+      setBusy(false);
+    }
+    setSent(request);
+    try {
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // nothing to clear
+    }
+  };
+
+  if (sent) {
+    // functions as replacements: a "$" typed into a field must not be read as a pattern
+    const body = t.success.body
+      .replace("{name}", () => sent.firstName)
+      .replace("{email}", () => sent.email);
+    return (
+      <div className="auth-card">
+        <div className="auth-panel auth-success" role="status">
+          <span aria-hidden className="auth-success-badge">
+            <Check size={30} strokeWidth={2.6} />
+          </span>
+          <h2 ref={confirmation} tabIndex={-1} className="display auth-success-title">
+            {t.success.title}
+          </h2>
+          <p className="auth-success-body">{body}</p>
+          <a href={homeHref} className="btn btn-sun mt-8 h-[54px] w-full text-[16px]">
+            {t.success.home}
+            <ArrowRight size={18} />
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              setValues(EMPTY);
+              setTouched({});
+              setAttempted(false);
+              setSent(null);
+            }}
+            className="auth-text-link mt-5"
+          >
+            {t.success.again}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const shown = (field: TextField) => (touched[field] || attempted ? problems[field] : null);
+  const input = (
+    field: "firstName" | "lastName" | "company" | "email",
+    label: string,
+    extra: React.InputHTMLAttributes<HTMLInputElement>,
+  ) => (
+    <Field
+      {...extra}
+      id={`${id}-${field}`}
+      name={field}
+      label={label}
+      required
+      value={values[field]}
+      onChange={(event) => update({ ...values, [field]: event.target.value })}
+      onBlur={() => {
+        setTouched((state) => ({ ...state, [field]: true }));
+        if (values[field] !== values[field].trim()) update({ ...values, [field]: values[field].trim() });
+      }}
+      error={shown(field)}
+      ok={(touched[field] || attempted) && !problems[field] && Boolean(values[field].trim())}
+      inputRef={(element) => {
+        inputs.current[field] = element;
+      }}
+    />
+  );
+
+  return (
+    <div className="auth-card">
+      {/* noValidate: the messages below replace the browser's own bubbles */}
+      <form className="auth-panel" noValidate onSubmit={submit} aria-labelledby={`${id}-title`}>
+        <h2 id={`${id}-title`} className="text-[22px] font-bold tracking-[-0.015em]">
+          {t.formTitle}
+        </h2>
+
+        <div className="mt-6 grid gap-x-4 gap-y-5 sm:grid-cols-2">
+          {input("firstName", labels.firstName, { autoComplete: "given-name", maxLength: 60 })}
+          {input("lastName", labels.lastName, { autoComplete: "family-name", maxLength: 60 })}
+          <div className="sm:col-span-2">
+            {input("company", labels.company, { autoComplete: "organization", maxLength: 120 })}
+          </div>
+          <div className="sm:col-span-2">
+            {input("email", labels.email, {
+              type: "email",
+              inputMode: "email",
+              autoComplete: "email",
+              autoCapitalize: "none",
+              spellCheck: false,
+              maxLength: 254,
+              placeholder: register.emailPlaceholder,
+            })}
+          </div>
+
+          <fieldset className="sm:col-span-2">
+            <legend className="field-label">{t.fields.format}</legend>
+            <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-2">
+              {(["video", "phone"] as const).map((format) => (
+                <label key={format} className="pf-check">
+                  <input
+                    type="radio"
+                    name={`${id}-format`}
+                    value={format}
+                    checked={values.format === format}
+                    onChange={() => update({ ...values, format })}
+                  />
+                  {format === "video" ? t.fields.video : t.fields.call}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="sm:col-span-2">
+            <Field
+              id={`${id}-phone`}
+              name="phone"
+              label={t.fields.phone}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              maxLength={30}
+              placeholder={t.phonePlaceholder}
+              required={values.format === "phone"}
+              optional={values.format === "phone" ? undefined : optional}
+              value={values.phone}
+              onChange={(event) => update({ ...values, phone: event.target.value })}
+              onBlur={() => setTouched((state) => ({ ...state, phone: true }))}
+              hint={values.format === "phone" ? undefined : t.phoneHint}
+              error={shown("phone")}
+              inputRef={(element) => {
+                inputs.current.phone = element;
+              }}
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <Field
+              id={`${id}-times`}
+              name="times"
+              label={t.fields.times}
+              optional={optional}
+              maxLength={300}
+              value={values.times}
+              onChange={(event) => update({ ...values, times: event.target.value })}
+              hint={t.timesHint}
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <TextArea
+              id={`${id}-topic`}
+              label={t.fields.topic}
+              optional={optional}
+              hint={t.topicHint}
+              rows={4}
+              maxLength={2000}
+              value={values.topic}
+              onChange={(event) => update({ ...values, topic: event.target.value })}
+            />
+          </div>
+        </div>
+
+        <div aria-hidden className="auth-spring" />
+
+        {attempted && invalid.length > 0 && (
+          <p role="alert" className="field-error mt-6">
+            <Alert size={16} strokeWidth={2.2} />
+            <span>{register.errors.summary}</span>
+          </p>
+        )}
+        {failure && (
+          <p role="alert" className="field-error mt-6">
+            <Alert size={16} strokeWidth={2.2} />
+            <span>{failure}</span>
+          </p>
+        )}
+
+        <button type="submit" disabled={busy} className="btn btn-sun mt-6 h-[54px] w-full text-[16px]">
+          {busy && <span className="pf-spinner" />}
+          {t.submit}
+          {!busy && <ArrowRight size={18} />}
+        </button>
+      </form>
+    </div>
+  );
+}

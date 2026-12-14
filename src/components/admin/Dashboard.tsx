@@ -18,6 +18,8 @@ function describe(item: AdminNotification): { text: string; target: Target } {
   switch (item.kind) {
     case "request.new":
       return { text: `New access request from ${detail.name} (${detail.company})`, target: { tab: "requests" } };
+    case "meeting.new":
+      return { text: `${detail.name} (${detail.company}) would like to book a meeting`, target: { tab: "meetings" } };
     case "booking.new":
       return { text: `${detail.group} booked ${wave}. Booked by ${detail.by}; questions: ${detail.questions}`, target: toWave };
     case "questions.added":
@@ -90,7 +92,7 @@ export default function Dashboard({ route, refreshCounts }: AdminView) {
     <>
       <Head
         title="Dashboard"
-        lede="Requests waiting for you, what clients booked, and the deadlines coming up."
+        lede="Requests and meetings waiting for you, what clients booked, and the deadlines coming up."
       />
 
       <div className="pf-stats">
@@ -104,7 +106,12 @@ export default function Dashboard({ route, refreshCounts }: AdminView) {
         <Stat label="Bookings in upcoming waves" value={stats.bookings} onOpen={() => go({ tab: "bookings" })} />
         <Stat label="Booked, excl. VAT" value={euros(stats.bookedCents)} onOpen={() => go({ tab: "bookings" })} />
         <Stat label="Client accounts" value={stats.clients} onOpen={() => go({ tab: "clients" })} />
-        <Stat label="Client groups" value={stats.groups} onOpen={() => go({ tab: "clients" })} />
+        <Stat
+          label="Meeting requests waiting"
+          value={stats.pendingMeetings}
+          alert={stats.pendingMeetings > 0}
+          onOpen={() => go({ tab: "meetings" })}
+        />
         <Stat label="Upcoming waves" value={stats.upcomingWaves} onOpen={() => go({ tab: "waves" })} />
         <Stat label="Questions in upcoming waves" value={stats.questions} onOpen={() => go({ tab: "bookings" })} />
       </div>

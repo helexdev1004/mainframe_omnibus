@@ -5,10 +5,13 @@ import Reveal from "./Reveal";
 export default function CallToAction({
   t,
   registerHref,
+  meetingHref,
 }: {
   t: Dictionary["cta"];
   /** the registration page in this language */
   registerHref: string;
+  /** the "Book a meeting" page in this language */
+  meetingHref: string;
 }) {
   return (
     <section id="cta" className="relative bg-paper">
@@ -65,7 +68,7 @@ export default function CallToAction({
           </Reveal>
 
           <Reveal delay={0.12} className="flex flex-wrap gap-4 lg:gap-6">
-            <a href="#" className="btn btn-ink h-[58px] px-8 text-[16.5px]">
+            <a href={meetingHref} className="btn btn-ink h-[58px] px-8 text-[16.5px]">
               {t.meeting}
               <ArrowRight size={18} />
             </a>

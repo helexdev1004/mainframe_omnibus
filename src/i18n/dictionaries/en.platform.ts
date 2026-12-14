@@ -25,6 +25,50 @@ export const platformEn = {
     logout: "Log out",
   },
 
+  // The "Book a meeting" page: a request that the team answers by email.
+  // {name} and {email} in success.body are what the visitor typed. The
+  // name, company and email fields use the registration page's labels.
+  meeting: {
+    metaTitle: "Book a meeting — mainframe",
+    metaDescription:
+      "Book a meeting with the mainframe team to talk about your consumer research and the omnibus.",
+    eyebrow: "Book a meeting",
+    title: "Let’s talk about",
+    accent: "your research.",
+    intro:
+      "Tell us who you are and what you would like to learn. Our team will reply by email to agree a time that suits you.",
+    nextTitle: "What happens next",
+    next: [
+      { title: "You send your request", body: "It takes about a minute." },
+      { title: "We agree a time", body: "We reply by email to find a time that suits you." },
+      { title: "We meet", body: "A video or phone call with our team about your research." },
+    ],
+    formTitle: "Your request",
+    fields: {
+      phone: "Phone number",
+      format: "How would you like to meet?",
+      video: "Video call",
+      call: "Phone call",
+      times: "When suits you?",
+      topic: "What would you like to discuss?",
+    },
+    phonePlaceholder: "+44 20 1234 5678",
+    phoneHint: "Needed for a phone call.",
+    timesHint: "For example: Tuesday or Thursday afternoon.",
+    topicHint: "Markets, topics, timing: anything that helps us prepare.",
+    errors: {
+      phoneRequired: "Enter a phone number for the call.",
+      phoneInvalid: "Use digits, spaces and + ( ) - only.",
+    },
+    submit: "Send meeting request",
+    success: {
+      title: "Request sent",
+      body: "Thank you, {name}. We will email {email} to agree a time.",
+      home: "Back to homepage",
+      again: "Send another request",
+    },
+  },
+
   price: {
     from: "From {price} for {count} questions",
     free: "Free of charge",
@@ -374,6 +418,13 @@ export const platformEn = {
         "Your booking of the omnibus wave in {country} is confirmed.",
         "Questions: {count}\nTeam total: {price} excl. VAT",
         "Your team can add or change questions until {date}: {link}",
+      ],
+    },
+    meetingReceived: {
+      subject: "We received your meeting request",
+      body: [
+        "Thank you for asking to meet the mainframe team.",
+        "We will reply by email to agree a time that suits you.",
       ],
     },
     teamBooked: {
