@@ -2,8 +2,9 @@ import { DEFAULT_TERMS } from "./pricing";
 import type { Sql } from "./sql";
 import type { Settings } from "./types";
 
-// Settings an admin can change. They are the defaults for NEW waves: a wave
-// keeps the price terms it was created with.
+// Settings an admin can change. The prices are the defaults for NEW waves: a
+// wave keeps the price terms it was created with. The meeting settings say
+// when visitors can book a meeting (see ./meetingSlots.ts).
 
 export const DEFAULT_SETTINGS: Settings = {
   basePriceCents: DEFAULT_TERMS.standard.basePriceCents,
@@ -12,6 +13,12 @@ export const DEFAULT_SETTINGS: Settings = {
   freeMaxQuestions: DEFAULT_TERMS.free.maxQuestions,
   sampleSize: 1000,
   notifyEmails: "",
+  meetingDays: "1,2,3,4,5",
+  meetingHours: "09:00-12:00, 13:00-17:00",
+  meetingMinutes: 30,
+  meetingNoticeHours: 24,
+  meetingWeeksAhead: 6,
+  meetingClosedDates: "",
 };
 
 const NUMBERS = [
@@ -20,7 +27,12 @@ const NUMBERS = [
   "extraPriceCents",
   "freeMaxQuestions",
   "sampleSize",
+  "meetingMinutes",
+  "meetingNoticeHours",
+  "meetingWeeksAhead",
 ] as const;
+
+const TEXTS = ["notifyEmails", "meetingDays", "meetingHours", "meetingClosedDates"] as const;
 
 export async function getSettings(sql: Sql): Promise<Settings> {
   const rows = await sql.all<{ key: string; value: string }>(`select key, value from settings`);
@@ -30,7 +42,7 @@ export async function getSettings(sql: Sql): Promise<Settings> {
     const value = Number(stored.get(key));
     if (stored.has(key) && Number.isInteger(value)) settings[key] = value;
   }
-  settings.notifyEmails = stored.get("notifyEmails") ?? DEFAULT_SETTINGS.notifyEmails;
+  for (const key of TEXTS) settings[key] = stored.get(key) ?? DEFAULT_SETTINGS[key];
   return settings;
 }
 

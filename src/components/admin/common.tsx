@@ -46,6 +46,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   vat: "This does not look like a VAT number or tax ID.",
   name: "Use letters only.",
   amount: "Enter an amount, like 470.00",
+  hours: "Write the hours as ranges, like 09:00-12:00, 13:00-17:00",
 };
 
 /** The message under a field, from the platform's code for what is wrong with it. */

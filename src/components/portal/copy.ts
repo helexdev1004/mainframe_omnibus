@@ -15,6 +15,7 @@ export type PortalCopy = Pick<
   | "account"
   | "demo"
   | "header"
+  | "calendar"
 >;
 
 /** What every view of the portal is given. */

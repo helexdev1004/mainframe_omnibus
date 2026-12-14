@@ -7,9 +7,21 @@ import type { AdminWaves } from "@/platform/core/types";
 import { Plus } from "../platform/icons";
 import { Dialog, LoadProblem, Loading } from "../platform/ui";
 import { byMonth, MonthHeading } from "../platform/wave";
+import WaveCalendar, { useWavesView, ViewSwitch } from "../platform/WaveCalendar";
 import { day, errorMessage, euros, Head, Market, PHASES, StatusChip, TYPES, type AdminView } from "./common";
 import WaveDetail from "./WaveDetail";
 import WaveForm from "./WaveForm";
+
+const CALENDAR = {
+  view: "View",
+  list: "List",
+  calendar: "Calendar",
+  previous: "Previous month",
+  next: "Next month",
+  legend: { due: "Questions due", start: "Fieldwork starts", end: "Fieldwork ends", delivery: "Results" },
+  noDates: "No wave dates this month.",
+  addToCalendar: "Add to calendar",
+};
 
 /** Every wave, month by month; or one wave, when the address names it. */
 export default function Waves(props: AdminView) {
@@ -23,6 +35,7 @@ function WaveTable({ route, toast }: AdminView) {
   const [past, setPast] = useState(false);
   const [status, setStatus] = useState("");
   const [market, setMarket] = useState("");
+  const [view, choose] = useWavesView();
 
   if (!state.data) {
     return state.error ? (
@@ -78,11 +91,22 @@ function WaveTable({ route, toast }: AdminView) {
           Show delivered waves
         </label>
         <p className="pf-filters-end">Waves shown: {shown.length}</p>
+        <ViewSwitch value={view} onChange={choose} t={CALENDAR} />
       </div>
 
       {!shown.length && <p className="pf-empty">No waves match. Create one with “New wave”.</p>}
 
-      {byMonth(shown).map(([month, list]) => (
+      {view === "calendar" && shown.length > 0 && (
+        <WaveCalendar
+          waves={shown}
+          names={Object.fromEntries(MARKETS.map((entry) => [entry.code, entry.name]))}
+          locale="en"
+          t={CALENDAR}
+          onOpen={(wave) => route.go({ tab: "waves", id: wave.id })}
+        />
+      )}
+
+      {view === "list" && byMonth(shown).map(([month, list]) => (
         <section key={month} className="mb-2">
           <MonthHeading month={month} locale="en-GB" />
           <div className="pf-card">

@@ -47,6 +47,7 @@ export default function SchedulePage({ locale }: { locale: Locale }) {
                 common: t.common,
                 errors: t.errors,
                 wavesLive: t.wavesLive,
+                calendar: t.calendar,
               }}
               links={{
                 portal: pageHref(locale, "portal"),

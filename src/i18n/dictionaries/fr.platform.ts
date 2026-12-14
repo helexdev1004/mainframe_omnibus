@@ -24,15 +24,16 @@ export const platformFr: PlatformDictionary = {
     title: "Parlons de",
     accent: "votre étude.",
     intro:
-      "Dites-nous qui vous êtes et ce que vous souhaitez apprendre. Notre équipe vous répondra par e-mail pour convenir d’un créneau qui vous convient.",
+      "Choisissez un créneau qui vous convient et dites-nous de quoi vous souhaitez parler. Vous recevez une confirmation immédiatement.",
     nextTitle: "La suite",
     next: [
-      { title: "Vous envoyez votre demande", body: "Cela prend environ une minute." },
-      { title: "Nous convenons d’un créneau", body: "Nous vous répondons par e-mail pour trouver un moment qui vous convient." },
+      { title: "Vous choisissez un créneau", body: "Sélectionnez un jour et une heure libres dans notre calendrier." },
+      { title: "Nous confirmons par e-mail", body: "Vous recevez les détails immédiatement." },
       { title: "Nous échangeons", body: "Un appel vidéo ou téléphonique avec notre équipe au sujet de votre étude." },
     ],
-    formTitle: "Votre demande",
+    formTitle: "Votre rendez-vous",
     fields: {
+      slot: "Choisissez un jour et une heure",
       phone: "Numéro de téléphone",
       format: "Comment souhaitez-vous échanger ?",
       video: "Appel vidéo",
@@ -40,6 +41,14 @@ export const platformFr: PlatformDictionary = {
       times: "Quand êtes-vous disponible ?",
       topic: "De quoi souhaitez-vous parler ?",
     },
+    zoneNote: "Les horaires sont indiqués en heure d’Europe centrale.",
+    previousMonth: "Mois précédent",
+    nextMonth: "Mois suivant",
+    chooseDay: "Choisissez un jour pour voir ses créneaux libres.",
+    timesOn: "Créneaux libres le {date}",
+    noSlots:
+      "Aucun créneau ne peut être réservé en ligne pour le moment. Indiquez-nous vos disponibilités et nous vous répondrons par e-mail.",
+    chosen: "Votre rendez-vous : {when}",
     phonePlaceholder: "+33 1 23 45 67 89",
     phoneHint: "Nécessaire pour un appel téléphonique.",
     timesHint: "Par exemple : mardi ou jeudi après-midi.",
@@ -47,14 +56,41 @@ export const platformFr: PlatformDictionary = {
     errors: {
       phoneRequired: "Indiquez un numéro de téléphone pour l’appel.",
       phoneInvalid: "Utilisez uniquement des chiffres, des espaces et + ( ) -.",
+      slotRequired: "Choisissez un jour et une heure pour le rendez-vous.",
+      slotTaken: "Ce créneau vient d’être réservé. Veuillez en choisir un autre.",
     },
-    submit: "Envoyer la demande",
+    submit: "Réserver le rendez-vous",
+    submitRequest: "Envoyer la demande",
+    howVideo: "Nous vous enverrons par e-mail le lien pour rejoindre l’appel avant le rendez-vous.",
+    howPhone: "Nous vous appellerons au {phone}.",
+    calendarTitle: "Rendez-vous avec mainframe",
+    booked: {
+      title: "Rendez-vous réservé",
+      body: "Merci, {name}. Votre rendez-vous est fixé au {when}. Nous avons envoyé les détails à {email}.",
+      addToCalendar: "Ajouter au calendrier",
+    },
     success: {
       title: "Demande envoyée",
       body: "Merci, {name}. Nous écrirons à {email} pour convenir d’un créneau.",
       home: "Retour à l’accueil",
-      again: "Envoyer une autre demande",
+      again: "Réserver un autre rendez-vous",
     },
+  },
+
+  calendar: {
+    view: "Affichage",
+    list: "Liste",
+    calendar: "Calendrier",
+    previous: "Mois précédent",
+    next: "Mois suivant",
+    legend: {
+      due: "Date limite des questions",
+      start: "Début du terrain",
+      end: "Fin du terrain",
+      delivery: "Résultats",
+    },
+    noDates: "Aucune date de vague ce mois-ci.",
+    addToCalendar: "Ajouter au calendrier",
   },
 
   price: {
@@ -408,6 +444,21 @@ export const platformFr: PlatformDictionary = {
       body: [
         "Merci d’avoir demandé un rendez-vous avec l’équipe mainframe.",
         "Nous vous répondrons par e-mail pour convenir d’un créneau qui vous convient.",
+      ],
+    },
+    meetingBooked: {
+      subject: "Votre rendez-vous avec mainframe : {when}",
+      body: [
+        "Votre rendez-vous avec l’équipe mainframe est confirmé : {when}.",
+        "{how}",
+        "Si vous souhaitez un autre créneau, répondez simplement à cet e-mail.",
+      ],
+    },
+    meetingCancelled: {
+      subject: "Votre rendez-vous avec mainframe est annulé",
+      body: [
+        "Nous avons malheureusement dû annuler votre rendez-vous du {when}.",
+        "Choisissez un autre créneau ici : {link}",
       ],
     },
     teamBooked: {

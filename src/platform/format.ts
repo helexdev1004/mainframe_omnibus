@@ -71,3 +71,19 @@ export const dateTime = (iso: string, locale: string) =>
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(iso));
+
+/**
+ * A meeting's time, in the team's time zone and the reader's language:
+ * "Tuesday 15 December 2026 at 09:30 CET".
+ */
+export const meetingTime = (iso: string, locale: string) =>
+  new Intl.DateTimeFormat(dates(locale), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Brussels",
+    timeZoneName: "short",
+  }).format(new Date(iso));

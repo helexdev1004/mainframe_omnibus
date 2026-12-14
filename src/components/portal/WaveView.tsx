@@ -9,7 +9,8 @@ import type { Activity, Booking, PortalWave, Question, Wave } from "@/platform/c
 import { dateTime, longDate, money, monthYear, number } from "@/platform/format";
 import Flag from "../Flag";
 import { Alert, ArrowRight, Check } from "../Icons";
-import { Plus } from "../platform/icons";
+import { downloadIcs } from "@/platform/ics";
+import { Calendar, Plus } from "../platform/icons";
 import {
   Dialog,
   LoadProblem,
@@ -922,6 +923,30 @@ export default function WaveView({ id, locale, t, names, route, toast }: ViewPro
               {t.timings.title}
             </h2>
             <WaveTimeline wave={wave} t={t.timings} locale={locale} />
+            <button
+              type="button"
+              className="btn pf-btn-plain pf-btn-sm mt-5"
+              onClick={() =>
+                downloadIcs(
+                  `omnibus-${wave.market}-${wave.fieldworkStart}.ics`,
+                  (
+                    [
+                      ["questionsDue", t.timings.questionsDue],
+                      ["fieldworkStart", t.timings.fieldworkStart],
+                      ["fieldworkEnd", t.timings.fieldworkEnd],
+                      ["deliveryDate", t.timings.delivery],
+                    ] as const
+                  ).map(([field, label]) => ({
+                    uid: `${wave.id}-${field}`,
+                    title: `${name} omnibus: ${label}`,
+                    day: wave[field],
+                  })),
+                )
+              }
+            >
+              <Calendar size={16} />
+              {t.calendar.addToCalendar}
+            </button>
           </section>
 
           <section className="pf-card" aria-labelledby="pf-pricing">

@@ -27,6 +27,7 @@ type Handler = (ctx: Ctx, input: Input) => Promise<unknown>;
 const ROUTES: Record<string, Handler> = {
   "GET /public/waves": publicWaves,
   "POST /public/access-requests": accounts.requestAccess,
+  "GET /public/meeting-slots": meetings.slots,
   "POST /public/meeting-requests": meetings.requestMeeting,
 
   "GET /auth/me": accounts.me,

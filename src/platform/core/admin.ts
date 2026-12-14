@@ -18,6 +18,7 @@ import { mailClient } from "./mail";
 import { isMarket, marketLanguages } from "./markets";
 import { cancelBookingRow, readQuestion } from "./portal";
 import { priceOfQuestion } from "./pricing";
+import { parseDates, parseDays, parseHours } from "./meetingSlots";
 import { getSettings, saveSettings } from "./settings";
 import { one, type Sql } from "./sql";
 import type {
@@ -114,6 +115,11 @@ export async function dashboard(ctx: Ctx): Promise<AdminDashboard> {
       pendingMeetings: await count(
         sql,
         `select count(*) as count from meeting_requests where status = 'pending'`,
+      ),
+      upcomingMeetings: await count(
+        sql,
+        `select count(*) as count from meeting_requests where status = 'booked' and starts_at >= ?`,
+        [ctx.now.toISOString()],
       ),
       clients: await count(
         sql,
@@ -910,13 +916,30 @@ export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> 
     freeMaxQuestions: check.int("freeMaxQuestions", { min: 1, max: 100 }),
     sampleSize: check.int("sampleSize", { min: 1, max: 1_000_000 }),
     notifyEmails: check.text("notifyEmails", { min: 0, max: 500 }),
+    meetingDays: check.text("meetingDays", { min: 0, max: 40 }),
+    meetingHours: check.text("meetingHours", { min: 0, max: 200 }),
+    meetingMinutes: check.int("meetingMinutes", { min: 10, max: 240 }),
+    meetingNoticeHours: check.int("meetingNoticeHours", { min: 0, max: 24 * 30 }),
+    meetingWeeksAhead: check.int("meetingWeeksAhead", { min: 1, max: 52 }),
+    meetingClosedDates: check.text("meetingClosedDates", { min: 0, max: 2000 }),
   };
   const addresses = next.notifyEmails.split(/[,;\s]+/).filter(Boolean);
   if (addresses.some((address) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))) {
     check.fail("notifyEmails", "email");
   }
+  // no days means no meetings can be booked online, which is allowed
+  const days = [...parseDays(next.meetingDays)].sort();
+  const hours = next.meetingHours.trim() ? parseHours(next.meetingHours) : [];
+  if (hours === null) check.fail("meetingHours", "hours");
+  const closed = parseDates(next.meetingClosedDates);
+  if (closed === null) check.fail("meetingClosedDates", "date");
   check.done();
   next.notifyEmails = addresses.join(", ");
+  next.meetingDays = days.join(",");
+  next.meetingHours = (hours ?? [])
+    .map((range) => range.map((minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`).join("-"))
+    .join(", ");
+  next.meetingClosedDates = [...new Set(closed ?? [])].sort().join(", ");
   await saveSettings(ctx.sql, next);
   return next;
 }

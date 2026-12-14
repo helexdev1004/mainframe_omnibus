@@ -5,7 +5,9 @@ import { api } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
 import type { Settings } from "@/platform/core/types";
 import Field from "../Field";
-import { LoadProblem, Loading, Submit } from "../platform/ui";
+import { LoadProblem, Loading, SelectField, Submit, TextArea } from "../platform/ui";
+
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 import {
   errorMessage,
   euros,
@@ -26,6 +28,12 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
   const [freeMax, setFreeMax] = useState(String(initial.freeMaxQuestions));
   const [sample, setSample] = useState(String(initial.sampleSize));
   const [notify, setNotify] = useState(initial.notifyEmails);
+  const [days, setDays] = useState(() => new Set(initial.meetingDays.split(",").filter(Boolean)));
+  const [hours, setHours] = useState(initial.meetingHours);
+  const [minutes, setMinutes] = useState(String(initial.meetingMinutes));
+  const [notice, setNotice] = useState(String(initial.meetingNoticeHours));
+  const [weeks, setWeeks] = useState(String(initial.meetingWeeksAhead));
+  const [closed, setClosed] = useState(initial.meetingClosedDates);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -54,6 +62,12 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
           freeMaxQuestions: freeMax,
           sampleSize: sample,
           notifyEmails: notify,
+          meetingDays: [...days].sort().join(","),
+          meetingHours: hours,
+          meetingMinutes: minutes,
+          meetingNoticeHours: notice,
+          meetingWeeksAhead: weeks,
+          meetingClosedDates: closed,
         }),
       );
     } catch (error) {
@@ -136,6 +150,92 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
       </section>
 
       <section className="pf-card">
+        <h2 className="pf-h2">Meeting availability</h2>
+        <p className="pf-small pf-muted mt-1">
+          When visitors can book a meeting in the calendar on the “Book a meeting” page. Times are Central European
+          Time. With no days ticked, visitors write when suits them instead and you agree a time by email.
+        </p>
+        <fieldset className="mt-5">
+          <legend className="field-label">Days</legend>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {WEEKDAYS.map((label, index) => {
+              const day = String(index + 1);
+              return (
+                <label key={day} className="pf-market">
+                  <input
+                    type="checkbox"
+                    checked={days.has(day)}
+                    onChange={(event) => {
+                      const next = new Set(days);
+                      if (event.target.checked) next.add(day);
+                      else next.delete(day);
+                      setDays(next);
+                    }}
+                  />
+                  {label}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        <div className="pf-form-grid mt-5" data-cols="2">
+          <div className="pf-span-all">
+            <Field
+              id={`${id}-hours`}
+              name="hours"
+              label="Hours"
+              value={hours}
+              onChange={(event) => setHours(event.target.value)}
+              error={fieldMessage(fields.meetingHours)}
+              hint="One or more ranges, e.g. 09:00-12:00, 13:00-17:00"
+            />
+          </div>
+          <SelectField
+            id={`${id}-minutes`}
+            label="Meeting length"
+            value={minutes}
+            onChange={(event) => setMinutes(event.target.value)}
+          >
+            {[15, 20, 30, 45, 60, 90].map((value) => (
+              <option key={value} value={value}>
+                {value} minutes
+              </option>
+            ))}
+          </SelectField>
+          <Field
+            id={`${id}-notice`}
+            name="notice"
+            label="Earliest booking, in hours from now"
+            inputMode="numeric"
+            value={notice}
+            onChange={(event) => setNotice(event.target.value)}
+            error={fieldMessage(fields.meetingNoticeHours)}
+          />
+          <Field
+            id={`${id}-weeks`}
+            name="weeks"
+            label="Bookable weeks ahead"
+            inputMode="numeric"
+            value={weeks}
+            onChange={(event) => setWeeks(event.target.value)}
+            error={fieldMessage(fields.meetingWeeksAhead)}
+          />
+          <div className="pf-span-all">
+            <TextArea
+              id={`${id}-closed`}
+              label="Closed days"
+              optional="optional"
+              hint="Holidays and other days without meetings, e.g. 2026-12-24, 2026-12-25"
+              rows={2}
+              value={closed}
+              onChange={(event) => setClosed(event.target.value)}
+              error={fieldMessage(fields.meetingClosedDates)}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="pf-card">
         <h2 className="pf-h2">Notifications</h2>
         <div className="mt-5">
           <Field
@@ -175,7 +275,7 @@ export default function SettingsView({ toast }: AdminView) {
 
   return (
     <>
-      <Head title="Settings" lede="Prices and notifications." />
+      <Head title="Settings" lede="Prices, meeting availability and notifications." />
       <div className="max-w-[820px]">
         <SettingsForm
           key={JSON.stringify(state.data)}

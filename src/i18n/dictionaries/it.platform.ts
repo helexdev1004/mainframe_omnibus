@@ -24,15 +24,16 @@ export const platformIt: PlatformDictionary = {
     title: "Parliamo della",
     accent: "tua ricerca.",
     intro:
-      "Raccontaci chi sei e cosa vuoi scoprire. Il nostro team ti risponderà via e-mail per fissare un orario adatto a te.",
+      "Scegli l’orario che preferisci e raccontaci di cosa vuoi parlare. Riceverai subito una conferma.",
     nextTitle: "Cosa succede dopo",
     next: [
-      { title: "Invii la tua richiesta", body: "Ci vuole circa un minuto." },
-      { title: "Fissiamo un orario", body: "Ti rispondiamo via e-mail per trovare il momento più adatto a te." },
+      { title: "Scegli un orario", body: "Seleziona un giorno e un orario liberi nel nostro calendario." },
+      { title: "Confermiamo via e-mail", body: "Ricevi subito tutti i dettagli." },
       { title: "Ci incontriamo", body: "Una videochiamata o una telefonata con il nostro team sulla tua ricerca." },
     ],
-    formTitle: "La tua richiesta",
+    formTitle: "Il tuo incontro",
     fields: {
+      slot: "Scegli giorno e orario",
       phone: "Numero di telefono",
       format: "Come preferisci incontrarci?",
       video: "Videochiamata",
@@ -40,6 +41,14 @@ export const platformIt: PlatformDictionary = {
       times: "Quando sei disponibile?",
       topic: "Di cosa vorresti parlare?",
     },
+    zoneNote: "Gli orari sono nell’ora dell’Europa centrale.",
+    previousMonth: "Mese precedente",
+    nextMonth: "Mese successivo",
+    chooseDay: "Scegli un giorno per vedere gli orari liberi.",
+    timesOn: "Orari liberi: {date}",
+    noSlots:
+      "Al momento non è possibile prenotare online. Dicci quando sei disponibile e ti risponderemo via e-mail.",
+    chosen: "Il tuo incontro: {when}",
     phonePlaceholder: "+39 02 1234 5678",
     phoneHint: "Necessario per una telefonata.",
     timesHint: "Ad esempio: martedì o giovedì pomeriggio.",
@@ -47,14 +56,41 @@ export const platformIt: PlatformDictionary = {
     errors: {
       phoneRequired: "Inserisci un numero di telefono per la chiamata.",
       phoneInvalid: "Usa solo cifre, spazi e + ( ) -.",
+      slotRequired: "Scegli un giorno e un orario per l’incontro.",
+      slotTaken: "Questo orario è appena stato prenotato. Scegline un altro.",
     },
-    submit: "Invia la richiesta",
+    submit: "Prenota l’incontro",
+    submitRequest: "Invia la richiesta",
+    howVideo: "Prima dell’incontro ti invieremo via e-mail il link per partecipare alla chiamata.",
+    howPhone: "Ti chiameremo a questo numero: {phone}.",
+    calendarTitle: "Incontro con mainframe",
+    booked: {
+      title: "Incontro prenotato",
+      body: "Grazie, {name}. Il tuo incontro: {when}. Abbiamo inviato i dettagli a {email}.",
+      addToCalendar: "Aggiungi al calendario",
+    },
     success: {
       title: "Richiesta inviata",
       body: "Grazie, {name}. Scriveremo a {email} per fissare un orario.",
       home: "Torna alla home",
-      again: "Invia un’altra richiesta",
+      again: "Prenota un altro incontro",
     },
+  },
+
+  calendar: {
+    view: "Visualizza",
+    list: "Elenco",
+    calendar: "Calendario",
+    previous: "Mese precedente",
+    next: "Mese successivo",
+    legend: {
+      due: "Scadenza domande",
+      start: "Inizio fieldwork",
+      end: "Fine fieldwork",
+      delivery: "Risultati",
+    },
+    noDates: "Nessuna data di rilevazione questo mese.",
+    addToCalendar: "Aggiungi al calendario",
   },
 
   price: {
@@ -406,6 +442,21 @@ export const platformIt: PlatformDictionary = {
       body: [
         "Grazie per aver chiesto di incontrare il team mainframe.",
         "Ti risponderemo via e-mail per fissare un orario adatto a te.",
+      ],
+    },
+    meetingBooked: {
+      subject: "Il tuo incontro con mainframe: {when}",
+      body: [
+        "Il tuo incontro con il team mainframe è confermato: {when}.",
+        "{how}",
+        "Se hai bisogno di un altro orario, rispondi semplicemente a questa e-mail.",
+      ],
+    },
+    meetingCancelled: {
+      subject: "Il tuo incontro con mainframe è stato annullato",
+      body: [
+        "Purtroppo abbiamo dovuto annullare il tuo incontro previsto per {when}.",
+        "Scegli un altro orario qui: {link}",
       ],
     },
     teamBooked: {

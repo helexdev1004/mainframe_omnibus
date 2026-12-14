@@ -155,6 +155,28 @@ export type Settings = {
   sampleSize: number;
   /** who is emailed about requests and bookings; empty = every admin */
   notifyEmails: string;
+  /** days visitors can book a meeting on: "1,2,3,4,5" (1 = Monday … 7 = Sunday) */
+  meetingDays: string;
+  /** hours on those days, Central European Time: "09:00-12:00, 13:00-17:00" */
+  meetingHours: string;
+  /** length of a meeting, and the step between start times */
+  meetingMinutes: number;
+  /** the earliest a meeting can be booked, in hours from now */
+  meetingNoticeHours: number;
+  /** how far ahead meetings can be booked */
+  meetingWeeksAhead: number;
+  /** days with no meetings (holidays): "2026-12-24, 2026-12-25" */
+  meetingClosedDates: string;
+};
+
+/** The free meeting times of one day. */
+export type SlotDay = { date: string; times: { time: string; startsAt: string }[] };
+
+export type MeetingSlots = {
+  /** the time zone the times are in */
+  timeZone: string;
+  minutes: number;
+  days: SlotDay[];
 };
 
 export type AdminWaveRow = Wave & { bookings: number; questions: number; totalCents: number };
@@ -164,6 +186,7 @@ export type AdminDashboard = {
   stats: {
     pendingRequests: number;
     pendingMeetings: number;
+    upcomingMeetings: number;
     clients: number;
     groups: number;
     openWaves: number;
@@ -265,6 +288,14 @@ export type ExportRow = {
 
 export type AdminBookings = { today: string; bookings: AdminBookingRow[]; rows: ExportRow[] };
 
+/**
+ * booked    – the visitor chose a time in the calendar: confirmed
+ * pending   – they wrote when suits them: the team has to agree a time
+ * arranged  – the team agreed a time with them by email
+ * cancelled – called off by the team
+ */
+export type MeetingStatus = "booked" | "pending" | "arranged" | "cancelled";
+
 export type AdminMeeting = {
   id: string;
   firstName: string;
@@ -273,11 +304,14 @@ export type AdminMeeting = {
   email: string;
   phone: string;
   format: "video" | "phone";
-  /** when suits them, in their words */
+  /** the booked time (UTC), when they chose one in the calendar */
+  startsAt: string | null;
+  minutes: number;
+  /** when suits them, in their words, when they did not */
   times: string;
   topic: string;
   locale: string;
-  status: "pending" | "arranged";
+  status: MeetingStatus;
   createdAt: string;
   handledAt: string | null;
   handledBy: string | null;

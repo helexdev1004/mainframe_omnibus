@@ -24,15 +24,16 @@ export const platformPl: PlatformDictionary = {
     title: "Porozmawiajmy o",
     accent: "Twoim badaniu.",
     intro:
-      "Napisz, kim jesteś i czego chcesz się dowiedzieć. Nasz zespół odpowie e-mailem, aby ustalić dogodny dla Ciebie termin.",
+      "Wybierz dogodny termin i napisz, o czym chcesz porozmawiać. Potwierdzenie otrzymasz od razu.",
     nextTitle: "Co dalej",
     next: [
-      { title: "Wysyłasz prośbę", body: "To zajmie około minuty." },
-      { title: "Ustalamy termin", body: "Odpowiadamy e-mailem, aby znaleźć dogodny dla Ciebie termin." },
+      { title: "Wybierasz termin", body: "Wybierz wolny dzień i godzinę w naszym kalendarzu." },
+      { title: "Potwierdzamy e-mailem", body: "Szczegóły otrzymujesz od razu." },
       { title: "Spotykamy się", body: "Rozmowa wideo lub telefoniczna z naszym zespołem o Twoim badaniu." },
     ],
-    formTitle: "Twoja prośba",
+    formTitle: "Twoje spotkanie",
     fields: {
+      slot: "Wybierz dzień i godzinę",
       phone: "Numer telefonu",
       format: "Jak chcesz się spotkać?",
       video: "Rozmowa wideo",
@@ -40,6 +41,14 @@ export const platformPl: PlatformDictionary = {
       times: "Kiedy Ci pasuje?",
       topic: "O czym chcesz porozmawiać?",
     },
+    zoneNote: "Godziny podano w czasie środkowoeuropejskim.",
+    previousMonth: "Poprzedni miesiąc",
+    nextMonth: "Następny miesiąc",
+    chooseDay: "Wybierz dzień, aby zobaczyć wolne godziny.",
+    timesOn: "Wolne godziny: {date}",
+    noSlots:
+      "W tej chwili nie można zarezerwować terminu online. Napisz, kiedy Ci pasuje, a odpowiemy e-mailem.",
+    chosen: "Twoje spotkanie: {when}",
     phonePlaceholder: "+48 22 123 45 67",
     phoneHint: "Potrzebny do rozmowy telefonicznej.",
     timesHint: "Na przykład: wtorek lub czwartek po południu.",
@@ -47,14 +56,41 @@ export const platformPl: PlatformDictionary = {
     errors: {
       phoneRequired: "Podaj numer telefonu do rozmowy.",
       phoneInvalid: "Używaj tylko cyfr, spacji i znaków + ( ) -.",
+      slotRequired: "Wybierz dzień i godzinę spotkania.",
+      slotTaken: "Ktoś właśnie zarezerwował ten termin. Wybierz inny.",
     },
-    submit: "Wyślij prośbę",
+    submit: "Zarezerwuj spotkanie",
+    submitRequest: "Wyślij prośbę",
+    howVideo: "Przed spotkaniem wyślemy Ci e-mailem link do rozmowy.",
+    howPhone: "Zadzwonimy pod numer: {phone}.",
+    calendarTitle: "Spotkanie z mainframe",
+    booked: {
+      title: "Spotkanie zarezerwowane",
+      body: "Dziękujemy, {name}. Termin spotkania: {when}. Szczegóły wysłaliśmy na adres: {email}.",
+      addToCalendar: "Dodaj do kalendarza",
+    },
     success: {
       title: "Prośba wysłana",
       body: "Dziękujemy, {name}. Napiszemy na adres: {email}, aby ustalić termin.",
       home: "Wróć na stronę główną",
-      again: "Wyślij kolejną prośbę",
+      again: "Zarezerwuj kolejne spotkanie",
     },
+  },
+
+  calendar: {
+    view: "Widok",
+    list: "Lista",
+    calendar: "Kalendarz",
+    previous: "Poprzedni miesiąc",
+    next: "Następny miesiąc",
+    legend: {
+      due: "Termin na pytania",
+      start: "Start realizacji",
+      end: "Koniec realizacji",
+      delivery: "Wyniki",
+    },
+    noDates: "Brak terminów fal w tym miesiącu.",
+    addToCalendar: "Dodaj do kalendarza",
   },
 
   price: {
@@ -401,6 +437,21 @@ export const platformPl: PlatformDictionary = {
       body: [
         "Dziękujemy za prośbę o spotkanie z zespołem mainframe.",
         "Odpowiemy e-mailem, aby ustalić dogodny dla Ciebie termin.",
+      ],
+    },
+    meetingBooked: {
+      subject: "Twoje spotkanie z mainframe: {when}",
+      body: [
+        "Termin spotkania z zespołem mainframe został zarezerwowany: {when}.",
+        "{how}",
+        "Jeśli potrzebujesz innego terminu, po prostu odpowiedz na tego e-maila.",
+      ],
+    },
+    meetingCancelled: {
+      subject: "Twoje spotkanie z mainframe zostało odwołane",
+      body: [
+        "Niestety musieliśmy odwołać spotkanie. Termin: {when}.",
+        "Wybierz nowy termin tutaj: {link}",
       ],
     },
     teamBooked: {

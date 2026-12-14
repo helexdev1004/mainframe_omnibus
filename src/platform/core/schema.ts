@@ -6,7 +6,8 @@ import type { Sql } from "./sql";
 // Bump DATA_VERSION when a change here cannot be applied to an existing
 // database by the statements below; the in-browser demo then starts afresh.
 // (A server database needs a real migration at that point.)
-export const DATA_VERSION = 1;
+// 2: meetings booked in a calendar (meeting_requests.starts_at)
+export const DATA_VERSION = 2;
 
 const TABLES = [
   `create table if not exists settings (
@@ -54,8 +55,10 @@ const TABLES = [
     user_id text references users (id)
   )`,
 
-  // What the "Book a meeting" form sends. The team answers by email and
-  // marks the request as arranged.
+  // Meetings from the "Book a meeting" page. A visitor picks a free time in
+  // the calendar (starts_at, UTC) and the meeting is booked; or, when no time
+  // can be booked online, writes when suits them (times) and the team agrees
+  // a time by email.
   `create table if not exists meeting_requests (
     id text primary key,
     first_name text not null,
@@ -64,14 +67,19 @@ const TABLES = [
     email text not null collate nocase,
     phone text not null default '',
     format text not null check (format in ('video', 'phone')),
+    starts_at text,
+    minutes integer not null default 30,
     times text not null default '',
     topic text not null default '',
     locale text not null default 'en',
-    status text not null check (status in ('pending', 'arranged')),
+    status text not null check (status in ('booked', 'pending', 'arranged', 'cancelled')),
     created_at text not null,
     handled_at text,
     handled_by text references users (id)
   )`,
+  // one meeting per time
+  `create unique index if not exists meetings_one_per_time
+     on meeting_requests (starts_at) where status = 'booked'`,
 
   // Single-use links: account activation and password reset. Only the hash
   // of a link's secret is stored, as with sessions.

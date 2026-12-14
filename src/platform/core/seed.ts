@@ -316,22 +316,26 @@ export async function seedDemo(ctx: Ctx) {
     },
   );
 
-  // someone who would like to talk before asking for access
-  await meetings.requestMeeting(
-    { ...ctx, out: {} },
-    {
-      firstName: "Lena",
-      lastName: "Novak",
-      company: "Adriatic Beverages d.o.o.",
-      email: "lena.novak@adriatic.demo",
-      phone: "+386 1 234 5678",
-      format: "video",
-      times: "Tuesday or Thursday afternoon",
-      topic:
-        "We are launching a new soft drink in Slovenia, Croatia and Serbia in spring and would like to track brand awareness before and after the launch.",
-      locale: "en",
-    },
-  );
+  // a prospect who booked a meeting in the calendar: the third free time,
+  // so the first ones stay free for whoever tries the demo
+  const free = (await meetings.slots(ctx)).days.flatMap((day) => day.times);
+  if (free.length > 2) {
+    await meetings.requestMeeting(
+      { ...ctx, out: {} },
+      {
+        firstName: "Lena",
+        lastName: "Novak",
+        company: "Adriatic Beverages d.o.o.",
+        email: "lena.novak@adriatic.demo",
+        phone: "+386 1 234 5678",
+        format: "video",
+        startsAt: free[2].startsAt,
+        topic:
+          "We are launching a new soft drink in Slovenia, Croatia and Serbia in spring and would like to track brand awareness before and after the launch.",
+        locale: "en",
+      },
+    );
+  }
 
   // one manually invited user, to show the "invited" state
   await as(ctx, adminId, (session) =>

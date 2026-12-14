@@ -58,3 +58,28 @@ export const Language = (p: IconProps) => (
     <path d="M4 6h9M8.5 4v2M6 6c.6 3.4 2.8 6.2 6 7.5M11 6c-.7 3.6-3 6.400-6.500 8M12.500 20l4-9.500 4 9.500M14 17h5" />
   </Icon>
 );
+
+export const ChevronLeft = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m14.5 6-6 6 6 6" />
+  </Icon>
+);
+
+export const ChevronRight = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m9.5 6 6 6-6 6" />
+  </Icon>
+);
+
+export const Clock = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 7.5V12l3 2" />
+  </Icon>
+);
+
+export const ListIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />
+  </Icon>
+);

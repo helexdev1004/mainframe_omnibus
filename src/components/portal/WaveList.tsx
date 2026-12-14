@@ -8,6 +8,7 @@ import type { PortalOverview } from "@/platform/core/types";
 import { ArrowRight } from "../Icons";
 import { LoadProblem, Loading } from "../platform/ui";
 import { byMonth, filterWaves, MonthHeading, WaveFilters, WaveRow } from "../platform/wave";
+import WaveCalendar, { useWavesView, ViewSwitch } from "../platform/WaveCalendar";
 import type { ViewProps } from "./copy";
 import { totalText } from "./Overview";
 
@@ -17,6 +18,7 @@ export default function WaveList(props: ViewProps) {
   const state = useLoad<PortalOverview>("GET /portal/overview");
   const [market, setMarket] = useState("");
   const [type, setType] = useState("");
+  const [view, choose] = useWavesView();
 
   if (!state.data) {
     return state.error ? (
@@ -53,11 +55,22 @@ export default function WaveList(props: ViewProps) {
         onMarket={setMarket}
         onType={setType}
         shown={shown.length}
+        extra={<ViewSwitch value={view} onChange={choose} t={t.calendar} />}
       />
 
       {!shown.length && <p className="pf-empty">{t.schedule.empty}</p>}
 
-      {byMonth(shown).map(([month, list]) => (
+      {view === "calendar" && shown.length > 0 && (
+        <WaveCalendar
+          waves={shown}
+          names={names}
+          locale={locale}
+          t={t.calendar}
+          onOpen={(wave) => route.go({ view: "wave", id: wave.id })}
+        />
+      )}
+
+      {view === "list" && byMonth(shown).map(([month, list]) => (
         <section key={month}>
           <MonthHeading month={month} locale={locale} />
           <div className="pf-stack pf-waves">

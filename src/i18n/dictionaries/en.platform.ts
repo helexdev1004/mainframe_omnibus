@@ -25,9 +25,12 @@ export const platformEn = {
     logout: "Log out",
   },
 
-  // The "Book a meeting" page: a request that the team answers by email.
-  // {name} and {email} in success.body are what the visitor typed. The
-  // name, company and email fields use the registration page's labels.
+  // The "Book a meeting" page: the visitor picks a free time in the team's
+  // calendar. If no time can be booked online, they write when suits them
+  // and the team replies (success is then the "request sent" message).
+  // {name}, {email} and {phone} are what the visitor typed; {when} is the
+  // meeting's day and time; {date} a day. The name, company and email
+  // fields use the registration page's labels.
   meeting: {
     metaTitle: "Book a meeting — mainframe",
     metaDescription:
@@ -36,15 +39,16 @@ export const platformEn = {
     title: "Let’s talk about",
     accent: "your research.",
     intro:
-      "Tell us who you are and what you would like to learn. Our team will reply by email to agree a time that suits you.",
+      "Choose a time that suits you and tell us what you would like to discuss. You receive a confirmation straight away.",
     nextTitle: "What happens next",
     next: [
-      { title: "You send your request", body: "It takes about a minute." },
-      { title: "We agree a time", body: "We reply by email to find a time that suits you." },
+      { title: "You choose a time", body: "Pick a free day and time in our calendar." },
+      { title: "We confirm by email", body: "You receive the details straight away." },
       { title: "We meet", body: "A video or phone call with our team about your research." },
     ],
-    formTitle: "Your request",
+    formTitle: "Your meeting",
     fields: {
+      slot: "Choose a day and time",
       phone: "Phone number",
       format: "How would you like to meet?",
       video: "Video call",
@@ -52,6 +56,14 @@ export const platformEn = {
       times: "When suits you?",
       topic: "What would you like to discuss?",
     },
+    zoneNote: "Times are in Central European Time.",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    chooseDay: "Choose a day to see its free times.",
+    timesOn: "Free times on {date}",
+    noSlots:
+      "No times can be booked online at the moment. Tell us when suits you and we will reply by email.",
+    chosen: "Your meeting: {when}",
     phonePlaceholder: "+44 20 1234 5678",
     phoneHint: "Needed for a phone call.",
     timesHint: "For example: Tuesday or Thursday afternoon.",
@@ -59,14 +71,42 @@ export const platformEn = {
     errors: {
       phoneRequired: "Enter a phone number for the call.",
       phoneInvalid: "Use digits, spaces and + ( ) - only.",
+      slotRequired: "Choose a day and time for the meeting.",
+      slotTaken: "Someone has just booked this time. Please choose another one.",
     },
-    submit: "Send meeting request",
+    submit: "Book meeting",
+    submitRequest: "Send meeting request",
+    howVideo: "We will email you the link to join the call before the meeting.",
+    howPhone: "We will call you on {phone}.",
+    calendarTitle: "Meeting with mainframe",
+    booked: {
+      title: "Meeting booked",
+      body: "Thank you, {name}. Your meeting is on {when}. We have sent the details to {email}.",
+      addToCalendar: "Add to calendar",
+    },
     success: {
       title: "Request sent",
       body: "Thank you, {name}. We will email {email} to agree a time.",
       home: "Back to homepage",
-      again: "Send another request",
+      again: "Book another meeting",
     },
+  },
+
+  // A month calendar of the waves (schedule page, client portal).
+  calendar: {
+    view: "View",
+    list: "List",
+    calendar: "Calendar",
+    previous: "Previous month",
+    next: "Next month",
+    legend: {
+      due: "Questions due",
+      start: "Fieldwork starts",
+      end: "Fieldwork ends",
+      delivery: "Results",
+    },
+    noDates: "No wave dates this month.",
+    addToCalendar: "Add to calendar",
   },
 
   price: {
@@ -425,6 +465,21 @@ export const platformEn = {
       body: [
         "Thank you for asking to meet the mainframe team.",
         "We will reply by email to agree a time that suits you.",
+      ],
+    },
+    meetingBooked: {
+      subject: "Your meeting with mainframe: {when}",
+      body: [
+        "Your meeting with the mainframe team is booked for {when}.",
+        "{how}",
+        "If you need another time, simply reply to this email.",
+      ],
+    },
+    meetingCancelled: {
+      subject: "Your meeting with mainframe has been cancelled",
+      body: [
+        "Unfortunately we have had to cancel your meeting on {when}.",
+        "Please choose another time here: {link}",
       ],
     },
     teamBooked: {

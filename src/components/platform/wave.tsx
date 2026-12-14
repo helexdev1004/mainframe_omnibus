@@ -160,6 +160,7 @@ export function WaveFilters({
   onMarket,
   onType,
   shown,
+  extra,
 }: {
   /** the unfiltered list: its markets are the ones offered */
   waves: Wave[];
@@ -172,6 +173,8 @@ export function WaveFilters({
   onType: (type: string) => void;
   /** how many waves pass the filters */
   shown: number;
+  /** at the row's end, e.g. the list / calendar switch */
+  extra?: React.ReactNode;
 }) {
   const collator = new Intl.Collator(locale);
   const markets = [...new Set(waves.map((wave) => wave.market))].sort((a, b) =>
@@ -213,6 +216,7 @@ export function WaveFilters({
           </button>
         )}
       </p>
+      {extra}
     </div>
   );
 }

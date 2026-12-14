@@ -10,10 +10,20 @@ import { ArrowRight } from "../Icons";
 import BookPrompt from "./BookPrompt";
 import { Loading, Note } from "./ui";
 import { byMonth, filterWaves, MonthHeading, WaveFilters, WaveRow } from "./wave";
+import WaveCalendar, { useWavesView, ViewSwitch } from "./WaveCalendar";
 
 type Copy = Pick<
   Dictionary,
-  "schedule" | "timings" | "phases" | "price" | "waves" | "bookPrompt" | "common" | "errors" | "wavesLive"
+  | "schedule"
+  | "timings"
+  | "phases"
+  | "price"
+  | "waves"
+  | "bookPrompt"
+  | "common"
+  | "errors"
+  | "wavesLive"
+  | "calendar"
 >;
 
 /**
@@ -37,12 +47,19 @@ export default function ScheduleList({
   const [market, setMarket] = useState("");
   const [type, setType] = useState("");
   const [prompt, setPrompt] = useState<Wave | null>(null);
+  const [chosen, choose] = useWavesView();
+  // a link from the homepage to a month's waves opens the list at that month
+  const [toMonth, setToMonth] = useState(false);
+  const view = toMonth ? "list" : chosen;
 
-  // a link from the homepage points at a month: go there once it exists
   useEffect(() => {
-    if (!data || !window.location.hash.startsWith("#m-")) return;
+    if (window.location.hash.startsWith("#m-")) setToMonth(true);
+  }, []);
+
+  useEffect(() => {
+    if (!data || !toMonth) return;
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
-  }, [data]);
+  }, [data, toMonth]);
 
   if (failed) return <Note tone="bad">{problemText(t.errors, new ApiProblem("network"))}</Note>;
   if (!data) return <Loading label={t.common.loading} />;
@@ -50,6 +67,12 @@ export default function ScheduleList({
 
   const shown = filterWaves(data.waves, market, type);
   const name = (wave: Wave) => names[wave.market] ?? wave.market.toUpperCase();
+
+  // booking needs an account: a visitor who is not logged in is told so
+  const book = (wave: Wave) => {
+    if (readAccount()) window.location.assign(`${links.portal}?view=wave&id=${wave.id}`);
+    else setPrompt(wave);
+  };
 
   return (
     <>
@@ -63,11 +86,32 @@ export default function ScheduleList({
         onMarket={setMarket}
         onType={setType}
         shown={shown.length}
+        extra={
+          <ViewSwitch
+            value={view}
+            onChange={(next) => {
+              setToMonth(false);
+              choose(next);
+            }}
+            t={t.calendar}
+          />
+        }
       />
 
       {!shown.length && <p className="pf-empty">{t.schedule.empty}</p>}
 
-      {byMonth(shown).map(([month, waves]) => (
+      {view === "calendar" && shown.length > 0 && (
+        <WaveCalendar
+          waves={shown}
+          names={names}
+          locale={locale}
+          t={t.calendar}
+          onOpen={book}
+          canOpen={(wave) => wave.phase === "open"}
+        />
+      )}
+
+      {view === "list" && byMonth(shown).map(([month, waves]) => (
         <section key={month}>
           <MonthHeading month={month} locale={locale} />
           <div className="pf-stack pf-waves">

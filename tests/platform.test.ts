@@ -24,6 +24,8 @@ import type {
   AdminEmail,
   AdminMeeting,
   AdminRequests,
+  MeetingSlots,
+  Settings,
   AdminWaveDetail,
   Me,
   PortalOverview,
@@ -500,7 +502,7 @@ for (const [name, open] of Object.entries(databases)) {
       assert.match((await lastEmail("admin@mainframe.demo")).subject, /^Meeting request: Jan Kowalski, Wisła Foods/);
 
       const { data: dashboard } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
-      assert.equal(dashboard.stats.pendingMeetings, 2); // the sample request and Jan's
+      assert.equal(dashboard.stats.pendingMeetings, 1); // Jan's: the sample meeting was booked in the calendar
       assert.ok(dashboard.notifications.some((item) => item.kind === "meeting.new" && item.detail.name === "Jan Kowalski"));
 
       await fails("forbidden", call(anna, "GET /admin/meetings"));
@@ -513,7 +515,7 @@ for (const [name, open] of Object.entries(databases)) {
 
       await call(admin, "POST /admin/meetings/update", { id: jan.id, status: "arranged" });
       const { data: after } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
-      assert.equal(after.stats.pendingMeetings, 1);
+      assert.equal(after.stats.pendingMeetings, 0);
       // its notification no longer needs attention
       assert.ok(
         after.notifications.every((item) => item.kind !== "meeting.new" || item.detail.name !== "Jan Kowalski" || item.read),
@@ -521,6 +523,99 @@ for (const [name, open] of Object.entries(databases)) {
       const { data: list } = await call<{ meetings: AdminMeeting[] }>(admin, "GET /admin/meetings");
       assert.equal(list.meetings.find((meeting) => meeting.id === jan.id)?.handledBy, "Alex Morgan");
     });
+    test("a meeting is booked in the calendar: one meeting per time", async () => {
+      await everyone();
+      const { data: slots } = await call<MeetingSlots>(null, "GET /public/meeting-slots");
+      assert.equal(slots.timeZone, "Europe/Brussels");
+      const free = slots.days.flatMap((day) => day.times);
+      // 24 hours' notice from Sunday 13 December, 11:00 CET: Monday from 11:00
+      assert.equal(slots.days[0].date, "2026-12-14");
+      assert.deepEqual(slots.days[0].times.slice(0, 2).map((slot) => slot.time), ["11:00", "11:30"]);
+      assert.equal(slots.days[0].times[0].startsAt, "2026-12-14T10:00:00.000Z");
+      // weekdays only, and the sample meeting's time (the third, Monday 13:00) is taken
+      assert.ok(slots.days.every((day) => ![0, 6].includes(new Date(`${day.date}T12:00:00Z`).getUTCDay())));
+      assert.ok(!free.some((slot) => slot.startsAt === "2026-12-14T12:00:00.000Z"));
+      assert.ok(free.some((slot) => slot.startsAt === "2026-12-14T12:30:00.000Z"));
+
+      const visitor = {
+        firstName: "Eva",
+        lastName: "Lindqvist",
+        company: "Nordic Snacks AB",
+        email: "eva@nordic.demo",
+        format: "video",
+        phone: "",
+        topic: "",
+        locale: "de",
+      };
+      const { data: booked } = await call<{ status: string }>(null, "POST /public/meeting-requests", {
+        ...visitor,
+        startsAt: free[0].startsAt,
+      });
+      assert.equal(booked.status, "booked");
+      // the confirmation is in the visitor's language, with the time
+      const confirmation = await lastEmail("eva@nordic.demo");
+      assert.match(confirmation.subject, /^Ihr Termin mit mainframe: Montag, 14\. Dezember 2026 um 11:00 MEZ$/);
+      assert.match(confirmation.body, new RegExp(getDictionary("de").meeting.howVideo));
+      assert.match((await lastEmail("admin@mainframe.demo")).subject, /^Meeting booked: Eva Lindqvist, Nordic Snacks AB, Monday, 14 December 2026 at 11:00 CET/);
+
+      // the time is gone from the calendar, and cannot be booked twice
+      const { data: after } = await call<MeetingSlots>(null, "GET /public/meeting-slots");
+      assert.ok(!after.days.flatMap((day) => day.times).some((slot) => slot.startsAt === free[0].startsAt));
+      await fails(
+        "slotTaken",
+        call(null, "POST /public/meeting-requests", { ...visitor, email: "someone@else.demo", startsAt: free[0].startsAt }),
+      );
+      // nor can a time that was never offered
+      await fails(
+        "slotTaken",
+        call(null, "POST /public/meeting-requests", { ...visitor, startsAt: "2026-12-19T09:00:00.000Z" }),
+      );
+      // with neither a time nor words, there is nothing to arrange
+      await assert.rejects(
+        call(null, "POST /public/meeting-requests", visitor),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.startsAt === "required",
+      );
+
+      // an admin cancels it: the visitor is told, and the time is free again
+      const { data: list } = await call<{ meetings: AdminMeeting[] }>(admin, "GET /admin/meetings");
+      const eva = list.meetings.find((meeting) => meeting.email === "eva@nordic.demo");
+      assert.ok(eva);
+      assert.equal(eva.status, "booked");
+      assert.equal(eva.startsAt, free[0].startsAt);
+      assert.equal(eva.minutes, 30);
+      await call(admin, "POST /admin/meetings/update", { id: eva.id, status: "cancelled", notify: true });
+      assert.equal((await lastEmail("eva@nordic.demo")).subject, getDictionary("de").emails.meetingCancelled.subject);
+      assert.match((await lastEmail("eva@nordic.demo")).body, /https:\/\/example\.test\/de\/meeting\//);
+      const { data: freed } = await call<MeetingSlots>(null, "GET /public/meeting-slots");
+      assert.ok(freed.days.flatMap((day) => day.times).some((slot) => slot.startsAt === free[0].startsAt));
+    });
+
+    test("an admin sets when meetings can be booked", async () => {
+      await everyone();
+      const { data: current } = await call<Settings>(admin, "GET /admin/settings");
+      await assert.rejects(
+        call(admin, "POST /admin/settings", { ...current, meetingHours: "nine to five" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.meetingHours === "hours",
+      );
+      // Tuesdays only, 10:00-11:00, one-hour meetings, Christmas closed
+      const { data: saved } = await call<Settings>(admin, "POST /admin/settings", {
+        ...current,
+        meetingDays: "2",
+        meetingHours: "10:00 - 11:00",
+        meetingMinutes: 60,
+        meetingClosedDates: "2026-12-22",
+      });
+      assert.equal(saved.meetingHours, "10:00-11:00");
+      const { data: slots } = await call<MeetingSlots>(null, "GET /public/meeting-slots");
+      assert.equal(slots.minutes, 60);
+      assert.deepEqual(slots.days.slice(0, 2).map((day) => day.date), ["2026-12-15", "2026-12-29"]);
+      assert.deepEqual(slots.days[0].times.map((slot) => slot.time), ["10:00"]);
+      // no days: no time can be booked online, and visitors write when suits them
+      await call(admin, "POST /admin/settings", { ...current, meetingDays: "" });
+      assert.deepEqual((await call<MeetingSlots>(null, "GET /public/meeting-slots")).data.days, []);
+      await call(admin, "POST /admin/settings", current);
+    });
+
     test("an admin manages accounts, and cannot lock themselves out", async () => {
       await everyone();
       const { data: clients } = await call<AdminClients>(admin, "GET /admin/clients");
@@ -537,8 +632,9 @@ for (const [name, open] of Object.entries(databases)) {
       const { data: group } = await call<{ id: string }>(admin, "POST /admin/groups/create", { name: "Empty Co", vat: "", notes: "" });
       await call(admin, "POST /admin/groups/delete", { id: group.id });
 
+      const { data: settings } = await call<Settings>(admin, "GET /admin/settings");
       const { data: saved } = await call<{ notifyEmails: string }>(admin, "POST /admin/settings", {
-        basePriceCents: 47_000, includedQuestions: 3, extraPriceCents: 9_500, freeMaxQuestions: 3, sampleSize: 1000,
+        ...settings,
         notifyEmails: "omnibus@mainframe.demo; ray@mainframe.demo",
       });
       assert.equal(saved.notifyEmails, "omnibus@mainframe.demo, ray@mainframe.demo");

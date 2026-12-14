@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { LANGUAGES, isLocale } from "@/i18n/config";
 import { api } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
-import type { AdminMeeting } from "@/platform/core/types";
+import { todayIn } from "@/platform/core/dates";
+import type { AdminMeeting, MeetingSlots } from "@/platform/core/types";
+import { meetingTime } from "@/platform/format";
 import { Check } from "../Icons";
 import { Mail } from "../platform/icons";
-import { LoadProblem, Loading } from "../platform/ui";
-import { errorMessage, Head, moment, type AdminView } from "./common";
+import MonthBoard from "../platform/MonthBoard";
+import { Dialog, LoadProblem, Loading } from "../platform/ui";
+import { errorMessage, Failure, Head, moment, type AdminView } from "./common";
 
 const FORMATS = { video: "Video call", phone: "Phone call" } as const;
+const ZONE = "Europe/Brussels";
 
 const languageName = (code: string) => (isLocale(code) ? LANGUAGES[code].label : code);
 
@@ -18,45 +22,46 @@ const languageName = (code: string) => (isLocale(code) ? LANGUAGES[code].label :
 const replyLink = (meeting: AdminMeeting) =>
   `mailto:${meeting.email}?subject=${encodeURIComponent("Your meeting with mainframe")}`;
 
+/** "09:30", in the team's time zone. */
+const clock = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: ZONE }).format(new Date(iso));
+
+const cardId = (meeting: AdminMeeting) => `meeting-${meeting.id}`;
+
 function MeetingCard({
   meeting,
-  onDone,
-  toast,
+  onArrange,
+  onCancel,
+  busy,
 }: {
   meeting: AdminMeeting;
-  onDone: () => void;
-  toast: (message: string) => void;
+  /** for a request without a time: the team agreed one by email */
+  onArrange?: () => void;
+  /** for a booked meeting */
+  onCancel?: () => void;
+  busy: boolean;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
   const name = `${meeting.firstName} ${meeting.lastName}`;
-
-  const arrange = async () => {
-    setBusy(true);
-    setFailure(null);
-    try {
-      await api("POST /admin/meetings/update", { id: meeting.id, status: "arranged" });
-      toast(`The meeting with ${name} is marked as arranged.`);
-      onDone();
-    } catch (error) {
-      setFailure(errorMessage(error));
-      setBusy(false);
-    }
-  };
-
   return (
-    <article className="pf-card">
+    <article id={cardId(meeting)} className="pf-card scroll-mt-28">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-10">
         <div>
+          {meeting.startsAt && (
+            <p className="pf-chip mb-3" data-tone="sun">
+              {meetingTime(meeting.startsAt, "en")}
+            </p>
+          )}
           <h2 className="text-[21px] font-bold tracking-[-0.015em]">{name}</h2>
-          <p className="pf-small pf-muted">Received {moment(meeting.createdAt)}</p>
+          <p className="pf-small pf-muted">
+            {meeting.startsAt ? "Booked" : "Received"} {moment(meeting.createdAt)}
+          </p>
           <dl className="mt-4 grid gap-2.5 text-[14.5px]">
             {[
               ["Company", meeting.company],
               ["Email", meeting.email],
               ["Phone", meeting.phone || "—"],
               ["Format", FORMATS[meeting.format]],
-              ["When suits them", meeting.times || "—"],
+              ...(meeting.startsAt ? [] : [["When suits them", meeting.times || "—"]]),
               ["Language", languageName(meeting.locale)],
             ].map(([label, value]) => (
               <div key={label} className="grid grid-cols-[130px_minmax(0,1fr)] gap-3">
@@ -72,18 +77,25 @@ function MeetingCard({
           <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.55] [overflow-wrap:anywhere]">
             {meeting.topic || <span className="pf-muted">Nothing written.</span>}
           </p>
-          <div className="mt-auto pt-5">
-            {failure && <p className="field-error mb-3">{failure}</p>}
-            <div className="flex flex-wrap gap-3">
-              <a href={replyLink(meeting)} className="btn btn-sun pf-btn">
-                <Mail size={17} />
-                Reply by email
-              </a>
-              <button type="button" className="btn pf-btn-plain pf-btn" disabled={busy} onClick={arrange}>
-                {busy ? <span className="pf-spinner" /> : <Check size={17} strokeWidth={2.6} />}
+          {meeting.startsAt && meeting.format === "video" && (
+            <p className="pf-small pf-muted mt-3">They expect an email with the link to join the call.</p>
+          )}
+          <div className="mt-auto flex flex-wrap gap-3 pt-5">
+            <a href={replyLink(meeting)} className="btn btn-sun pf-btn">
+              <Mail size={17} />
+              {meeting.startsAt && meeting.format === "video" ? "Email the link" : "Reply by email"}
+            </a>
+            {onArrange && (
+              <button type="button" className="btn pf-btn-plain pf-btn" disabled={busy} onClick={onArrange}>
+                <Check size={17} strokeWidth={2.6} />
                 Mark as arranged
               </button>
-            </div>
+            )}
+            {onCancel && (
+              <button type="button" className="btn pf-btn-danger pf-btn" disabled={busy} onClick={onCancel}>
+                Cancel meeting
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -91,10 +103,21 @@ function MeetingCard({
   );
 }
 
-/** Requests from the "Book a meeting" page. */
-export default function Meetings({ toast, refreshCounts }: AdminView) {
-  const state = useLoad<{ meetings: AdminMeeting[] }>("GET /admin/meetings");
+const STATUS = {
+  booked: { label: "Past", tone: "soft" },
+  arranged: { label: "Arranged by email", tone: "good" },
+  cancelled: { label: "Cancelled", tone: "bad" },
+  pending: { label: "Waiting", tone: "sun" },
+} as const;
+
+/** Meetings booked in the calendar, and requests that still need a time. */
+export default function Meetings({ toast, refreshCounts, route }: AdminView) {
+  const state = useLoad<{ meetings: AdminMeeting[]; settings: MeetingSlots }>("GET /admin/meetings");
+  const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<AdminMeeting | null>(null);
+  const [notify, setNotify] = useState(true);
+  const notifyId = useId();
 
   if (!state.data) {
     return state.error ? (
@@ -104,72 +127,135 @@ export default function Meetings({ toast, refreshCounts }: AdminView) {
     );
   }
 
-  const pending = state.data.meetings.filter((meeting) => meeting.status === "pending");
-  const arranged = state.data.meetings.filter((meeting) => meeting.status === "arranged");
-  const done = () => {
-    void state.reload();
-    refreshCounts();
-  };
+  const now = new Date().toISOString();
+  const { meetings, settings } = state.data;
+  const pending = meetings.filter((meeting) => meeting.status === "pending");
+  const upcoming = meetings
+    .filter((meeting) => meeting.status === "booked" && meeting.startsAt && meeting.startsAt >= now)
+    .sort((a, b) => (a.startsAt ?? "").localeCompare(b.startsAt ?? ""));
+  const history = meetings.filter((meeting) => !pending.includes(meeting) && !upcoming.includes(meeting));
+  const freeTimes = settings.days.reduce((sum, day) => sum + day.times.length, 0);
 
-  const reopen = async (meeting: AdminMeeting) => {
+  const update = async (meeting: AdminMeeting, status: "arranged" | "pending" | "cancelled", message: string) => {
+    setBusy(true);
     setFailure(null);
     try {
-      await api("POST /admin/meetings/update", { id: meeting.id, status: "pending" });
-      done();
+      await api("POST /admin/meetings/update", { id: meeting.id, status, notify: status === "cancelled" && notify });
+      toast(message);
+      setCancelling(null);
+      void state.reload();
+      refreshCounts();
     } catch (error) {
       setFailure(errorMessage(error));
+    } finally {
+      setBusy(false);
     }
   };
+
+  const name = (meeting: AdminMeeting) => `${meeting.firstName} ${meeting.lastName}`;
 
   return (
     <>
       <Head
-        title="Meeting requests"
-        lede="People who asked to meet the team through the “Book a meeting” page. Reply to agree a time, then mark the request as arranged."
-      />
+        title="Meetings"
+        lede="Meetings visitors booked in the calendar on the “Book a meeting” page, and requests that still need a time. Times are Central European Time."
+      >
+        <a {...route.link({ tab: "settings" })} className="btn pf-btn-plain pf-btn">
+          Availability settings
+        </a>
+      </Head>
 
-      {pending.length ? (
-        <div className="pf-stack">
-          {pending.map((meeting) => (
-            <MeetingCard key={meeting.id} meeting={meeting} onDone={done} toast={toast} />
-          ))}
-        </div>
-      ) : (
-        <p className="pf-empty">No meeting requests are waiting.</p>
+      {failure && <Failure message={failure} />}
+
+      {pending.length > 0 && (
+        <section className="mb-9">
+          <h2 className="pf-h2 mb-4">Requests without a time</h2>
+          <div className="pf-stack">
+            {pending.map((meeting) => (
+              <MeetingCard
+                key={meeting.id}
+                meeting={meeting}
+                busy={busy}
+                onArrange={() => update(meeting, "arranged", `The meeting with ${name(meeting)} is marked as arranged.`)}
+              />
+            ))}
+          </div>
+        </section>
       )}
 
-      {arranged.length > 0 && (
+      <section>
+        <div className="pf-section-head">
+          <h2 className="pf-h2">Upcoming meetings</h2>
+          <p className="pf-small pf-muted">
+            Free times visitors can book now: {freeTimes} · Meeting length: {settings.minutes} minutes
+          </p>
+        </div>
+        <MonthBoard
+          locale="en"
+          month={todayIn(new Date(), ZONE).slice(0, 7)}
+          labels={{ previous: "Previous month", next: "Next month", empty: "No meetings this month." }}
+          items={upcoming.map((meeting) => ({
+            key: meeting.id,
+            day: todayIn(new Date(meeting.startsAt!), ZONE),
+            label: `${clock(meeting.startsAt!)} ${name(meeting)}`,
+            title: `${meetingTime(meeting.startsAt!, "en")}: ${name(meeting)}, ${meeting.company}`,
+            kind: "meeting" as const,
+            onOpen: () =>
+              document.getElementById(cardId(meeting))?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          }))}
+        />
+        <div className="pf-stack mt-5">
+          {upcoming.length ? (
+            upcoming.map((meeting) => (
+              <MeetingCard key={meeting.id} meeting={meeting} busy={busy} onCancel={() => setCancelling(meeting)} />
+            ))
+          ) : (
+            <p className="pf-empty">No meetings are booked yet.</p>
+          )}
+        </div>
+      </section>
+
+      {history.length > 0 && (
         <section className="pf-section pf-card">
-          <h2 className="pf-h2 mb-4">Arranged</h2>
-          {failure && <p className="field-error mb-3">{failure}</p>}
+          <h2 className="pf-h2 mb-4">Past, arranged and cancelled</h2>
           <div className="pf-table-wrap">
             <table className="pf-table">
               <thead>
                 <tr>
+                  <th>When</th>
                   <th>Name</th>
                   <th>Company</th>
-                  <th>Email</th>
-                  <th>Arranged by</th>
-                  <th>When</th>
+                  <th>Status</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
-                {arranged.map((meeting) => (
+                {history.map((meeting) => (
                   <tr key={meeting.id}>
+                    <td className="pf-nowrap">
+                      {meeting.startsAt ? meetingTime(meeting.startsAt, "en") : meeting.times || "—"}
+                    </td>
                     <td>
-                      <strong>
-                        {meeting.firstName} {meeting.lastName}
-                      </strong>
+                      <strong>{name(meeting)}</strong>
+                      <span className="pf-small pf-muted block">{meeting.email}</span>
                     </td>
                     <td>{meeting.company}</td>
-                    <td>{meeting.email}</td>
-                    <td>{meeting.handledBy ?? ""}</td>
-                    <td className="pf-nowrap">{meeting.handledAt ? moment(meeting.handledAt) : ""}</td>
+                    <td>
+                      <span className="pf-chip" data-tone={STATUS[meeting.status].tone}>
+                        {STATUS[meeting.status].label}
+                      </span>
+                      {meeting.handledBy && <span className="pf-small pf-muted block mt-1">{meeting.handledBy}</span>}
+                    </td>
                     <td className="pf-num">
-                      <button type="button" className="pf-text-btn" onClick={() => reopen(meeting)}>
-                        Move back to waiting
-                      </button>
+                      {meeting.status === "arranged" && (
+                        <button
+                          type="button"
+                          className="pf-text-btn"
+                          onClick={() => update(meeting, "pending", `${name(meeting)} is back with the requests.`)}
+                        >
+                          Move back to waiting
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -178,6 +264,36 @@ export default function Meetings({ toast, refreshCounts }: AdminView) {
           </div>
         </section>
       )}
+
+      <Dialog
+        open={cancelling !== null}
+        onClose={() => setCancelling(null)}
+        title={`Cancel the meeting with ${cancelling ? name(cancelling) : ""}?`}
+        closeLabel="Close"
+      >
+        {cancelling?.startsAt && <p className="font-bold">{meetingTime(cancelling.startsAt, "en")}</p>}
+        <p className="pf-muted mt-2">The time becomes free again in the calendar.</p>
+        <label className="pf-check mt-4" htmlFor={notifyId}>
+          <input id={notifyId} type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} />
+          Email {cancelling?.firstName} that the meeting is cancelled, with a link to book another time
+        </label>
+        <div className="pf-dialog-actions">
+          <button
+            type="button"
+            className="btn pf-btn-danger pf-btn"
+            disabled={busy}
+            onClick={() =>
+              cancelling && update(cancelling, "cancelled", `The meeting with ${name(cancelling)} is cancelled.`)
+            }
+          >
+            {busy && <span className="pf-spinner" />}
+            Cancel meeting
+          </button>
+          <button type="button" className="btn pf-btn-plain pf-btn" onClick={() => setCancelling(null)}>
+            Keep it
+          </button>
+        </div>
+      </Dialog>
     </>
   );
 }

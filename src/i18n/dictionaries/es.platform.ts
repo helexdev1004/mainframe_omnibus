@@ -22,15 +22,16 @@ export const platformEs: PlatformDictionary = {
     title: "Hablemos de",
     accent: "tu investigación.",
     intro:
-      "Cuéntanos quién eres y qué quieres averiguar. Nuestro equipo te responderá por correo electrónico para acordar un horario que te venga bien.",
+      "Elige el horario que mejor te venga y cuéntanos de qué quieres hablar. Recibirás la confirmación al momento.",
     nextTitle: "Qué pasa después",
     next: [
-      { title: "Envías tu solicitud", body: "Solo te llevará un minuto." },
-      { title: "Acordamos un horario", body: "Te respondemos por correo para encontrar un momento que te venga bien." },
+      { title: "Eliges un horario", body: "Selecciona un día y una hora libres en nuestro calendario." },
+      { title: "Te confirmamos por correo", body: "Recibes los detalles al momento." },
       { title: "Nos reunimos", body: "Una videollamada o una llamada con nuestro equipo sobre tu investigación." },
     ],
-    formTitle: "Tu solicitud",
+    formTitle: "Tu reunión",
     fields: {
+      slot: "Elige día y hora",
       phone: "Número de teléfono",
       format: "¿Cómo prefieres reunirte?",
       video: "Videollamada",
@@ -38,6 +39,14 @@ export const platformEs: PlatformDictionary = {
       times: "¿Cuándo te viene bien?",
       topic: "¿De qué te gustaría hablar?",
     },
+    zoneNote: "Las horas se indican en hora de Europa central.",
+    previousMonth: "Mes anterior",
+    nextMonth: "Mes siguiente",
+    chooseDay: "Elige un día para ver sus horas libres.",
+    timesOn: "Horas libres: {date}",
+    noSlots:
+      "Ahora mismo no se pueden reservar horas en línea. Cuéntanos cuándo te viene bien y te responderemos por correo electrónico.",
+    chosen: "Tu reunión: {when}",
     phonePlaceholder: "+34 912 345 678",
     phoneHint: "Necesario para una llamada telefónica.",
     timesHint: "Por ejemplo: martes o jueves por la tarde.",
@@ -45,14 +54,41 @@ export const platformEs: PlatformDictionary = {
     errors: {
       phoneRequired: "Introduce un número de teléfono para la llamada.",
       phoneInvalid: "Usa solo dígitos, espacios y + ( ) -.",
+      slotRequired: "Elige un día y una hora para la reunión.",
+      slotTaken: "Alguien acaba de reservar esta hora. Elige otra, por favor.",
     },
-    submit: "Enviar solicitud",
+    submit: "Reservar reunión",
+    submitRequest: "Enviar solicitud",
+    howVideo: "Antes de la reunión te enviaremos por correo el enlace para unirte a la llamada.",
+    howPhone: "Te llamaremos a este número: {phone}.",
+    calendarTitle: "Reunión con mainframe",
+    booked: {
+      title: "Reunión reservada",
+      body: "Gracias, {name}. Tu reunión: {when}. Hemos enviado los detalles a {email}.",
+      addToCalendar: "Añadir al calendario",
+    },
     success: {
       title: "Solicitud enviada",
       body: "Gracias, {name}. Escribiremos a {email} para acordar un horario.",
       home: "Volver al inicio",
-      again: "Enviar otra solicitud",
+      again: "Reservar otra reunión",
     },
+  },
+
+  calendar: {
+    view: "Vista",
+    list: "Lista",
+    calendar: "Calendario",
+    previous: "Mes anterior",
+    next: "Mes siguiente",
+    legend: {
+      due: "Plazo de preguntas",
+      start: "Inicio del trabajo de campo",
+      end: "Fin del trabajo de campo",
+      delivery: "Resultados",
+    },
+    noDates: "No hay fechas de oleadas este mes.",
+    addToCalendar: "Añadir al calendario",
   },
 
   price: {
@@ -397,6 +433,21 @@ export const platformEs: PlatformDictionary = {
       body: [
         "Gracias por pedir una reunión con el equipo de mainframe.",
         "Te responderemos por correo electrónico para acordar un horario que te venga bien.",
+      ],
+    },
+    meetingBooked: {
+      subject: "Tu reunión con mainframe: {when}",
+      body: [
+        "Tu reunión con el equipo de mainframe está confirmada: {when}.",
+        "{how}",
+        "Si necesitas otra hora, responde a este correo.",
+      ],
+    },
+    meetingCancelled: {
+      subject: "Tu reunión con mainframe se ha cancelado",
+      body: [
+        "Lamentablemente hemos tenido que cancelar tu reunión prevista para {when}.",
+        "Elige otra hora aquí: {link}",
       ],
     },
     teamBooked: {

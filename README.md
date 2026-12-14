@@ -60,7 +60,9 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 
 **Access.** Nobody signs up. The registration page sends a request for access (name, company, email, VAT / tax ID). The mainframe team is emailed and the request appears on the admin dashboard; the person gets an acknowledgement in their language. An admin approves the request into a **client group** – an existing one or a new one – or declines it. The dashboard suggests the group of colleagues from the same company (same VAT number, same email domain, or a similar company name). Approval emails a link to choose a password, valid for 7 days; the account works from then on. Admins can also create accounts directly, resend links and disable accounts.
 
-**Meetings.** Every "Book a meeting" button leads to a short form: name, company, email, video or phone call (a phone call needs a number), when suits them, and what they would like to discuss. The team is emailed and the request appears on the admin dashboard; the visitor gets an acknowledgement in their language. The team replies by email to agree a time and marks the request as arranged.
+**Meetings.** Every "Book a meeting" button leads to a calendar of the team's free times. The visitor picks a day and a time, gives their name, company and email, chooses a video or phone call (a phone call needs a number) and can say what they would like to discuss. The meeting is booked at once: the time disappears from the calendar (one meeting per time, checked again when the booking is saved), the visitor gets a confirmation in their language and can add it to their calendar (.ics), and the team is emailed and sees it on the admin dashboard. When the team should send a video link, the admin's Meetings tab says so. Admins set the availability in Settings: weekdays, hours (e.g. 09:00-12:00, 13:00-17:00, Central European Time), meeting length, notice and how far ahead, and closed days. With no days set, visitors write when suits them instead and the team agrees a time by email. The Meetings tab shows booked meetings on a month calendar; cancelling frees the time and can email the visitor a link to book again.
+
+**Calendars of waves.** The schedule page, the client portal's "Book a wave" and the admin's Waves tab show the waves on a month calendar (each wave's four dates in four colours), with a switch to the list. A date of an open wave leads to booking it. Clients can add a wave's four dates to their calendar (.ics) from the wave's page.
 
 **Logging in.** Sessions are cookies (`HttpOnly`, `SameSite=Lax`, `Secure` in production): half a day, or 30 days with "keep me logged in". Passwords are stored as PBKDF2-SHA256 hashes, and session and link secrets only as SHA-256 hashes. Repeated failed logins are slowed down. "Forgot password" sends a reset link, valid for 2 hours, and never says whether an address has an account. Changes to data are refused when they come from another site.
 
@@ -86,7 +88,7 @@ So 5 questions from one team cost 470.00 + 2 × 95.00 = 660.00 €, however many
 | --- | --- | --- |
 | Homepage | `/` and `/<code>/` | `HomePage` |
 | Omnibus schedule | `/schedule/` and `/<code>/schedule/` | `SchedulePage` |
-| Book a meeting | `/meeting/` and `/<code>/meeting/` | `MeetingPage` |
+| Book a meeting (calendar of free times) | `/meeting/` and `/<code>/meeting/` | `MeetingPage` |
 | Registration | `/register/` and `/<code>/register/` | `RegisterPage` |
 | Login | `/login/` and `/<code>/login/` | `LoginPage` |
 | Password (forgot / choose from a link) | `/password/` and `/<code>/password/` | `PasswordPage` |

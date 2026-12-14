@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
 import type { AdminDashboard, AdminNotification } from "@/platform/core/types";
-import { monthYear } from "@/platform/format";
+import { meetingTime, monthYear } from "@/platform/format";
 import { LoadProblem, Loading } from "../platform/ui";
 import { day, errorMessage, euros, Head, Market, marketName, moment, type AdminView } from "./common";
 
@@ -19,7 +19,12 @@ function describe(item: AdminNotification): { text: string; target: Target } {
     case "request.new":
       return { text: `New access request from ${detail.name} (${detail.company})`, target: { tab: "requests" } };
     case "meeting.new":
-      return { text: `${detail.name} (${detail.company}) would like to book a meeting`, target: { tab: "meetings" } };
+      return {
+        text: detail.startsAt
+          ? `${detail.name} (${detail.company}) booked a meeting: ${meetingTime(detail.startsAt, "en")}`
+          : `${detail.name} (${detail.company}) would like a meeting and wrote when suits them`,
+        target: { tab: "meetings" },
+      };
     case "booking.new":
       return { text: `${detail.group} booked ${wave}. Booked by ${detail.by}; questions: ${detail.questions}`, target: toWave };
     case "questions.added":
@@ -92,7 +97,7 @@ export default function Dashboard({ route, refreshCounts }: AdminView) {
     <>
       <Head
         title="Dashboard"
-        lede="Requests and meetings waiting for you, what clients booked, and the deadlines coming up."
+        lede="Requests waiting for you, meetings booked, what clients booked, and the deadlines coming up."
       />
 
       <div className="pf-stats">
@@ -107,8 +112,8 @@ export default function Dashboard({ route, refreshCounts }: AdminView) {
         <Stat label="Booked, excl. VAT" value={euros(stats.bookedCents)} onOpen={() => go({ tab: "bookings" })} />
         <Stat label="Client accounts" value={stats.clients} onOpen={() => go({ tab: "clients" })} />
         <Stat
-          label="Meeting requests waiting"
-          value={stats.pendingMeetings}
+          label={stats.pendingMeetings > 0 ? "Meetings · requests waiting" : "Upcoming meetings"}
+          value={stats.pendingMeetings > 0 ? stats.pendingMeetings : stats.upcomingMeetings}
           alert={stats.pendingMeetings > 0}
           onOpen={() => go({ tab: "meetings" })}
         />

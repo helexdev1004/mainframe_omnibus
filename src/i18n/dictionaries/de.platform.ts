@@ -22,15 +22,16 @@ export const platformDe: PlatformDictionary = {
     title: "Sprechen wir über",
     accent: "Ihre Studie.",
     intro:
-      "Erzählen Sie uns, wer Sie sind und was Sie herausfinden möchten. Unser Team antwortet Ihnen per E-Mail, um einen passenden Termin zu vereinbaren.",
+      "Wählen Sie einen passenden Termin und sagen Sie uns, worüber Sie sprechen möchten. Sie erhalten sofort eine Bestätigung.",
     nextTitle: "So geht es weiter",
     next: [
-      { title: "Sie senden Ihre Anfrage", body: "Das dauert etwa eine Minute." },
-      { title: "Wir vereinbaren einen Termin", body: "Wir antworten per E-Mail und finden eine Zeit, die Ihnen passt." },
+      { title: "Sie wählen einen Termin", body: "Wählen Sie einen freien Tag und eine Uhrzeit in unserem Kalender." },
+      { title: "Wir bestätigen per E-Mail", body: "Sie erhalten die Details sofort." },
       { title: "Wir sprechen miteinander", body: "Ein Video- oder Telefongespräch mit unserem Team über Ihre Studie." },
     ],
-    formTitle: "Ihre Anfrage",
+    formTitle: "Ihr Termin",
     fields: {
+      slot: "Tag und Uhrzeit wählen",
       phone: "Telefonnummer",
       format: "Wie möchten Sie sprechen?",
       video: "Videogespräch",
@@ -38,6 +39,14 @@ export const platformDe: PlatformDictionary = {
       times: "Wann passt es Ihnen?",
       topic: "Worüber möchten Sie sprechen?",
     },
+    zoneNote: "Alle Zeiten in mitteleuropäischer Zeit.",
+    previousMonth: "Vorheriger Monat",
+    nextMonth: "Nächster Monat",
+    chooseDay: "Wählen Sie einen Tag, um die freien Zeiten zu sehen.",
+    timesOn: "Freie Zeiten am {date}",
+    noSlots:
+      "Derzeit können keine Termine online gebucht werden. Sagen Sie uns, wann es Ihnen passt, und wir antworten per E-Mail.",
+    chosen: "Ihr Termin: {when}",
     phonePlaceholder: "+49 30 1234567",
     phoneHint: "Für ein Telefonat erforderlich.",
     timesHint: "Zum Beispiel: Dienstag oder Donnerstag nachmittags.",
@@ -45,14 +54,41 @@ export const platformDe: PlatformDictionary = {
     errors: {
       phoneRequired: "Geben Sie eine Telefonnummer für das Gespräch ein.",
       phoneInvalid: "Verwenden Sie nur Ziffern, Leerzeichen und + ( ) -.",
+      slotRequired: "Wählen Sie einen Tag und eine Uhrzeit für den Termin.",
+      slotTaken: "Diese Zeit wurde gerade gebucht. Bitte wählen Sie eine andere.",
     },
-    submit: "Anfrage senden",
+    submit: "Termin buchen",
+    submitRequest: "Anfrage senden",
+    howVideo: "Den Link zum Videogespräch senden wir Ihnen vor dem Termin per E-Mail.",
+    howPhone: "Wir rufen Sie unter dieser Nummer an: {phone}.",
+    calendarTitle: "Termin mit mainframe",
+    booked: {
+      title: "Termin gebucht",
+      body: "Vielen Dank, {name}. Ihr Termin: {when}. Die Details haben wir an {email} gesendet.",
+      addToCalendar: "Zum Kalender hinzufügen",
+    },
     success: {
       title: "Anfrage gesendet",
       body: "Vielen Dank, {name}. Wir schreiben an {email}, um einen Termin zu vereinbaren.",
       home: "Zur Startseite",
-      again: "Weitere Anfrage senden",
+      again: "Weiteren Termin buchen",
     },
+  },
+
+  calendar: {
+    view: "Ansicht",
+    list: "Liste",
+    calendar: "Kalender",
+    previous: "Vorheriger Monat",
+    next: "Nächster Monat",
+    legend: {
+      due: "Fragenschluss",
+      start: "Feldstart",
+      end: "Feldende",
+      delivery: "Ergebnisse",
+    },
+    noDates: "In diesem Monat keine Wellentermine.",
+    addToCalendar: "Zum Kalender hinzufügen",
   },
 
   price: {
@@ -397,6 +433,21 @@ export const platformDe: PlatformDictionary = {
       body: [
         "Vielen Dank für Ihre Terminanfrage an das mainframe-Team.",
         "Wir antworten Ihnen per E-Mail, um einen passenden Termin zu vereinbaren.",
+      ],
+    },
+    meetingBooked: {
+      subject: "Ihr Termin mit mainframe: {when}",
+      body: [
+        "Ihr Termin mit dem mainframe-Team ist gebucht: {when}.",
+        "{how}",
+        "Wenn Sie eine andere Zeit benötigen, antworten Sie einfach auf diese E-Mail.",
+      ],
+    },
+    meetingCancelled: {
+      subject: "Ihr Termin mit mainframe wurde abgesagt",
+      body: [
+        "Leider mussten wir Ihren Termin absagen: {when}.",
+        "Hier können Sie eine neue Zeit wählen: {link}",
       ],
     },
     teamBooked: {

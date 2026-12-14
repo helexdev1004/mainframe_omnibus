@@ -24,15 +24,16 @@ export const platformTr: PlatformDictionary = {
     title: "Araştırmanızı",
     accent: "konuşalım.",
     intro:
-      "Bize kim olduğunuzu ve neyi öğrenmek istediğinizi anlatın. Ekibimiz size uygun bir zamanı belirlemek için e-postayla dönüş yapacak.",
+      "Size uygun bir zamanı seçin ve neyi konuşmak istediğinizi bize yazın. Onayı hemen alırsınız.",
     nextTitle: "Sonraki adımlar",
     next: [
-      { title: "Talebinizi gönderirsiniz", body: "Yaklaşık bir dakika sürer." },
-      { title: "Bir zaman belirleriz", body: "Size uygun bir zamanı bulmak için e-postayla dönüş yaparız." },
+      { title: "Bir zaman seçersiniz", body: "Takvimimizden boş bir gün ve saat seçin." },
+      { title: "E-postayla onaylarız", body: "Ayrıntılar hemen size ulaşır." },
       { title: "Görüşürüz", body: "Araştırmanız hakkında ekibimizle görüntülü ya da telefonla bir görüşme." },
     ],
-    formTitle: "Talebiniz",
+    formTitle: "Toplantınız",
     fields: {
+      slot: "Gün ve saat seçin",
       phone: "Telefon numarası",
       format: "Nasıl görüşmek istersiniz?",
       video: "Görüntülü görüşme",
@@ -40,6 +41,14 @@ export const platformTr: PlatformDictionary = {
       times: "Size ne zaman uygun?",
       topic: "Neyi konuşmak istersiniz?",
     },
+    zoneNote: "Saatler Orta Avrupa saatine göredir.",
+    previousMonth: "Önceki ay",
+    nextMonth: "Sonraki ay",
+    chooseDay: "Boş saatleri görmek için bir gün seçin.",
+    timesOn: "Boş saatler: {date}",
+    noSlots:
+      "Şu anda çevrimiçi toplantı ayırtılamıyor. Size ne zaman uygun olduğunu yazın, e-postayla dönüş yapalım.",
+    chosen: "Toplantınız: {when}",
     phonePlaceholder: "+90 212 123 45 67",
     phoneHint: "Telefon görüşmesi için gereklidir.",
     timesHint: "Örneğin: salı veya perşembe öğleden sonra.",
@@ -47,14 +56,41 @@ export const platformTr: PlatformDictionary = {
     errors: {
       phoneRequired: "Görüşme için bir telefon numarası girin.",
       phoneInvalid: "Yalnızca rakam, boşluk ve + ( ) - kullanın.",
+      slotRequired: "Toplantı için bir gün ve saat seçin.",
+      slotTaken: "Bu saat az önce ayırtıldı. Lütfen başka bir saat seçin.",
     },
-    submit: "Talebi gönder",
+    submit: "Toplantıyı ayırt",
+    submitRequest: "Talebi gönder",
+    howVideo: "Görüşmeye katılma bağlantısını toplantıdan önce size e-postayla göndereceğiz.",
+    howPhone: "Sizi şu numaradan arayacağız: {phone}.",
+    calendarTitle: "mainframe ile toplantı",
+    booked: {
+      title: "Toplantınız ayırtıldı",
+      body: "Teşekkürler, {name}. Toplantınız: {when}. Ayrıntıları şu adrese gönderdik: {email}",
+      addToCalendar: "Takvime ekle",
+    },
     success: {
       title: "Talebiniz gönderildi",
       body: "Teşekkürler, {name}. Bir zaman belirlemek için size e-posta göndereceğiz: {email}",
       home: "Ana sayfaya dön",
-      again: "Başka bir talep gönder",
+      again: "Başka bir toplantı ayırt",
     },
+  },
+
+  calendar: {
+    view: "Görünüm",
+    list: "Liste",
+    calendar: "Takvim",
+    previous: "Önceki ay",
+    next: "Sonraki ay",
+    legend: {
+      due: "Soru teslimi",
+      start: "Saha başlangıcı",
+      end: "Saha bitişi",
+      delivery: "Sonuçlar",
+    },
+    noDates: "Bu ay dalga tarihi yok.",
+    addToCalendar: "Takvime ekle",
   },
 
   price: {
@@ -401,6 +437,21 @@ export const platformTr: PlatformDictionary = {
       body: [
         "mainframe ekibiyle görüşme talebiniz için teşekkür ederiz.",
         "Size uygun bir zamanı belirlemek için e-postayla dönüş yapacağız.",
+      ],
+    },
+    meetingBooked: {
+      subject: "mainframe ile toplantınız: {when}",
+      body: [
+        "mainframe ekibiyle toplantınız ayırtıldı: {when}.",
+        "{how}",
+        "Başka bir zaman isterseniz bu e-postayı yanıtlamanız yeterli.",
+      ],
+    },
+    meetingCancelled: {
+      subject: "mainframe ile toplantınız iptal edildi",
+      body: [
+        "Maalesef toplantınızı iptal etmek zorunda kaldık: {when}.",
+        "Yeni bir zaman seçin: {link}",
       ],
     },
     teamBooked: {

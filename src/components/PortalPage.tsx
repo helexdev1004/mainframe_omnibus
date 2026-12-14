@@ -25,6 +25,7 @@ export default function PortalPage({ locale }: { locale: Locale }) {
         account: t.account,
         demo: t.demo,
         header: t.header,
+        calendar: t.calendar,
       }}
       links={{ home: pageHref(locale), login: pageHref(locale, "login") }}
     />
