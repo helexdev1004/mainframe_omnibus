@@ -4,10 +4,19 @@ import data from "@/data/markets.json";
 // scripts/generate-geo.mjs) and the language fieldwork is done in there.
 // Questions must be sent in that language.
 
-export const MARKETS: { code: string; name: string }[] = data.markets.map((market) => ({
+export const MARKETS: { code: string; name: string; region: string }[] = data.markets.map((market) => ({
   code: market.code,
   name: market.name,
+  region: market.region,
 }));
+
+/** The areas markets are grouped in, with their English names (the admin dashboard is English). */
+export const AREAS = [
+  { id: "europe", name: "Europe" },
+  { id: "north-america", name: "North America" },
+  { id: "south-america", name: "South America" },
+  { id: "asia-pacific", name: "Asia & APAC" },
+] as const;
 
 const NAMES = new Map(MARKETS.map((market) => [market.code, market.name]));
 

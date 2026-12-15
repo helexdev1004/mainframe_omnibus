@@ -153,6 +153,11 @@ export type Settings = {
   extraPriceCents: number;
   /** questions a team sends free of charge in a free wave */
   freeQuestions: number;
+  /**
+   * base prices that differ from `basePriceCents`, in cents, by market code;
+   * a market not listed costs `basePriceCents`
+   */
+  marketPrices: Record<string, number>;
   sampleSize: number;
   /** who is emailed about requests and bookings; empty = every admin */
   notifyEmails: string;

@@ -72,11 +72,11 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 
 **Booking and team pricing.** A client books a wave by sending its first questions. Everyone in the client's group then sees that booking: each question, who added it and when, and the team's total. Colleagues add their own questions to it until the questions are due; people change or remove only their own questions, and only the person who booked can cancel. Prices are per market and per client group:
 
-- the first 3 questions cost 470.00 € together (the base price);
-- each further question costs 95.00 €;
+- the first 3 questions cost the market's base price together: 470.00 € unless the market has its own (Austria 530.00 €, Estonia 805.00 €…; admin Settings → Prices per market);
+- each further question costs 95.00 €, in every market;
 - a colleague's questions continue the team's count, so the base price is never charged twice for one wave.
 
-So 5 questions from one team cost 470.00 + 2 × 95.00 = 660.00 €, however many colleagues wrote them. In a free wave a team's first 5 questions cost nothing, and each further question costs the extra price (95.00 €). An admin can also cap the questions per team on any wave. These are the defaults in the admin's Settings; each wave keeps the terms it was created with, and each booking keeps the terms it was made at. Prices are shown excluding VAT; there is no online payment.
+So 5 questions from one team in a 470.00 € market cost 470.00 + 2 × 95.00 = 660.00 €, however many colleagues wrote them. A new wave takes its market's base price unless the admin types one in the wave form. In a free wave a team's first 5 questions cost nothing, and each further question costs the extra price (95.00 €). An admin can also cap the questions per team on any wave. These are the defaults in the admin's Settings; each wave keeps the terms it was created with, and each booking keeps the terms it was made at. Prices are shown excluding VAT; there is no online payment.
 
 **Fieldwork language.** Each market has its fieldwork language(s) (`src/platform/core/markets.ts`; an admin can change them per wave). Clients see which language to write in and confirm it when they send questions; an English version is optional.
 

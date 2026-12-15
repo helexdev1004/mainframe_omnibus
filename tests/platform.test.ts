@@ -500,6 +500,36 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(afterCancel.bookings.find((row) => row.id === detail.bookings[0].id)?.status, "cancelled");
     });
 
+    test("each market has its own base price; new waves take it unless one is given", async () => {
+      await everyone();
+      const { data: current } = await call<Settings>(admin, "GET /admin/settings");
+      // the client's cost sheet: Austria 530 €, Estonia 805 €; a market not listed costs the base price
+      assert.equal(current.marketPrices.at, 53_000);
+      assert.equal(current.marketPrices.ee, 80_500);
+      assert.equal(current.marketPrices.us, undefined);
+      await assert.rejects(
+        call(admin, "POST /admin/settings", { ...current, marketPrices: { ...current.marketPrices, fr: "lots" } }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.["marketPrices.fr"] === "amount",
+      );
+      const saved = (await call<Settings>(admin, "POST /admin/settings", { ...current, marketPrices: { ...current.marketPrices, us: 61_000 } })).data;
+      assert.equal(saved.marketPrices.us, 61_000);
+
+      const dates = { questionsDue: "2027-06-07", fieldworkStart: "2027-06-14", fieldworkEnd: "2027-06-23", deliveryDate: "2027-06-30" };
+      const terms = { type: "standard", status: "draft", sampleSize: 1000, includedQuestions: 3, extraPriceCents: 9_500, maxQuestions: null, notes: "", ...dates };
+      const { data: created } = await call<{ ids: string[] }>(admin, "POST /admin/waves/create", {
+        ...terms,
+        markets: ["at", "ee", "us", "fr"],
+        basePriceCents: "",
+      });
+      const base = async (id: string) =>
+        (await sql.all<{ base_price_cents: number }>(`select base_price_cents from waves where id = ?`, [id]))[0].base_price_cents;
+      assert.deepEqual(await Promise.all(created.ids.map(base)), [53_000, 80_500, 61_000, 47_000]);
+      // a price typed in the form applies to every market chosen
+      const { data: same } = await call<{ ids: string[] }>(admin, "POST /admin/waves/create", { ...terms, markets: ["at", "ee"], basePriceCents: 50_000 });
+      assert.deepEqual(await Promise.all(same.ids.map(base)), [50_000, 50_000]);
+      await call(admin, "POST /admin/settings", current);
+    });
+
     test("meetings are booked on Ray's Cal.com page; an admin can switch to the own calendar", async () => {
       await everyone();
       const { data: slots } = await call<MeetingSlots>(null, "GET /public/meeting-slots");

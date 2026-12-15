@@ -3,12 +3,12 @@
 import { useId, useState } from "react";
 import { api } from "@/platform/client/api";
 import { addDays, weekday } from "@/platform/core/dates";
-import { MARKETS } from "@/platform/core/markets";
+import { MARKETS, marketName } from "@/platform/core/markets";
 import type { Settings, Wave, WaveStatus, WaveType } from "@/platform/core/types";
 import Field from "../Field";
 import Flag from "../Flag";
 import { SelectField, Submit, TextArea } from "../platform/ui";
-import { errorMessage, Failure, fieldMessage, fieldsOf, fromCents, toCents } from "./common";
+import { errorMessage, euros, Failure, fieldMessage, fieldsOf, fromCents, toCents } from "./common";
 
 type Form = {
   markets: string[];
@@ -40,7 +40,8 @@ function termsFor(type: WaveType, defaults: Settings) {
         max: "",
       }
     : {
-        base: fromCents(defaults.basePriceCents),
+        // empty: each market's own base price (Settings → prices per market)
+        base: "",
         included: String(defaults.includedQuestions),
         extra: fromCents(defaults.extraPriceCents),
         max: "",
@@ -116,10 +117,12 @@ export default function WaveForm({
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     setFailure(null);
-    const base = toCents(form.base);
+    // new standard waves with no base price: each market's own
+    const marketPrice = !wave && form.type === "standard" && form.base.trim() === "";
+    const base = marketPrice ? null : toCents(form.base);
     const extra = toCents(form.extra);
     const local: Record<string, string> = {};
-    if (base === null) local.basePriceCents = "amount";
+    if (base === null && !marketPrice) local.basePriceCents = "amount";
     if (extra === null) local.extraPriceCents = "amount";
     if (!wave && !form.markets.length) local.markets = "required";
     if (Object.keys(local).length) {
@@ -244,9 +247,19 @@ export default function WaveForm({
             name="base"
             label="Base price (€, excl. VAT)"
             inputMode="decimal"
+            placeholder={!wave && form.type === "standard" ? "Each market’s price" : undefined}
             value={form.base}
             onChange={(event) => set("base", event.target.value)}
             error={fieldMessage(fields.basePriceCents)}
+            hint={
+              !wave && form.type === "standard" && form.base.trim() === ""
+                ? form.markets.length
+                  ? form.markets
+                      .map((code) => `${marketName(code)} ${euros(defaults.marketPrices[code] ?? defaults.basePriceCents)}`)
+                      .join(" · ")
+                  : "Left empty, each market gets its own price from Settings."
+                : undefined
+            }
           />
           <Field
             id={`${id}-included`}

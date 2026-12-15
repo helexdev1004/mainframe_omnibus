@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { api, forgetAccount } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
 import type { Settings } from "@/platform/core/types";
+import { AREAS, MARKETS } from "@/platform/core/markets";
 import { BASE_PATH, IS_DEMO } from "@/platform/mode";
 import Field from "../Field";
 import { LoadProblem, Loading, SelectField, Submit, TextArea } from "../platform/ui";
@@ -27,6 +28,10 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
   const [included, setIncluded] = useState(String(initial.includedQuestions));
   const [extra, setExtra] = useState(fromCents(initial.extraPriceCents));
   const [freeQuestions, setFreeQuestions] = useState(String(initial.freeQuestions));
+  // each market's base price as typed ("530.00"); empty = the general base price
+  const [prices, setPrices] = useState<Record<string, string>>(() =>
+    Object.fromEntries(Object.entries(initial.marketPrices).map(([code, cents]) => [code, fromCents(cents)])),
+  );
   const [sample, setSample] = useState(String(initial.sampleSize));
   const [notify, setNotify] = useState(initial.notifyEmails);
   const [link, setLink] = useState(initial.meetingLink);
@@ -44,10 +49,19 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
     event.preventDefault();
     const basePriceCents = toCents(base);
     const extraPriceCents = toCents(extra);
-    if (basePriceCents === null || extraPriceCents === null) {
+    const marketPrices: Record<string, number> = {};
+    const wrong: Record<string, string> = {};
+    for (const [code, typed] of Object.entries(prices)) {
+      if (!typed.trim()) continue;
+      const cents = toCents(typed);
+      if (cents === null) wrong[`marketPrices.${code}`] = "amount";
+      else marketPrices[code] = cents;
+    }
+    if (basePriceCents === null || extraPriceCents === null || Object.keys(wrong).length) {
       setFields({
         ...(basePriceCents === null && { basePriceCents: "amount" }),
         ...(extraPriceCents === null && { extraPriceCents: "amount" }),
+        ...wrong,
       });
       setFailure("Please check the highlighted fields.");
       return;
@@ -62,6 +76,7 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
           includedQuestions: included,
           extraPriceCents,
           freeQuestions,
+          marketPrices,
           sampleSize: sample,
           notifyEmails: notify,
           meetingLink: link,
@@ -101,6 +116,7 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
             id={`${id}-base`}
             name="base"
             label="Base price (€, excl. VAT)"
+            hint="For markets without a price of their own below."
             inputMode="decimal"
             value={base}
             onChange={(event) => setBase(event.target.value)}
@@ -135,6 +151,35 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
           />
         </div>
         {example && <p className="pf-small mt-4 font-semibold">{example}</p>}
+      </section>
+
+      <section className="pf-card">
+        <h2 className="pf-h2">Prices per market</h2>
+        <p className="pf-small pf-muted mt-1">
+          Each market&rsquo;s base price for standard waves, in euros excluding VAT. A market left empty costs the base price
+          above{toCents(base) !== null ? ` (${euros(toCents(base)!)})` : ""}. Additional questions cost the same in every market.
+          New waves take these prices; a wave already made keeps its own.
+        </p>
+        {AREAS.map((area) => (
+          <fieldset key={area.id} className="mt-6">
+            <legend className="field-label mb-3">{area.name}</legend>
+            <div className="pf-form-grid" data-cols="4">
+              {MARKETS.filter((market) => market.region === area.id).map((market) => (
+                <Field
+                  key={market.code}
+                  id={`${id}-price-${market.code}`}
+                  name={`price-${market.code}`}
+                  label={market.name}
+                  inputMode="decimal"
+                  placeholder={base}
+                  value={prices[market.code] ?? ""}
+                  onChange={(event) => setPrices((current) => ({ ...current, [market.code]: event.target.value }))}
+                  error={fieldMessage(fields[`marketPrices.${market.code}`])}
+                />
+              ))}
+            </div>
+          </fieldset>
+        ))}
       </section>
 
       <section className="pf-card">

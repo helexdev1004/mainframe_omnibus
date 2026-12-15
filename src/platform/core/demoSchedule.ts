@@ -49,7 +49,7 @@ function wave(
     status: "published",
     ...dates,
     sampleSize: DEFAULT_SETTINGS.sampleSize,
-    ...termsFor(type, DEFAULT_SETTINGS),
+    ...termsFor(type, DEFAULT_SETTINGS, market),
     languages: marketLanguages(market),
     notes: "",
     phase: phaseOf(dates, today),

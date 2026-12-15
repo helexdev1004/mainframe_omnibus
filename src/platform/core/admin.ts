@@ -19,7 +19,7 @@ import { isMarket, marketLanguages } from "./markets";
 import { cancelBookingRow, readQuestion } from "./portal";
 import { priceOfQuestion } from "./pricing";
 import { parseDates, parseDays, parseHours } from "./meetingSlots";
-import { getSettings, saveSettings } from "./settings";
+import { basePriceFor, getSettings, saveSettings } from "./settings";
 import { one, type Sql } from "./sql";
 import type {
   AdminBookingRow,
@@ -586,7 +586,12 @@ export async function waves(ctx: Ctx): Promise<AdminWaves> {
   };
 }
 
-function readWave(input: Input, check: Check) {
+/**
+ * A wave's fields. With `marketPrice`, an empty base price is allowed: each
+ * market's own base price is used (see createWaves).
+ */
+function readWave(input: Input, check: Check, { marketPrice = false } = {}) {
+  const noBase = input.basePriceCents === null || input.basePriceCents === "" || input.basePriceCents === undefined;
   const wave = {
     type: check.oneOf("type", ["standard", "free"] as const),
     status: check.oneOf("status", ["published", "draft", "cancelled"] as const),
@@ -595,7 +600,7 @@ function readWave(input: Input, check: Check) {
     fieldworkEnd: check.day("fieldworkEnd"),
     deliveryDate: check.day("deliveryDate"),
     sampleSize: check.int("sampleSize", { min: 1, max: 1_000_000 }),
-    basePriceCents: check.int("basePriceCents"),
+    basePriceCents: marketPrice && noBase ? null : check.int("basePriceCents"),
     includedQuestions: check.int("includedQuestions", { min: 1, max: 100 }),
     extraPriceCents: check.int("extraPriceCents"),
     maxQuestions:
@@ -616,7 +621,7 @@ const WAVE_COLUMNS = `type = ?, status = ?, questions_due = ?, fieldwork_start =
   delivery_date = ?, sample_size = ?, base_price_cents = ?, included_questions = ?,
   extra_price_cents = ?, max_questions = ?, notes = ?`;
 
-const waveValues = (wave: ReturnType<typeof readWave>) => [
+const waveValues = (wave: ReturnType<typeof readWave> & { basePriceCents: number }) => [
   wave.type,
   wave.status,
   wave.questionsDue,
@@ -643,26 +648,32 @@ function readLanguages(input: Input, check: Check, fallback: string[]) {
   return codes;
 }
 
-/** Creates the same wave in one or several markets. */
+/**
+ * Creates the same wave in one or several markets. Without a base price,
+ * each market gets its own (Settings → prices per market).
+ */
 export async function createWaves(ctx: Ctx, input: Input) {
   await requireAdmin(ctx);
   const check = new Check(input);
   const markets = Array.isArray(input.markets) ? [...new Set(input.markets)].filter(isMarket) : [];
   if (!markets.length) check.fail("markets", "required");
-  const wave = readWave(input, check);
+  const wave = readWave(input, check, { marketPrice: true });
   check.done();
+  const settings = await getSettings(ctx.sql);
 
   const ids: string[] = [];
   await ctx.sql.tx(async (sql) => {
     for (const market of markets) {
       const id = newId();
       ids.push(id);
+      const basePriceCents =
+        wave.basePriceCents ?? (wave.type === "free" ? 0 : basePriceFor(market, settings));
       await sql.run(
         `insert into waves (id, market, languages, created_at, type, status, questions_due,
            fieldwork_start, fieldwork_end, delivery_date, sample_size, base_price_cents,
            included_questions, extra_price_cents, max_questions, notes)
          values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, market, marketLanguages(market).join(","), ctx.now.toISOString(), ...waveValues(wave)],
+        [id, market, marketLanguages(market).join(","), ctx.now.toISOString(), ...waveValues({ ...wave, basePriceCents })],
       );
     }
   });
@@ -678,7 +689,8 @@ export async function updateWave(ctx: Ctx, input: Input) {
   const languages = readLanguages(input, check, existing.languages.split(","));
   check.done();
   await ctx.sql.run(`update waves set ${WAVE_COLUMNS}, languages = ? where id = ?`, [
-    ...waveValues(wave),
+    // a changed wave always has a base price (readWave requires one here)
+    ...waveValues({ ...wave, basePriceCents: wave.basePriceCents ?? existing.base_price_cents }),
     languages.join(","),
     existing.id,
   ]);
@@ -916,6 +928,30 @@ export async function settings(ctx: Ctx): Promise<Settings> {
   return getSettings(ctx.sql);
 }
 
+/**
+ * Base prices by market, in cents: { "at": 53000, … }. A market left out
+ * (or empty) costs the general base price. Errors are "marketPrices.<code>".
+ */
+function readMarketPrices(input: Input, check: Check): Record<string, number> {
+  const raw = input.marketPrices;
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    check.fail("marketPrices", "option");
+    return {};
+  }
+  const prices: Record<string, number> = {};
+  for (const [code, value] of Object.entries(raw as Input)) {
+    if (value === "" || value === null || value === undefined) continue;
+    const cents = typeof value === "number" ? value : Number(value);
+    if (!isMarket(code) || !Number.isInteger(cents) || cents < 0 || cents > 10_000_000) {
+      check.fail(`marketPrices.${code}`, "amount");
+      continue;
+    }
+    prices[code] = cents;
+  }
+  return prices;
+}
+
 export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> {
   await requireAdmin(ctx);
   const check = new Check(input);
@@ -924,6 +960,7 @@ export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> 
     includedQuestions: check.int("includedQuestions", { min: 1, max: 100 }),
     extraPriceCents: check.int("extraPriceCents"),
     freeQuestions: check.int("freeQuestions", { min: 1, max: 100 }),
+    marketPrices: readMarketPrices(input, check),
     sampleSize: check.int("sampleSize", { min: 1, max: 1_000_000 }),
     notifyEmails: check.text("notifyEmails", { min: 0, max: 500 }),
     meetingLink: check.text("meetingLink", { min: 0, max: 300 }),

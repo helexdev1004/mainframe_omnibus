@@ -6,8 +6,24 @@ import type { Settings } from "./types";
 // wave keeps the price terms it was created with. The meeting settings say
 // when visitors can book a meeting (see ./meetingSlots.ts).
 
+/**
+ * Base prices that differ by market, in cents (the client's cost sheet,
+ * December 2026; only the first rows had reached us). A market not listed
+ * here costs `basePriceCents`.
+ */
+export const DEFAULT_MARKET_PRICES: Record<string, number> = {
+  at: 53_000,
+  be: 53_000,
+  bg: 47_000,
+  hr: 53_000,
+  cz: 47_000,
+  dk: 53_000,
+  ee: 80_500,
+};
+
 export const DEFAULT_SETTINGS: Settings = {
   basePriceCents: DEFAULT_TERMS.standard.basePriceCents,
+  marketPrices: DEFAULT_MARKET_PRICES,
   includedQuestions: DEFAULT_TERMS.standard.includedQuestions,
   extraPriceCents: DEFAULT_TERMS.standard.extraPriceCents,
   freeQuestions: DEFAULT_TERMS.free.includedQuestions,
@@ -45,7 +61,22 @@ export async function getSettings(sql: Sql): Promise<Settings> {
     if (stored.has(key) && Number.isInteger(value)) settings[key] = value;
   }
   for (const key of TEXTS) settings[key] = stored.get(key) ?? DEFAULT_SETTINGS[key];
+  const prices = stored.get("marketPrices");
+  if (prices) settings.marketPrices = readPrices(prices) ?? DEFAULT_SETTINGS.marketPrices;
   return settings;
+}
+
+/** The stored base prices by market: { "at": 53000, … }; null if unreadable. */
+function readPrices(json: string): Record<string, number> | null {
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+    return Object.fromEntries(
+      Object.entries(parsed).filter(([, cents]) => Number.isInteger(cents) && (cents as number) >= 0),
+    ) as Record<string, number>;
+  } catch {
+    return null;
+  }
 }
 
 export async function saveSettings(sql: Sql, settings: Settings) {
@@ -53,16 +84,21 @@ export async function saveSettings(sql: Sql, settings: Settings) {
     await sql.run(
       `insert into settings (key, value) values (?, ?)
        on conflict (key) do update set value = excluded.value`,
-      [key, String(value)],
+      [key, typeof value === "object" ? JSON.stringify(value) : String(value)],
     );
   }
 }
 
+/** A market's base price for a standard wave. */
+export const basePriceFor = (market: string, settings: Settings) =>
+  settings.marketPrices[market] ?? settings.basePriceCents;
+
 /**
- * The price terms a new wave of this type starts with. A free wave's first
- * questions cost nothing; those after them cost the usual extra price.
+ * The price terms a new wave of this type starts with, in `market`. A free
+ * wave's first questions cost nothing; those after them cost the usual extra
+ * price. A standard wave's base price depends on the market.
  */
-export function termsFor(type: "free" | "standard", settings: Settings) {
+export function termsFor(type: "free" | "standard", settings: Settings, market: string) {
   return type === "free"
     ? {
         basePriceCents: 0,
@@ -71,7 +107,7 @@ export function termsFor(type: "free" | "standard", settings: Settings) {
         maxQuestions: null,
       }
     : {
-        basePriceCents: settings.basePriceCents,
+        basePriceCents: basePriceFor(market, settings),
         includedQuestions: settings.includedQuestions,
         extraPriceCents: settings.extraPriceCents,
         maxQuestions: null,
