@@ -17,6 +17,7 @@ import { openLibsql } from "./libsql";
 /*   APP_URL              the site's public address, for links in emails
 /*   ADMIN_EMAIL / ADMIN_PASSWORD   the first admin account            */
 /*   RESEND_API_KEY / EMAIL_FROM    to really send emails (resend.com) */
+/*   EMAIL_REPLY_TO       where answers to those emails go (optional)  */
 /*   SEED_DEMO_DATA       "true" fills an empty database with samples  */
 /* ------------------------------------------------------------------ */
 
@@ -50,6 +51,8 @@ const deliver: Deliver | null = process.env.RESEND_API_KEY
         body: JSON.stringify({
           from: process.env.EMAIL_FROM ?? "mainframe omnibus <onboarding@resend.dev>",
           to: [email.to],
+          // where answers go: the sending domain may have no mailbox of its own
+          ...(process.env.EMAIL_REPLY_TO && { reply_to: process.env.EMAIL_REPLY_TO }),
           subject: email.subject,
           text: email.text,
         }),

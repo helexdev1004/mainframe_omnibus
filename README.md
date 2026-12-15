@@ -55,6 +55,7 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 | `SITE_URL` | The site's public address again, read when the site is built: each page then tells search engines where its other language versions are. Redeploy after changing it |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin account |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails. Without a key, emails are recorded but not sent |
+| `EMAIL_REPLY_TO` | Optional: where answers to the platform's emails go, when the sending address has no mailbox |
 | `CAL_WEBHOOK_SECRET` | The secret of the Cal.com webhook that reports bookings (see "Meetings on Cal.com"). Without it, Cal.com's reports are refused |
 | `SEED_DEMO_DATA` | `true` fills an empty database with sample data (default: on in development, off in production) |
 | `PLATFORM_MODE` | `demo` builds the in-browser demo without GitHub Pages' settings |
