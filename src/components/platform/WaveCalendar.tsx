@@ -21,11 +21,24 @@ const SWATCH = {
   start: "#141414",
   end: "rgb(17 17 17 / 0.1)",
   delivery: "#cfe8c8",
+  booked: "#141414",
+  open: "var(--color-sun)",
+  results: "#cfe8c8",
+  past: "rgb(17 17 17 / 0.1)",
 } as const;
 
 /**
- * The waves on a month calendar: each wave's four dates, in four colours.
- * A date of a wave that `canOpen` leads to it (to book it).
+ * The waves on a month calendar.
+ *
+ * · "dates" (the mainframe team): each wave's four dates, in four colours.
+ * · "status" (clients and visitors): each wave once, on the day its
+ *   questions are due, coloured by where it stands for this team – black
+ *   when the team booked it, yellow while it is open, grey once it closed
+ *   unbooked – plus, for the team's own waves, the day the results are
+ *   ready, in green. "(free)" follows a free wave's name, and a padlock
+ *   marks a wave that can no longer be booked.
+ *
+ * A wave that `canOpen` leads to its page (to book it) when clicked.
  */
 export default function WaveCalendar({
   waves,
@@ -34,6 +47,8 @@ export default function WaveCalendar({
   t,
   onOpen,
   canOpen = () => true,
+  mode = "dates",
+  isBooked,
 }: {
   waves: Wave[];
   /** market names in this language, by market code */
@@ -42,21 +57,62 @@ export default function WaveCalendar({
   t: Copy;
   onOpen?: (wave: Wave) => void;
   canOpen?: (wave: Wave) => boolean;
+  mode?: "dates" | "status";
+  /** whether the team booked this wave; absent for visitors */
+  isBooked?: (wave: Wave) => boolean;
 }) {
-  const items: BoardItem[] = waves.flatMap((wave) =>
-    DATES.map(([field, kind]) => {
-      const name = names[wave.market] ?? wave.market.toUpperCase();
-      return {
-        key: `${wave.id}-${kind}`,
-        day: wave[field],
-        label: name,
-        title: `${t.legend[kind]}: ${name}`,
-        kind,
-        flag: wave.market,
-        onOpen: onOpen && canOpen(wave) ? () => onOpen(wave) : undefined,
-      };
-    }),
-  );
+  const nameOf = (wave: Wave) => names[wave.market] ?? wave.market.toUpperCase();
+  const open = (wave: Wave) => (onOpen && canOpen(wave) ? () => onOpen(wave) : undefined);
+
+  const items: BoardItem[] =
+    mode === "dates"
+      ? waves.flatMap((wave) =>
+          DATES.map(([field, kind]) => ({
+            key: `${wave.id}-${kind}`,
+            day: wave[field],
+            label: nameOf(wave),
+            title: `${t.legend[kind]}: ${nameOf(wave)}`,
+            kind,
+            flag: wave.market,
+            onOpen: open(wave),
+          })),
+        )
+      : waves.flatMap((wave) => {
+          const name = nameOf(wave);
+          const booked = isBooked?.(wave) ?? false;
+          const locked = wave.phase !== "open";
+          const kind = booked ? "booked" : locked ? "past" : "open";
+          const suffix = wave.type === "free" ? `(${t.free})` : undefined;
+          const status = [t.status[kind], locked ? t.closed : ""].filter(Boolean).join(" · ");
+          const main: BoardItem = {
+            key: `${wave.id}-due`,
+            day: wave.questionsDue,
+            label: name,
+            suffix,
+            title: `${name}${suffix ? ` ${suffix}` : ""} – ${t.legend.due} – ${status}`,
+            kind,
+            locked,
+            flag: wave.market,
+            onOpen: open(wave),
+          };
+          if (!booked) return [main];
+          const results: BoardItem = {
+            key: `${wave.id}-results`,
+            day: wave.deliveryDate,
+            label: name,
+            suffix,
+            title: `${name} – ${t.status.results}`,
+            kind: "results",
+            flag: wave.market,
+            onOpen: open(wave),
+          };
+          return [main, results];
+        });
+
+  const legend: (keyof typeof SWATCH)[] =
+    mode === "dates" ? ["due", "start", "end", "delivery"] : isBooked ? ["booked", "open", "results", "past"] : ["open", "past"];
+  const legendText = (kind: keyof typeof SWATCH) =>
+    kind === "due" || kind === "start" || kind === "end" || kind === "delivery" ? t.legend[kind] : t.status[kind];
 
   return (
     <MonthBoard
@@ -64,9 +120,9 @@ export default function WaveCalendar({
       locale={locale}
       month={todayIn(new Date()).slice(0, 7)}
       labels={{ previous: t.previous, next: t.next, empty: t.noDates }}
-      legend={(["due", "start", "end", "delivery"] as const).map((kind) => (
+      legend={legend.map((kind) => (
         <span key={kind} style={{ "--swatch": SWATCH[kind] } as React.CSSProperties}>
-          {t.legend[kind]}
+          {legendText(kind)}
         </span>
       ))}
     />

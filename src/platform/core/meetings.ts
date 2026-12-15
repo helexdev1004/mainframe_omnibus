@@ -43,10 +43,13 @@ const takenTimes = (sql: Sql) =>
 /** The free times visitors can choose from. */
 export async function slots(ctx: Ctx): Promise<MeetingSlots> {
   const settings = await getSettings(ctx.sql);
+  const link = settings.meetingLink.trim() || null;
   return {
     timeZone: MEETING_TIME_ZONE,
     minutes: settings.meetingMinutes,
-    days: meetingSlots(settings, ctx.now, await takenTimes(ctx.sql)),
+    // with an outside booking page, this calendar is not offered
+    days: link ? [] : meetingSlots(settings, ctx.now, await takenTimes(ctx.sql)),
+    link,
   };
 }
 

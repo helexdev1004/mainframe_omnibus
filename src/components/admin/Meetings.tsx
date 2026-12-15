@@ -10,7 +10,7 @@ import { meetingTime } from "@/platform/format";
 import { Check } from "../Icons";
 import { Mail } from "../platform/icons";
 import MonthBoard from "../platform/MonthBoard";
-import { Dialog, LoadProblem, Loading } from "../platform/ui";
+import { Dialog, LoadProblem, Loading, Note } from "../platform/ui";
 import { errorMessage, Failure, Head, moment, type AdminView } from "./common";
 
 const FORMATS = { video: "Video call", phone: "Phone call" } as const;
@@ -161,9 +161,22 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
         lede="Meetings visitors booked in the calendar on the “Book a meeting” page, and requests that still need a time. Times are Central European Time."
       >
         <a {...route.link({ tab: "settings" })} className="btn pf-btn-plain pf-btn">
-          Availability settings
+          Meeting settings
         </a>
       </Head>
+
+      {settings.link && (
+        <Note className="mb-8">
+          <p>
+            Visitors book meetings on your booking page,{" "}
+            <a href={settings.link} target="_blank" rel="noopener noreferrer" className="font-bold underline">
+              {settings.link.replace(/^https:\/\//, "")}
+            </a>
+            , shown inside the “Book a meeting” page. Those meetings are in Cal.com, not listed here. Below are only
+            meetings booked with the platform’s own calendar.
+          </p>
+        </Note>
+      )}
 
       {failure && <Failure message={failure} />}
 

@@ -62,6 +62,7 @@ export const platformDe: PlatformDictionary = {
     howVideo: "Den Link zum Videogespräch senden wir Ihnen vor dem Termin per E-Mail.",
     howPhone: "Wir rufen Sie unter dieser Nummer an: {phone}.",
     calendarTitle: "Termin mit mainframe",
+    openExternal: "Kalender in neuem Tab öffnen",
     booked: {
       title: "Termin gebucht",
       body: "Vielen Dank, {name}. Ihr Termin: {when}. Die Details haben wir an {email} gesendet.",
@@ -87,6 +88,14 @@ export const platformDe: PlatformDictionary = {
       end: "Feldende",
       delivery: "Ergebnisse",
     },
+    status: {
+      booked: "Von Ihrem Team gebucht",
+      open: "Buchbar",
+      results: "Ergebnisse verfügbar",
+      past: "Geschlossen, nicht gebucht",
+    },
+    free: "kostenlos",
+    closed: "Buchung geschlossen",
     noDates: "In diesem Monat keine Wellentermine.",
     addToCalendar: "Zum Kalender hinzufügen",
   },

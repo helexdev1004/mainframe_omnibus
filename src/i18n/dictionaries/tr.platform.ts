@@ -64,6 +64,7 @@ export const platformTr: PlatformDictionary = {
     howVideo: "Görüşmeye katılma bağlantısını toplantıdan önce size e-postayla göndereceğiz.",
     howPhone: "Sizi şu numaradan arayacağız: {phone}.",
     calendarTitle: "mainframe ile toplantı",
+    openExternal: "Takvimi yeni sekmede aç",
     booked: {
       title: "Toplantınız ayırtıldı",
       body: "Teşekkürler, {name}. Toplantınız: {when}. Ayrıntıları şu adrese gönderdik: {email}",
@@ -89,6 +90,14 @@ export const platformTr: PlatformDictionary = {
       end: "Saha bitişi",
       delivery: "Sonuçlar",
     },
+    status: {
+      booked: "Ekibiniz rezerve etti",
+      open: "Rezervasyona açık",
+      results: "Sonuçlar hazır",
+      past: "Kapandı, rezerve edilmedi",
+    },
+    free: "ücretsiz",
+    closed: "Rezervasyon kapandı",
     noDates: "Bu ay dalga tarihi yok.",
     addToCalendar: "Takvime ekle",
   },

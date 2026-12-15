@@ -500,6 +500,23 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(afterCancel.bookings.find((row) => row.id === detail.bookings[0].id)?.status, "cancelled");
     });
 
+    test("meetings are booked on Ray's Cal.com page; an admin can switch to the own calendar", async () => {
+      await everyone();
+      const { data: slots } = await call<MeetingSlots>(null, "GET /public/meeting-slots");
+      assert.equal(slots.link, "https://cal.com/raycho-garnenkov/30min");
+      assert.deepEqual(slots.days, []);
+      const { data: current } = await call<Settings>(admin, "GET /admin/settings");
+      await assert.rejects(
+        call(admin, "POST /admin/settings", { ...current, meetingLink: "cal.com/someone" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.meetingLink === "link",
+      );
+      // without a booking page, the platform's own calendar is offered (the tests below use it)
+      await call(admin, "POST /admin/settings", { ...current, meetingLink: "" });
+      const { data: own } = await call<MeetingSlots>(null, "GET /public/meeting-slots");
+      assert.equal(own.link, null);
+      assert.ok(own.days.length > 0);
+    });
+
     test("a meeting request reaches the team, and an admin marks it arranged", async () => {
       await everyone();
       const visitor = {
@@ -529,7 +546,7 @@ for (const [name, open] of Object.entries(databases)) {
       assert.match((await lastEmail("alex.morgan@mainframe.eu")).subject, /^Meeting request: Jan Kowalski, Wisła Foods/);
 
       const { data: dashboard } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
-      assert.equal(dashboard.stats.pendingMeetings, 1); // Jan's: the sample meeting was booked in the calendar
+      assert.equal(dashboard.stats.pendingMeetings, 1); // Jan's
       assert.ok(dashboard.notifications.some((item) => item.kind === "meeting.new" && item.detail.name === "Jan Kowalski"));
 
       await fails("forbidden", call(anna, "GET /admin/meetings"));
@@ -559,10 +576,9 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(slots.days[0].date, "2026-12-14");
       assert.deepEqual(slots.days[0].times.slice(0, 2).map((slot) => slot.time), ["11:00", "11:30"]);
       assert.equal(slots.days[0].times[0].startsAt, "2026-12-14T10:00:00.000Z");
-      // weekdays only, and the sample meeting's time (the third, Monday 13:00) is taken
+      // weekdays only; after the lunch break, Monday from 13:00
       assert.ok(slots.days.every((day) => ![0, 6].includes(new Date(`${day.date}T12:00:00Z`).getUTCDay())));
-      assert.ok(!free.some((slot) => slot.startsAt === "2026-12-14T12:00:00.000Z"));
-      assert.ok(free.some((slot) => slot.startsAt === "2026-12-14T12:30:00.000Z"));
+      assert.equal(slots.days[0].times[2].startsAt, "2026-12-14T12:00:00.000Z");
 
       const visitor = {
         firstName: "Eva",

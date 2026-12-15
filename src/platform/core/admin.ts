@@ -62,6 +62,16 @@ import {
 /* ------------------------------------------------------------------ */
 /* Dashboard                                                           */
 /* ------------------------------------------------------------------ */
+/** An https address, such as a Cal.com booking page. */
+const isWebLink = (value: string) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname.includes(".");
+  } catch {
+    return false;
+  }
+};
+
 const count = async (sql: Sql, query: string, args: string[] = []) =>
   (await one<{ count: number }>(sql, query, args))?.count ?? 0;
 
@@ -916,6 +926,7 @@ export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> 
     freeQuestions: check.int("freeQuestions", { min: 1, max: 100 }),
     sampleSize: check.int("sampleSize", { min: 1, max: 1_000_000 }),
     notifyEmails: check.text("notifyEmails", { min: 0, max: 500 }),
+    meetingLink: check.text("meetingLink", { min: 0, max: 300 }),
     meetingDays: check.text("meetingDays", { min: 0, max: 40 }),
     meetingHours: check.text("meetingHours", { min: 0, max: 200 }),
     meetingMinutes: check.int("meetingMinutes", { min: 10, max: 240 }),
@@ -927,6 +938,8 @@ export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> 
   if (addresses.some((address) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))) {
     check.fail("notifyEmails", "email");
   }
+  // an outside booking page must be a web address the visitor's browser can open
+  if (next.meetingLink && !isWebLink(next.meetingLink)) check.fail("meetingLink", "link");
   // no days means no meetings can be booked online, which is allowed
   const days = [...parseDays(next.meetingDays)].sort();
   const hours = next.meetingHours.trim() ? parseHours(next.meetingHours) : [];

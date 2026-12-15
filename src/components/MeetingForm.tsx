@@ -10,6 +10,7 @@ import { downloadIcs } from "@/platform/ics";
 import Field from "./Field";
 import { Alert, ArrowRight, Check } from "./Icons";
 import { Calendar } from "./platform/icons";
+import CalBooking from "./platform/CalBooking";
 import SlotPicker from "./platform/SlotPicker";
 import { TextArea } from "./platform/ui";
 
@@ -54,6 +55,7 @@ export default function MeetingForm({
   register,
   errors,
   optional,
+  loading,
   locale,
   homeHref,
 }: {
@@ -66,6 +68,8 @@ export default function MeetingForm({
   errors: Dictionary["errors"];
   /** the word "optional", beside fields that may stay empty */
   optional: string;
+  /** "Loading…", while an outside calendar loads */
+  loading: string;
   /** the page's language: the confirmation email uses it */
   locale: string;
   homeHref: string;
@@ -193,6 +197,21 @@ export default function MeetingForm({
       setBusy(false);
     }
   };
+
+  // until the platform says how meetings are booked, a loading card (not a
+  // glimpse of a form that may not be used)
+  if (slots === null && !slotsFailed) {
+    return (
+      <div className="auth-panel cal-panel" aria-busy="true">
+        <p className="cal-loading">{loading}</p>
+      </div>
+    );
+  }
+
+  // the team books meetings on an outside page (Cal.com): show that instead
+  if (slots?.link) {
+    return <CalBooking link={slots.link} openLabel={t.openExternal} loadingLabel={loading} />;
+  }
 
   if (sent) {
     const how = sent.format === "video" ? t.howVideo : t.howPhone.replace("{phone}", () => sent.phone);

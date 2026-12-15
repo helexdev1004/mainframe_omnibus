@@ -156,6 +156,8 @@ export type Settings = {
   sampleSize: number;
   /** who is emailed about requests and bookings; empty = every admin */
   notifyEmails: string;
+  /** an outside booking page (Cal.com) for "Book a meeting"; empty = the calendar below */
+  meetingLink: string;
   /** days visitors can book a meeting on: "1,2,3,4,5" (1 = Monday … 7 = Sunday) */
   meetingDays: string;
   /** hours on those days, Central European Time: "09:00-12:00, 13:00-17:00" */
@@ -178,6 +180,11 @@ export type MeetingSlots = {
   timeZone: string;
   minutes: number;
   days: SlotDay[];
+  /**
+   * An outside booking page (Cal.com) the team uses instead of this
+   * calendar; `days` is then empty. Null when meetings are booked here.
+   */
+  link: string | null;
 };
 
 export type AdminWaveRow = Wave & { bookings: number; questions: number; totalCents: number };

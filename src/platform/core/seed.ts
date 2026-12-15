@@ -317,7 +317,9 @@ export async function seedDemo(ctx: Ctx) {
   );
 
   // a prospect who booked a meeting in the calendar: the third free time,
-  // so the first ones stay free for whoever tries the demo
+  // so the first ones stay free for whoever tries the demo. Only when the
+  // platform's own calendar is used: with a booking page (Cal.com, the
+  // default) there are no free times here, and no sample meeting.
   const free = (await meetings.slots(ctx)).days.flatMap((day) => day.times);
   if (free.length > 2) {
     await meetings.requestMeeting(

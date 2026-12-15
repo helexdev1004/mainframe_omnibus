@@ -21,6 +21,13 @@ function Icon({ size = 20, children, strokeWidth = 1.9, ...props }: IconProps) {
   );
 }
 
+export const Lock = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+  </Icon>
+);
+
 export const Plus = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 5v14M5 12h14" />

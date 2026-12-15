@@ -47,6 +47,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   name: "Use letters only.",
   amount: "Enter an amount, like 470.00",
   hours: "Write the hours as ranges, like 09:00-12:00, 13:00-17:00",
+  link: "Enter a full address starting with https://, like https://cal.com/your-name/30min",
 };
 
 /** The message under a field, from the platform's code for what is wrong with it. */

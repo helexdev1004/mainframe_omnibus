@@ -29,6 +29,7 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
   const [freeQuestions, setFreeQuestions] = useState(String(initial.freeQuestions));
   const [sample, setSample] = useState(String(initial.sampleSize));
   const [notify, setNotify] = useState(initial.notifyEmails);
+  const [link, setLink] = useState(initial.meetingLink);
   const [days, setDays] = useState(() => new Set(initial.meetingDays.split(",").filter(Boolean)));
   const [hours, setHours] = useState(initial.meetingHours);
   const [minutes, setMinutes] = useState(String(initial.meetingMinutes));
@@ -63,6 +64,7 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
           freeQuestions,
           sampleSize: sample,
           notifyEmails: notify,
+          meetingLink: link,
           meetingDays: [...days].sort().join(","),
           meetingHours: hours,
           meetingMinutes: minutes,
@@ -155,10 +157,28 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
       </section>
 
       <section className="pf-card">
-        <h2 className="pf-h2">Meeting availability</h2>
+        <h2 className="pf-h2">Meetings</h2>
         <p className="pf-small pf-muted mt-1">
-          When visitors can book a meeting in the calendar on the “Book a meeting” page. Times are Central European
-          Time. With no days ticked, visitors write when suits them instead and you agree a time by email.
+          How visitors book a meeting on the “Book a meeting” page.
+        </p>
+        <div className="mt-5">
+          <Field
+            id={`${id}-link`}
+            name="meetingLink"
+            label="Booking page"
+            inputMode="url"
+            placeholder="https://cal.com/your-name/30min"
+            value={link}
+            onChange={(event) => setLink(event.target.value)}
+            error={fieldMessage(fields.meetingLink)}
+            hint="A Cal.com page is shown inside the “Book a meeting” page; visitors book there, and Cal.com sends the confirmation and the Teams link. Leave empty to use the calendar below instead."
+          />
+        </div>
+        <h3 className="mt-8 text-[15px] font-bold">Our own calendar</h3>
+        <p className="pf-small pf-muted mt-1">
+          {link.trim()
+            ? "Not used while there is a booking page above."
+            : "When visitors can book a meeting. Times are Central European Time. With no days ticked, visitors write when suits them instead and you agree a time by email."}
         </p>
         <fieldset className="mt-5">
           <legend className="field-label">Days</legend>

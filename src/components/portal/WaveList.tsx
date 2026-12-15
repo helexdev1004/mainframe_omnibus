@@ -66,6 +66,8 @@ export default function WaveList(props: ViewProps) {
           names={names}
           locale={locale}
           t={t.calendar}
+          mode="status"
+          isBooked={(wave) => bookedBy.has(wave.id)}
           onOpen={(wave) => route.go({ view: "wave", id: wave.id })}
         />
       )}

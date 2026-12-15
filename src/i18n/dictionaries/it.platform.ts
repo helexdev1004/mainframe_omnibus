@@ -64,6 +64,7 @@ export const platformIt: PlatformDictionary = {
     howVideo: "Prima dell’incontro ti invieremo via e-mail il link per partecipare alla chiamata.",
     howPhone: "Ti chiameremo a questo numero: {phone}.",
     calendarTitle: "Incontro con mainframe",
+    openExternal: "Apri il calendario in una nuova scheda",
     booked: {
       title: "Incontro prenotato",
       body: "Grazie, {name}. Il tuo incontro: {when}. Abbiamo inviato i dettagli a {email}.",
@@ -89,6 +90,14 @@ export const platformIt: PlatformDictionary = {
       end: "Fine fieldwork",
       delivery: "Risultati",
     },
+    status: {
+      booked: "Prenotata dal tuo team",
+      open: "Aperta alle prenotazioni",
+      results: "Risultati pronti",
+      past: "Chiusa, non prenotata",
+    },
+    free: "gratuita",
+    closed: "Prenotazioni chiuse",
     noDates: "Nessuna data di rilevazione questo mese.",
     addToCalendar: "Aggiungi al calendario",
   },

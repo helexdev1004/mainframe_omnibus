@@ -13,6 +13,8 @@ export const DEFAULT_SETTINGS: Settings = {
   freeQuestions: DEFAULT_TERMS.free.includedQuestions,
   sampleSize: 1000,
   notifyEmails: "",
+  // Ray's Cal.com page: visitors book a 30-minute Teams call there
+  meetingLink: "https://cal.com/raycho-garnenkov/30min",
   meetingDays: "1,2,3,4,5",
   meetingHours: "09:00-12:00, 13:00-17:00",
   meetingMinutes: 30,
@@ -32,7 +34,7 @@ const NUMBERS = [
   "meetingWeeksAhead",
 ] as const;
 
-const TEXTS = ["notifyEmails", "meetingDays", "meetingHours", "meetingClosedDates"] as const;
+const TEXTS = ["notifyEmails", "meetingLink", "meetingDays", "meetingHours", "meetingClosedDates"] as const;
 
 export async function getSettings(sql: Sql): Promise<Settings> {
   const rows = await sql.all<{ key: string; value: string }>(`select key, value from settings`);

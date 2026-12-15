@@ -106,6 +106,7 @@ export default function ScheduleList({
           names={names}
           locale={locale}
           t={t.calendar}
+          mode="status"
           onOpen={book}
           canOpen={(wave) => wave.phase === "open"}
         />

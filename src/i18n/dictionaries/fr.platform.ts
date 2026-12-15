@@ -64,6 +64,7 @@ export const platformFr: PlatformDictionary = {
     howVideo: "Nous vous enverrons par e-mail le lien pour rejoindre l’appel avant le rendez-vous.",
     howPhone: "Nous vous appellerons au {phone}.",
     calendarTitle: "Rendez-vous avec mainframe",
+    openExternal: "Ouvrir le calendrier dans un nouvel onglet",
     booked: {
       title: "Rendez-vous réservé",
       body: "Merci, {name}. Votre rendez-vous est fixé au {when}. Nous avons envoyé les détails à {email}.",
@@ -89,6 +90,14 @@ export const platformFr: PlatformDictionary = {
       end: "Fin du terrain",
       delivery: "Résultats",
     },
+    status: {
+      booked: "Réservée par votre équipe",
+      open: "Ouverte à la réservation",
+      results: "Résultats disponibles",
+      past: "Clôturée, non réservée",
+    },
+    free: "gratuite",
+    closed: "Réservations closes",
     noDates: "Aucune date de vague ce mois-ci.",
     addToCalendar: "Ajouter au calendrier",
   },

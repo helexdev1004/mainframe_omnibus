@@ -5,7 +5,7 @@ import { todayIn } from "@/platform/core/dates";
 import { longDate } from "@/platform/format";
 import Flag from "../Flag";
 import { monthGrid, monthTitle, shiftMonth, weekdayNames } from "./calendar";
-import { ChevronLeft, ChevronRight } from "./icons";
+import { ChevronLeft, ChevronRight, Lock } from "./icons";
 
 /** One thing on a day: a wave's date, a meeting. */
 export type BoardItem = {
@@ -14,9 +14,16 @@ export type BoardItem = {
   label: string;
   /** read out and shown on hover: what the short label stands for */
   title: string;
-  /** colour, styled by [data-kind] in platform.css */
-  kind: "due" | "start" | "end" | "delivery" | "meeting";
+  /**
+   * colour, styled by [data-kind] in platform.css: a wave's four dates
+   * (admin), a wave's status for a client, or a meeting
+   */
+  kind: "due" | "start" | "end" | "delivery" | "booked" | "open" | "past" | "results" | "meeting";
   flag?: string;
+  /** after the label, never cut short: "(free)" */
+  suffix?: string;
+  /** shows a padlock after the label: the wave can no longer be booked */
+  locked?: boolean;
   onOpen?: () => void;
 };
 
@@ -54,6 +61,8 @@ export default function MonthBoard({
       <>
         {item.flag && <Flag code={item.flag} size={14} />}
         <span className="truncate">{item.label}</span>
+        {item.suffix && <span className="shrink-0 font-semibold opacity-80">{item.suffix}</span>}
+        {item.locked && <Lock size={13} strokeWidth={2.2} className="ml-auto" />}
       </>
     );
     return item.onOpen ? (

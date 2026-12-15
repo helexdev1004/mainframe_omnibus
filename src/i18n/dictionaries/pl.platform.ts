@@ -64,6 +64,7 @@ export const platformPl: PlatformDictionary = {
     howVideo: "Przed spotkaniem wyślemy Ci e-mailem link do rozmowy.",
     howPhone: "Zadzwonimy pod numer: {phone}.",
     calendarTitle: "Spotkanie z mainframe",
+    openExternal: "Otwórz kalendarz w nowej karcie",
     booked: {
       title: "Spotkanie zarezerwowane",
       body: "Dziękujemy, {name}. Termin spotkania: {when}. Szczegóły wysłaliśmy na adres: {email}.",
@@ -89,6 +90,14 @@ export const platformPl: PlatformDictionary = {
       end: "Koniec realizacji",
       delivery: "Wyniki",
     },
+    status: {
+      booked: "Zarezerwowana przez Twój zespół",
+      open: "Otwarta na rezerwacje",
+      results: "Wyniki gotowe",
+      past: "Zamknięta, bez rezerwacji",
+    },
+    free: "bezpłatna",
+    closed: "Rezerwacja zamknięta",
     noDates: "Brak terminów fal w tym miesiącu.",
     addToCalendar: "Dodaj do kalendarza",
   },

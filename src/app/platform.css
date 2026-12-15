@@ -1921,6 +1921,31 @@ button.pf-wevent:hover {
   color: #1f6b2a;
 }
 
+/* a wave on a client's calendar, by where it stands for the team */
+.pf-wevent[data-kind="booked"] {
+  background: #141414;
+  color: #fff;
+}
+
+.pf-wevent[data-kind="booked"]:hover {
+  box-shadow: inset 0 0 0 1.5px var(--color-sun);
+}
+
+.pf-wevent[data-kind="open"] {
+  background: var(--color-sun);
+  color: #141414;
+}
+
+.pf-wevent[data-kind="results"] {
+  background: #cfe8c8;
+  color: #17521f;
+}
+
+.pf-wevent[data-kind="past"] {
+  background: rgb(17 17 17 / 0.07);
+  color: #6b6858;
+}
+
 .pf-wevent[data-kind="meeting"] {
   background: #141414;
   color: var(--color-sun);

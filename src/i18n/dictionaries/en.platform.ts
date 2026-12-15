@@ -78,6 +78,7 @@ export const platformEn = {
     howVideo: "We will email you the link to join the call before the meeting.",
     howPhone: "We will call you on {phone}.",
     calendarTitle: "Meeting with mainframe",
+    openExternal: "Open the calendar in a new tab",
     booked: {
       title: "Meeting booked",
       body: "Thank you, {name}. Your meeting is on {when}. We have sent the details to {email}.",
@@ -104,6 +105,17 @@ export const platformEn = {
       end: "Fieldwork ends",
       delivery: "Results",
     },
+    // the colours of the waves on a client's calendar
+    status: {
+      booked: "Booked by your team",
+      open: "Open for booking",
+      results: "Results ready",
+      past: "Closed, not booked",
+    },
+    // after a free wave's name, in brackets: "Germany (free)"
+    free: "free",
+    // what the padlock on a wave means
+    closed: "Booking closed",
     noDates: "No wave dates this month.",
     addToCalendar: "Add to calendar",
   },

@@ -45,6 +45,7 @@ export default function MeetingPage({ locale }: { locale: Locale }) {
         register={{ errors: dictionary.register.errors, emailPlaceholder: dictionary.register.emailPlaceholder }}
         errors={dictionary.errors}
         optional={dictionary.common.optional}
+        loading={dictionary.common.loading}
         locale={locale}
         homeHref={pageHref(locale)}
       />

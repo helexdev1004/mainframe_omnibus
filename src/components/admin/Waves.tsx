@@ -19,6 +19,10 @@ const CALENDAR = {
   previous: "Previous month",
   next: "Next month",
   legend: { due: "Questions due", start: "Fieldwork starts", end: "Fieldwork ends", delivery: "Results" },
+  // the team's calendar shows the four dates; these are for clients' calendars
+  status: { booked: "Booked", open: "Open for booking", results: "Results ready", past: "Closed, not booked" },
+  free: "free",
+  closed: "Booking closed",
   noDates: "No wave dates this month.",
   addToCalendar: "Add to calendar",
 };
