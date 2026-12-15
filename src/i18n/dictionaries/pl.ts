@@ -78,13 +78,20 @@ export const pl: Dictionary = {
     eyebrow: "Rynki",
     title: "Insighty konsumenckie",
     accent: "z kluczowych rynków.",
-    body: "Nasze fale omnibusa są realizowane na ponad 20 rynkach w całej Europie. Zadaj te same pytania w wielu krajach, aby porównywać, śledzić i odkrywać istotne różnice między konsumentami.",
+    body: "Nasze fale omnibusa są realizowane na ponad 40 rynkach w Europie, obu Amerykach oraz w regionie Azji i Pacyfiku. Zadaj te same pytania w wielu krajach, aby porównywać, śledzić i odkrywać istotne różnice między konsumentami.",
     list: "Gdzie realizujemy omnibus",
     sample: "n = 1000",
+    areas: {
+      label: "Regiony",
+      europe: "Europa",
+      northAmerica: "Ameryka Północna",
+      southAmerica: "Ameryka Południowa",
+      asiaPacific: "Azja i Pacyfik",
+    },
   },
   why: {
     eyebrow: "Dlaczego zespoły wybierają mainframe",
-    title: "Zaufany partner w badaniach konsumenckich w całej Europie.",
+    title: "Zaufany partner w badaniach konsumenckich – w Europie i poza nią.",
     reasons: [
       {
         title: "Szybko i elastycznie",

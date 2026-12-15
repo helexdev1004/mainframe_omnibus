@@ -463,6 +463,32 @@
     color: rgb(255 255 255 / 0.5);
   }
 
+  /* the four areas above the list of markets */
+  .markets-area {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    font-size: 14px;
+    font-weight: 700;
+    color: rgb(255 255 255 / 0.8);
+    transition:
+      background-color 0.25s,
+      color 0.25s,
+      border-color 0.25s;
+  }
+
+  .markets-area:hover {
+    border-color: var(--color-sun);
+    color: #fff;
+  }
+
+  .markets-area[aria-selected="true"] {
+    border-color: var(--color-sun);
+    background: var(--color-sun);
+    color: #141414;
+  }
+
   .markets-list-label::after {
     content: "";
     flex: 1;

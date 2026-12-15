@@ -1,10 +1,10 @@
-import europe from "@/data/europe.json";
+import data from "@/data/markets.json";
 
 // The markets a wave can run in (the list itself is in
 // scripts/generate-geo.mjs) and the language fieldwork is done in there.
 // Questions must be sent in that language.
 
-export const MARKETS: { code: string; name: string }[] = europe.markets.map((market) => ({
+export const MARKETS: { code: string; name: string }[] = data.markets.map((market) => ({
   code: market.code,
   name: market.name,
 }));
@@ -57,6 +57,24 @@ const LANGUAGES: Record<string, string[]> = {
   ch: ["de", "fr", "it"],
   tr: ["tr"],
   gb: ["en"],
+  // added December 2026. My choice of languages, not yet confirmed by the
+  // client; an admin can change them on each wave
+  ca: ["en", "fr"],
+  us: ["en"],
+  mx: ["es"],
+  br: ["pt"],
+  ar: ["es"],
+  co: ["es"],
+  pe: ["es"],
+  cl: ["es"],
+  au: ["en"],
+  in: ["en", "hi"],
+  jp: ["ja"],
+  kr: ["ko"],
+  my: ["ms", "en"],
+  vn: ["vi"],
+  th: ["th"],
+  id: ["id"],
 };
 
 export const marketLanguages = (code: string) => LANGUAGES[code] ?? ["en"];

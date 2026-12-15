@@ -1,26 +1,38 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import europe from "@/data/europe.json";
+
+/** One area's dot grid, from src/data/regions.json (see scripts/generate-geo.mjs). */
+export type RegionData = {
+  id: string;
+  w: number;
+  h: number;
+  rows: string[];
+  /** each market's capital, in grid cells */
+  markets: { key: string; x: number; y: number }[];
+};
 
 type Dot = { x: number; y: number; kind: string; seed: number; level: number };
 
 const TAU = Math.PI * 2;
 
 // How strongly a dot shows at rest, by what it is (see scripts/generate-geo.mjs)
-const NEIGHBOUR = 0.09; // "," land outside Europe, kept as faint context
+const NEIGHBOUR = 0.09; // "," land outside the area's markets, kept as faint context
 const OTHER_LAND = 0.26; // "-" European land outside the market list
 const MARKET = 0.6; // a letter: one of the markets
 
 /**
- * Dot-matrix map of Europe. Every market is lit; the active one brightens
- * and sends a ripple out from its capital – the 2D sibling of the hero globe.
+ * Dot-matrix map of one area (Europe, North America…). Every market is lit;
+ * the active one brightens and sends a ripple out from its capital – the 2D
+ * sibling of the hero globe.
  */
-export default function EuropeMap({
+export default function RegionMap({
+  region,
   active,
   children,
 }: {
-  /** `key` of the highlighted market in europe.json */
+  region: RegionData;
+  /** `key` of the highlighted market */
   active: string;
   /** label rendered above the active capital */
   children?: React.ReactNode;
@@ -40,7 +52,10 @@ export default function EuropeMap({
     if (!canvas || !ctx) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const { w, rows, markets } = europe;
+    const { w, rows, markets } = region;
+    // outside Europe the whole continent is context: a little brighter, so its
+    // outline still reads around the markets
+    const neighbour = region.id === "europe" ? NEIGHBOUR : 0.14;
 
     const dots: Dot[] = [];
     rows.forEach((row, y) => {
@@ -88,7 +103,7 @@ export default function EuropeMap({
       for (const dot of dots) {
         dot.level += ((dot.kind === key ? 1 : 0) - dot.level) * 0.09;
 
-        let alpha = dot.kind === "," ? NEIGHBOUR : dot.kind === "-" ? OTHER_LAND : MARKET;
+        let alpha = dot.kind === "," ? neighbour : dot.kind === "-" ? OTHER_LAND : MARKET;
         const shimmer =
           0.5 + 0.5 * Math.sin(dot.x * 0.21 + dot.y * 0.13 - t * 1.15 + dot.seed * 0.7);
         alpha *= 0.76 + 0.36 * shimmer;
@@ -169,15 +184,12 @@ export default function EuropeMap({
       resizeObserver.disconnect();
       viewObserver.disconnect();
     };
-  }, []);
+  }, [region]);
 
-  const capital = europe.markets.find((market) => market.key === active);
+  const capital = region.markets.find((market) => market.key === active);
 
   return (
-    <div
-      className="relative w-full"
-      style={{ aspectRatio: `${europe.w} / ${europe.h}` }}
-    >
+    <div className="relative w-full" style={{ aspectRatio: `${region.w} / ${region.h}` }}>
       <canvas
         ref={canvasRef}
         aria-hidden
@@ -188,9 +200,9 @@ export default function EuropeMap({
           className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+18px)] transition-[left,top] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
           style={{
             // kept clear of the sides so the label is never cut off for
-            // markets near the map's edge (Portugal, Ireland, Turkey)
-            left: `clamp(112px, ${((capital.x / europe.w) * 100).toFixed(2)}%, calc(100% - 112px))`,
-            top: `max(46px, ${((capital.y / europe.h) * 100).toFixed(2)}%)`,
+            // markets near the map's edge (Portugal, Ireland, Turkey, Chile)
+            left: `clamp(112px, ${((capital.x / region.w) * 100).toFixed(2)}%, calc(100% - 112px))`,
+            top: `max(46px, ${((capital.y / region.h) * 100).toFixed(2)}%)`,
           }}
         >
           {children}

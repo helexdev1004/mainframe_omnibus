@@ -77,13 +77,20 @@ export const fr: Dictionary = {
     eyebrow: "Marchés",
     title: "Des insights consommateurs",
     accent: "sur les marchés clés.",
-    body: "Nos vagues omnibus sont menées dans plus de 20 marchés en Europe. Posez les mêmes questions dans plusieurs pays pour comparer, suivre et révéler des différences significatives entre consommateurs.",
+    body: "Nos vagues omnibus sont menées dans plus de 40 marchés en Europe, sur le continent américain et en Asie-Pacifique. Posez les mêmes questions dans plusieurs pays pour comparer, suivre et révéler des différences significatives entre consommateurs.",
     list: "Où se déroule l’omnibus",
     sample: "n = 1 000",
+    areas: {
+      label: "Zones",
+      europe: "Europe",
+      northAmerica: "Amérique du Nord",
+      southAmerica: "Amérique du Sud",
+      asiaPacific: "Asie-Pacifique",
+    },
   },
   why: {
     eyebrow: "Pourquoi les équipes choisissent mainframe",
-    title: "Un partenaire de confiance pour les études consommateurs en Europe.",
+    title: "Un partenaire de confiance pour les études consommateurs, en Europe et au-delà.",
     reasons: [
       {
         title: "Rapide et flexible",

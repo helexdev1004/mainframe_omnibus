@@ -76,13 +76,20 @@ export const de: Dictionary = {
     eyebrow: "Märkte",
     title: "Consumer Insights",
     accent: "aus den wichtigsten Märkten.",
-    body: "Unsere Omnibus-Wellen laufen in mehr als 20 Märkten in ganz Europa. Stellen Sie dieselben Fragen in mehreren Ländern, um Unterschiede zwischen Konsumenten zu vergleichen, zu verfolgen und sichtbar zu machen.",
+    body: "Unsere Omnibus-Wellen laufen in mehr als 40 Märkten in Europa, Nord- und Südamerika und im asiatisch-pazifischen Raum. Stellen Sie dieselben Fragen in mehreren Ländern, um Unterschiede zwischen Konsumenten zu vergleichen, zu verfolgen und sichtbar zu machen.",
     list: "Hier läuft der Omnibus",
     sample: "n = 1.000",
+    areas: {
+      label: "Regionen",
+      europe: "Europa",
+      northAmerica: "Nordamerika",
+      southAmerica: "Südamerika",
+      asiaPacific: "Asien-Pazifik",
+    },
   },
   why: {
     eyebrow: "Warum Teams mainframe wählen",
-    title: "Ein verlässlicher Partner für Konsumentenforschung in ganz Europa.",
+    title: "Ein verlässlicher Partner für Konsumentenforschung – in Europa und darüber hinaus.",
     reasons: [
       {
         title: "Schnell und flexibel",

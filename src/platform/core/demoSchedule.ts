@@ -6,19 +6,20 @@ import type { Wave, WaveType } from "./types";
 /* ------------------------------------------------------------------ */
 /* The demonstration schedule                                          */
 /*                                                                     */
-/* A plausible calendar that is always in the future: six waves a      */
+/* A plausible calendar that is always in the future: seven waves a    */
 /* month, each starting on a Monday, plus one wave in field right now. */
 /* It is a pure function of the date, so the demo's pages can show it  */
 /* without starting a database (see ../demo/public.ts), and the demo   */
 /* database is filled with exactly the same waves (./seed.ts).         */
 /* ------------------------------------------------------------------ */
 
+// each month adds one market from outside Europe, as the omnibus now runs there too
 const ROTATION: [string, WaveType][][] = [
-  [["fr", "free"], ["de", "standard"], ["gb", "standard"], ["at", "standard"], ["be", "standard"], ["dk", "free"]],
-  [["cz", "free"], ["es", "standard"], ["sk", "free"], ["hr", "standard"], ["pt", "standard"], ["hu", "standard"]],
-  [["it", "free"], ["pl", "free"], ["nl", "standard"], ["se", "standard"], ["ch", "standard"], ["ro", "standard"]],
-  [["tr", "standard"], ["gr", "free"], ["ie", "standard"], ["fi", "standard"], ["no", "standard"], ["bg", "free"]],
-  [["lt", "free"], ["lv", "standard"], ["ee", "standard"], ["si", "free"], ["rs", "standard"], ["de", "standard"]],
+  [["fr", "free"], ["de", "standard"], ["gb", "standard"], ["at", "standard"], ["be", "standard"], ["dk", "free"], ["us", "standard"]],
+  [["cz", "free"], ["es", "standard"], ["sk", "free"], ["hr", "standard"], ["pt", "standard"], ["hu", "standard"], ["br", "standard"]],
+  [["it", "free"], ["pl", "free"], ["nl", "standard"], ["se", "standard"], ["ch", "standard"], ["ro", "standard"], ["jp", "standard"]],
+  [["tr", "standard"], ["gr", "free"], ["ie", "standard"], ["fi", "standard"], ["no", "standard"], ["bg", "free"], ["au", "standard"]],
+  [["lt", "free"], ["lv", "standard"], ["ee", "standard"], ["si", "free"], ["rs", "standard"], ["de", "standard"], ["mx", "standard"]],
 ];
 
 const FIELDWORK_DAYS = 9; // Monday to the Wednesday of the following week

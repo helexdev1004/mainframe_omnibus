@@ -26,16 +26,19 @@ const load = (file) =>
 
 /* ------------------------------------------------------------------ */
 /* The markets the omnibus runs in – the single source for the site.   */
-/* It feeds the globe's highlight, the Europe map and the list in the  */
-/* Markets section (which reads it back from europe.json).             */
+/* It feeds the globe's highlight, the area maps and the lists in the  */
+/* Markets section (which reads them back from markets.json and        */
+/* regions.json).                                                      */
 /*                                                                     */
 /* To add a market: add a line here, add its flag to                   */
-/* src/components/Flag.tsx, then run `npm run geo`.                    */
+/* src/components/Flag.tsx and its fieldwork language to                */
+/* src/platform/core/markets.ts, then run `npm run geo`.               */
 /*                                                                     */
 /* code: ISO 3166-1 alpha-2 (also the flag's name) · iso: the numeric  */
-/* code world-atlas uses · at: the capital as [longitude, latitude]    */
+/* code world-atlas uses · at: the capital as [longitude, latitude] ·  */
+/* region: which area map it is on (see REGIONS below)                 */
 /* ------------------------------------------------------------------ */
-const MARKETS = [
+const EUROPE = [
   { code: "at", iso: 40, name: "Austria", capital: "Vienna", at: [16.37, 48.21] },
   { code: "be", iso: 56, name: "Belgium", capital: "Brussels", at: [4.35, 50.85] },
   { code: "bg", iso: 100, name: "Bulgaria", capital: "Sofia", at: [23.32, 42.7] },
@@ -65,9 +68,37 @@ const MARKETS = [
   { code: "ch", iso: 756, name: "Switzerland", capital: "Bern", at: [7.45, 46.95] },
   { code: "tr", iso: 792, name: "Turkey", capital: "Ankara", at: [32.86, 39.93] },
   { code: "gb", iso: 826, name: "United Kingdom", capital: "London", at: [-0.13, 51.51] },
-];
+].map((market) => ({ ...market, region: "europe" }));
 
-// One character per market in the Europe mask: A–Z, then a–z.
+// added December 2026, at the client's request
+const NORTH_AMERICA = [
+  { code: "ca", iso: 124, name: "Canada", capital: "Ottawa", at: [-75.7, 45.42] },
+  { code: "us", iso: 840, name: "United States", capital: "Washington", at: [-77.04, 38.91] },
+  { code: "mx", iso: 484, name: "Mexico", capital: "Mexico City", at: [-99.13, 19.43] },
+].map((market) => ({ ...market, region: "north-america" }));
+
+const SOUTH_AMERICA = [
+  { code: "br", iso: 76, name: "Brazil", capital: "Brasília", at: [-47.88, -15.79] },
+  { code: "ar", iso: 32, name: "Argentina", capital: "Buenos Aires", at: [-58.38, -34.6] },
+  { code: "co", iso: 170, name: "Colombia", capital: "Bogotá", at: [-74.07, 4.71] },
+  { code: "pe", iso: 604, name: "Peru", capital: "Lima", at: [-77.04, -12.05] },
+  { code: "cl", iso: 152, name: "Chile", capital: "Santiago", at: [-70.67, -33.45] },
+].map((market) => ({ ...market, region: "south-america" }));
+
+const ASIA_PACIFIC = [
+  { code: "au", iso: 36, name: "Australia", capital: "Canberra", at: [149.13, -35.28] },
+  { code: "in", iso: 356, name: "India", capital: "New Delhi", at: [77.21, 28.61] },
+  { code: "jp", iso: 392, name: "Japan", capital: "Tokyo", at: [139.69, 35.69] },
+  { code: "kr", iso: 410, name: "South Korea", capital: "Seoul", at: [126.98, 37.57] },
+  { code: "my", iso: 458, name: "Malaysia", capital: "Kuala Lumpur", at: [101.69, 3.14] },
+  { code: "vn", iso: 704, name: "Vietnam", capital: "Hanoi", at: [105.85, 21.03] },
+  { code: "th", iso: 764, name: "Thailand", capital: "Bangkok", at: [100.5, 13.76] },
+  { code: "id", iso: 360, name: "Indonesia", capital: "Jakarta", at: [106.85, -6.21] },
+].map((market) => ({ ...market, region: "asia-pacific" }));
+
+const MARKETS = [...EUROPE, ...NORTH_AMERICA, ...SOUTH_AMERICA, ...ASIA_PACIFIC];
+
+// One character per market in the area masks: A–Z, then a–z.
 const KEYS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 if (MARKETS.length > KEYS.length) throw new Error("More markets than mask keys");
 MARKETS.forEach((market, index) => (market.key = KEYS[index]));
@@ -78,8 +109,9 @@ const MARKET_BY_NAME = new Map(MARKETS.map((market) => [market.name, market]));
 MARKET_BY_NAME.set("Czechia", MARKET_BY_ISO.get(203));
 MARKET_BY_NAME.set("Türkiye", MARKET_BY_ISO.get(792));
 
-// Keeps overseas territories and Svalbard out of the highlight.
+// Keeps European markets' overseas territories and Svalbard out of the highlight.
 const inEurope = (lat) => lat > 34 && lat < 72;
+const lit = (market, lat) => market.region !== "europe" || inEurope(lat);
 
 function indexCountries(topology) {
   return feature(topology, topology.objects.countries).features.map((f) => {
@@ -130,7 +162,7 @@ function buildGlobe() {
       if (!hit) row += "0";
       else {
         land++;
-        if (hit.market && inEurope(lat)) {
+        if (hit.market && lit(hit.market, lat)) {
           market++;
           row += "2";
         } else row += "1";
@@ -149,76 +181,128 @@ function buildGlobe() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Europe: a projected dot grid, one character per cell.               */
-/* "." sea · "," neighbouring land, kept as faint context ·            */
-/* "-" European land outside the market list · a letter = that market  */
+/* Area maps: for each area, a projected dot grid, one character per   */
+/* cell. "." sea · "," neighbouring land, kept as faint context ·      */
+/* "-" European land outside the market list (Europe only) · a letter  */
+/* = that market. Each area is drawn around its own centre, so that a  */
+/* market is as easy to point at in Asia as in Europe.                 */
 /* ------------------------------------------------------------------ */
-function buildEurope() {
-  const W = 104;
-  const H = 74;
-  const countries = indexCountries(load("countries-50m.json"));
-
-  const NEIGHBOURS = new Set([
-    "Morocco", "Algeria", "Tunisia", "Libya", "Egypt", "Syria", "Iraq", "Iran",
-    "Lebanon", "Israel", "Jordan", "Saudi Arabia", "Palestine", "Kuwait",
-    "Kazakhstan", "Georgia", "Armenia", "Azerbaijan", "Greenland",
-    "W. Sahara", "Turkmenistan", "Uzbekistan",
-    // kept as faint context so the eastern edge doesn't read as a solid block
-    "Russia",
-  ]);
-
-  const frame = {
-    type: "MultiPoint",
-    coordinates: [
+const REGIONS = [
+  {
+    id: "europe",
+    w: 104,
+    h: 74,
+    rotate: [-16, -52],
+    // the outline the map is fitted to: [longitude, latitude]
+    frame: [
       [-9.6, 36.9], [-9.4, 43.2], [-10.6, 52],
       [14, 68.6], [25.7, 71.2],
       [44.9, 39.6], [44, 37.2],
       [33, 35.9], [24, 34.8], [12, 36.5], [-5.6, 35.9],
     ],
-  };
-  const projection = geoAzimuthalEqualArea()
-    .rotate([-16, -52])
-    .fitExtent([[1.5, 1.5], [W - 1.5, H - 1.5]], frame);
+    // land outside Europe, kept faint; other European land is "-"
+    neighbours: new Set([
+      "Morocco", "Algeria", "Tunisia", "Libya", "Egypt", "Syria", "Iraq", "Iran",
+      "Lebanon", "Israel", "Jordan", "Saudi Arabia", "Palestine", "Kuwait",
+      "Kazakhstan", "Georgia", "Armenia", "Azerbaijan", "Greenland",
+      "W. Sahara", "Turkmenistan", "Uzbekistan",
+      // kept as faint context so the eastern edge doesn't read as a solid block
+      "Russia",
+    ]),
+  },
+  {
+    id: "north-america",
+    w: 104,
+    h: 80,
+    rotate: [100, -45],
+    frame: [
+      [-125, 48.5], [-124.2, 40], [-117.1, 32.5], [-109.9, 22.9], [-92.2, 14.6],
+      [-86.7, 21.2], [-80.2, 25.4], [-75.5, 35.2], [-67, 44.6], [-52.7, 47.5],
+      [-61, 58], [-78, 62.5], [-95, 69], [-120, 69.5], [-139, 60],
+    ],
+  },
+  {
+    id: "south-america",
+    w: 76,
+    h: 96,
+    rotate: [62, 20],
+    frame: [
+      [-81.3, -4.6], [-79.5, 1], [-77.3, 8.5], [-71.6, 12.4], [-61, 10.7],
+      [-50.5, 1.5], [-34.8, -7.2], [-39.2, -17], [-48.6, -28.2], [-57.6, -38.2],
+      [-65.1, -55], [-74.5, -52.5], [-73.7, -41], [-71.6, -30], [-70.3, -18.4],
+    ],
+  },
+  {
+    id: "asia-pacific",
+    w: 112,
+    h: 96,
+    rotate: [-112, -4],
+    frame: [
+      [68.2, 23.6], [74.4, 35.5], [88.2, 27.5], [97.4, 28.2], [121.5, 39.5],
+      [129.6, 42.5], [141.9, 45.5], [145.8, 43.4], [141.2, 35.6], [130.6, 31.2],
+      [150.2, -5.5], [153.6, -28.2], [150.9, -34.2], [147.8, -43.6], [115, -34.6],
+      [113.4, -22], [95.3, 5.6], [77.5, 8.1],
+    ],
+  },
+];
 
-  const rows = [];
-  const cells = new Map(MARKETS.map((market) => [market.key, 0]));
-  let dots = 0;
-  for (let y = 0; y < H; y++) {
-    let row = "";
-    for (let x = 0; x < W; x++) {
-      const ll = projection.invert([x + 0.5, y + 0.5]);
-      const hit = ll ? countryAt(countries, ll[0], ll[1]) : null;
-      if (!hit) row += ".";
-      else {
-        dots++;
-        if (hit.market && inEurope(ll[1])) {
-          row += hit.market.key;
-          cells.set(hit.market.key, cells.get(hit.market.key) + 1);
-        } else row += NEIGHBOURS.has(hit.name) ? "," : "-";
+function buildRegions() {
+  const countries = indexCountries(load("countries-50m.json"));
+  const regions = [];
+  let warnings = 0;
+
+  for (const region of REGIONS) {
+    const { id, w: W, h: H } = region;
+    const projection = geoAzimuthalEqualArea()
+      .rotate(region.rotate)
+      .fitExtent([[1.5, 1.5], [W - 1.5, H - 1.5]], { type: "MultiPoint", coordinates: region.frame });
+    const mine = MARKETS.filter((market) => market.region === id);
+
+    const rows = [];
+    const cells = new Map(mine.map((market) => [market.key, 0]));
+    let dots = 0;
+    for (let y = 0; y < H; y++) {
+      let row = "";
+      for (let x = 0; x < W; x++) {
+        const ll = projection.invert([x + 0.5, y + 0.5]);
+        const hit = ll ? countryAt(countries, ll[0], ll[1]) : null;
+        if (!hit) row += ".";
+        else {
+          dots++;
+          if (hit.market && hit.market.region === id && lit(hit.market, ll[1])) {
+            row += hit.market.key;
+            cells.set(hit.market.key, cells.get(hit.market.key) + 1);
+          } else if (id === "europe") row += region.neighbours.has(hit.name) ? "," : "-";
+          else row += ",";
+        }
       }
+      rows.push(row);
     }
-    rows.push(row);
+
+    const markets = mine.map(({ key, at }) => {
+      const [x, y] = projection(at);
+      return { key, x: +x.toFixed(2), y: +y.toFixed(2) };
+    });
+    regions.push({ id, w: W, h: H, rows, markets });
+
+    console.log(`${id.padEnd(14)} ${dots} land dots on a ${W}×${H} grid`);
+    console.log(`  ${mine.map((market) => `${market.code} ${cells.get(market.key)}`).join(" · ")}`);
+    const empty = mine.filter((market) => cells.get(market.key) === 0);
+    if (empty.length) {
+      warnings++;
+      console.warn(`  No dots on the map for: ${empty.map((market) => market.name).join(", ")}`);
+    }
   }
 
-  const markets = MARKETS.map(({ key, code, name, capital, at }) => {
-    const [x, y] = projection(at);
-    return { key, code, name, capital, x: +x.toFixed(2), y: +y.toFixed(2) };
-  });
-
+  writeFileSync(resolve(outDir, "regions.json"), JSON.stringify({ regions }));
   writeFileSync(
-    resolve(outDir, "europe.json"),
-    JSON.stringify({ w: W, h: H, rows, markets }),
+    resolve(outDir, "markets.json"),
+    JSON.stringify({
+      markets: MARKETS.map(({ key, code, name, capital, region }) => ({ key, code, name, capital, region })),
+    }),
   );
-  console.log(`europe.json  ${dots} land dots on a ${W}×${H} grid`);
-  console.log(
-    MARKETS.map((market) => `${market.code} ${cells.get(market.key)}`).join(" · "),
-  );
-  const empty = MARKETS.filter((market) => cells.get(market.key) === 0);
-  if (empty.length) {
-    console.warn(
-      `No dots on the map for: ${empty.map((market) => market.name).join(", ")}`,
-    );
-  }
+  console.log(`regions.json, markets.json  ${MARKETS.length} markets in ${REGIONS.length} areas`);
+  if (warnings) process.exitCode = 1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -227,8 +311,13 @@ function buildEurope() {
 /* grid, Slovenia is seven dots). "#" land · "." empty                 */
 /* ------------------------------------------------------------------ */
 
-/** A country without its overseas territories and far-flung specks. */
-function europeanPart(f) {
+/**
+ * A country without its overseas territories and far-flung specks: a
+ * European market's part in Europe; elsewhere the main landmass and what
+ * lies near it (the United States without Alaska and Hawaii, Indonesia
+ * with all its main islands).
+ */
+function mainPart(f, market) {
   const polygons =
     f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
   const parts = polygons.map((coordinates) => {
@@ -238,9 +327,12 @@ function europeanPart(f) {
   const main = parts.reduce((a, b) => (b.area > a.area ? b : a));
   const kept = parts.filter((part) => {
     const [lon, lat] = part.centroid;
-    if (!inEurope(lat) || lon < -12 || lon > 46) return false;
+    const distance = geoDistance(part.centroid, main.centroid);
+    if (market.region === "europe" && (!inEurope(lat) || lon < -12 || lon > 46)) return false;
+    // far away and much smaller: Alaska, Hawaii, Easter Island
+    if (market.region !== "europe" && distance > 0.5 && part.area < main.area * 0.3) return false;
     // Jan Mayen or Shetland would only shrink the drawing of the mainland
-    return part.area > main.area * 0.01 || geoDistance(part.centroid, main.centroid) < 0.1;
+    return part.area > main.area * 0.01 || distance < 0.1;
   });
   return {
     type: "Feature",
@@ -257,7 +349,7 @@ function buildShapes() {
   for (const market of MARKETS) {
     const country = countries.find((entry) => entry.market === market);
     if (!country) throw new Error(`No map data for ${market.name}`);
-    const land = europeanPart(country.f);
+    const land = mainPart(country.f, market);
     const [lon, lat] = geoCentroid(land);
     const projection = geoAzimuthalEqualArea()
       .rotate([-lon, -lat])
@@ -302,7 +394,7 @@ function buildShapes() {
 }
 
 buildGlobe();
-buildEurope();
+buildRegions();
 const shapes = buildShapes();
 if (process.argv.includes("--preview")) {
   for (const [code, shape] of Object.entries(shapes)) {

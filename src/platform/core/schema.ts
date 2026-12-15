@@ -9,7 +9,8 @@ import type { Sql } from "./sql";
 // 2: meetings booked in a calendar (meeting_requests.starts_at)
 // 3: the sample people's new addresses and password
 // 4: free waves: 5 free questions, then the extra price (no question limit)
-export const DATA_VERSION = 4;
+// 5: markets outside Europe in the sample schedule
+export const DATA_VERSION = 5;
 
 const TABLES = [
   `create table if not exists settings (

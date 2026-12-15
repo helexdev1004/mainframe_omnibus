@@ -3,7 +3,7 @@
 // getMarkets uses Intl, so it is meant for Server Components: the results are
 // baked into the static HTML and handed to Client Components as plain
 // strings, which keeps server and browser output identical.
-import europe from "@/data/europe.json";
+import data from "@/data/markets.json";
 import type { Locale } from "./config";
 import { de } from "./dictionaries/de";
 import { en, type Dictionary as SiteDictionary } from "./dictionaries/en";
@@ -40,18 +40,22 @@ export const getDictionary = (locale: Locale) => DICTIONARIES[locale];
 
 export { fill } from "./fill";
 
-export type Market = { key: string; code: string; name: string };
+/** Where a market is: the area map it is on. */
+export type Region = "europe" | "north-america" | "south-america" | "asia-pacific";
+
+export type Market = { key: string; code: string; name: string; region: Region };
 
 /** The markets with their names in `locale`, sorted the way that language sorts. */
 export function getMarkets(locale: Locale): Market[] {
   // English keeps the names the market list was written with.
   const display = locale === "en" ? null : new Intl.DisplayNames([locale], { type: "region" });
   const collator = new Intl.Collator(locale);
-  return europe.markets
+  return data.markets
     .map((market) => ({
       key: market.key,
       code: market.code,
       name: display?.of(market.code.toUpperCase()) ?? market.name,
+      region: market.region as Region,
     }))
     .sort((a, b) => collator.compare(a.name, b.name));
 }

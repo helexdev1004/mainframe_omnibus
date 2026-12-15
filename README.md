@@ -146,7 +146,7 @@ Changing language is an ordinary page load. The switcher remembers which section
 | `src/components/platform` | Shared pieces: the portal and admin frame, dialogs, form fields, wave rows and timelines, the demo notice |
 | `src/components` | The public pages, one file per section: `Header`, `Hero`, `UpcomingWaves`, `HowItWorks`, `Markets`, `WhyMainframe`, `CallToAction`, `Footer`. `HomePage` assembles them; `RootShell` is the shared `<html>` wrapper and fonts |
 | `src/components/globe` | The hero globe (see below) |
-| `src/data` | Generated data: dot masks for the globe and the Europe map, the market list, and one dot shape per market |
+| `src/data` | Generated data: dot masks for the globe and the four area maps, the market list, and one dot shape per market |
 | `scripts/generate-geo.mjs` | Builds `src/data` from Natural Earth country shapes |
 | `scripts/copy-vendor.mjs` | Copies sql.js into `public/vendor` before each build (not committed) |
 | `tests/platform.test.ts` | The platform's rules, run against sql.js and libSQL (`npm test`) |
@@ -177,9 +177,14 @@ Animations that finish (`.reveal`, `.fade-up`) leave no transform or `will-chang
 
 ## Changing markets or dot density
 
-The markets the omnibus runs in are listed once, at the top of `scripts/generate-geo.mjs`. That list produces everything market-related in `src/data`: the highlighted dots on the globe, the Europe map with the list shown in the Markets section, the country shapes on the wave cards, and the markets an admin can create waves in.
+The markets the omnibus runs in are listed once, at the top of `scripts/generate-geo.mjs`, grouped in four areas: Europe (29 markets), North America (Canada, United States, Mexico), South America (Brazil, Argentina, Colombia, Peru, Chile) and Asia & APAC (Australia, India, Japan, South Korea, Malaysia, Vietnam, Thailand, Indonesia). That list produces everything market-related in `src/data`:
+- the highlighted dots on the globe;
+- one dot map per area (`regions.json`), which the Markets section switches between, with each area's markets listed beside it;
+- the market list (`markets.json`), with each market's area;
+- the country shapes on the wave cards;
+- the markets an admin can create waves in.
 
-To add or remove a market, edit that list, make sure `src/components/Flag.tsx` has a flag under the market's two-letter code, add its fieldwork language to `src/platform/core/markets.ts`, then regenerate the data and commit the result:
+Each area map is drawn around its own centre and fitted to the outline in `REGIONS` in the same script. To add or remove a market, edit that list, make sure `src/components/Flag.tsx` has a flag under the market's two-letter code, add its fieldwork language to `src/platform/core/markets.ts`, then regenerate the data and commit the result:
 
 ```bash
 npm run geo

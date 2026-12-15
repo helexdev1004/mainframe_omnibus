@@ -76,13 +76,20 @@ export const it: Dictionary = {
     eyebrow: "Mercati",
     title: "Insight sui consumatori",
     accent: "nei mercati chiave.",
-    body: "Le nostre rilevazioni omnibus si svolgono in oltre 20 mercati in tutta Europa. Poni le stesse domande in più paesi per confrontare, monitorare e far emergere differenze significative tra i consumatori.",
+    body: "Le nostre rilevazioni omnibus si svolgono in oltre 40 mercati in Europa, nelle Americhe e in Asia-Pacifico. Poni le stesse domande in più paesi per confrontare, monitorare e far emergere differenze significative tra i consumatori.",
     list: "Dove si svolge l’omnibus",
     sample: "n = 1.000",
+    areas: {
+      label: "Aree",
+      europe: "Europa",
+      northAmerica: "Nord America",
+      southAmerica: "Sud America",
+      asiaPacific: "Asia-Pacifico",
+    },
   },
   why: {
     eyebrow: "Perché i team scelgono mainframe",
-    title: "Un partner affidabile per la ricerca sui consumatori in tutta Europa.",
+    title: "Un partner affidabile per la ricerca sui consumatori, in Europa e oltre.",
     reasons: [
       {
         title: "Rapido e flessibile",

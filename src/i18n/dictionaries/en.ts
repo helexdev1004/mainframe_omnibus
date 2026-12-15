@@ -80,13 +80,20 @@ export const en = {
     eyebrow: "Markets",
     title: "Consumer insights",
     accent: "across key markets.",
-    body: "Our omnibus waves run in more than 20 markets across Europe. Run the same questions across multiple countries to compare, track and uncover meaningful differences between consumers.",
+    body: "Our omnibus waves run in more than 40 markets across Europe, the Americas and Asia-Pacific. Run the same questions across multiple countries to compare, track and uncover meaningful differences between consumers.",
     list: "Where the omnibus runs",
     sample: "n = 1,000",
+    areas: {
+      label: "Areas",
+      europe: "Europe",
+      northAmerica: "North America",
+      southAmerica: "South America",
+      asiaPacific: "Asia & APAC",
+    },
   },
   why: {
     eyebrow: "Why teams choose mainframe",
-    title: "A trusted partner for consumer research across Europe.",
+    title: "A trusted partner for consumer research, in Europe and beyond.",
     reasons: [
       {
         title: "Fast and flexible",

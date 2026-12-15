@@ -76,13 +76,20 @@ export const es: Dictionary = {
     eyebrow: "Mercados",
     title: "Insights del consumidor",
     accent: "en los mercados clave.",
-    body: "Nuestras oleadas ómnibus se realizan en más de 20 mercados de toda Europa. Lanza las mismas preguntas en varios países para comparar, hacer seguimiento y descubrir diferencias significativas entre consumidores.",
+    body: "Nuestras oleadas ómnibus se realizan en más de 40 mercados de Europa, América y Asia-Pacífico. Lanza las mismas preguntas en varios países para comparar, hacer seguimiento y descubrir diferencias significativas entre consumidores.",
     list: "Dónde se realiza el ómnibus",
     sample: "n = 1000",
+    areas: {
+      label: "Zonas",
+      europe: "Europa",
+      northAmerica: "Norteamérica",
+      southAmerica: "Sudamérica",
+      asiaPacific: "Asia-Pacífico",
+    },
   },
   why: {
     eyebrow: "Por qué los equipos eligen mainframe",
-    title: "Un socio de confianza para la investigación de consumidores en toda Europa.",
+    title: "Un socio de confianza para la investigación de consumidores, en Europa y más allá.",
     reasons: [
       {
         title: "Rápido y flexible",

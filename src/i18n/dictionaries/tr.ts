@@ -76,13 +76,20 @@ export const tr: Dictionary = {
     eyebrow: "Pazarlar",
     title: "Kilit pazarlarda",
     accent: "tüketici içgörüleri.",
-    body: "Omnibus dalgalarımız Avrupa genelinde 20’den fazla pazarda yürütülüyor. Tüketiciler arasındaki anlamlı farkları karşılaştırmak, izlemek ve ortaya çıkarmak için aynı soruları birden fazla ülkede sorun.",
+    body: "Omnibus dalgalarımız Avrupa, Amerika ve Asya-Pasifik’te 40’tan fazla pazarda yürütülüyor. Tüketiciler arasındaki anlamlı farkları karşılaştırmak, izlemek ve ortaya çıkarmak için aynı soruları birden fazla ülkede sorun.",
     list: "Omnibusun yürütüldüğü pazarlar",
     sample: "n = 1.000",
+    areas: {
+      label: "Bölgeler",
+      europe: "Avrupa",
+      northAmerica: "Kuzey Amerika",
+      southAmerica: "Güney Amerika",
+      asiaPacific: "Asya-Pasifik",
+    },
   },
   why: {
     eyebrow: "Ekipler neden mainframe’i seçiyor",
-    title: "Avrupa genelinde tüketici araştırmaları için güvenilir bir iş ortağı.",
+    title: "Avrupa’da ve ötesinde tüketici araştırmaları için güvenilir bir iş ortağı.",
     reasons: [
       {
         title: "Hızlı ve esnek",

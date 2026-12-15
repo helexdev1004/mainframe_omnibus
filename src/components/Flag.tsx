@@ -31,6 +31,40 @@ const nordic = (field: string, cross: string, inner?: string) => (
   </>
 );
 
+/** A star's outline: `points` tips around (cx, cy), the outer radius `r`. */
+const star = (cx: number, cy: number, r: number, points = 5, inner = 0.4) => {
+  let d = "";
+  for (let i = 0; i < points * 2; i++) {
+    const radius = i % 2 ? r * inner : r;
+    const angle = -Math.PI / 2 + (i * Math.PI) / points;
+    d += `${i ? "L" : "M"}${(cx + radius * Math.cos(angle)).toFixed(2)} ${(cy + radius * Math.sin(angle)).toFixed(2)}`;
+  }
+  return `${d}Z`;
+};
+
+/** `count` horizontal stripes of `color` on white, starting at the top. */
+const stripes = (count: number, color: string) => {
+  const height = 24 / count;
+  return (
+    <>
+      <rect width="24" height="24" fill="#fff" />
+      {Array.from({ length: Math.ceil(count / 2) }, (_, i) => (
+        <rect key={i} y={(i * 2 * height).toFixed(3)} width="24" height={height.toFixed(3)} fill={color} />
+      ))}
+    </>
+  );
+};
+
+const UNION_JACK = (
+  <>
+    <rect width="24" height="24" fill="#1a2f77" />
+    <path stroke="#fff" strokeWidth="4.4" d="M-2 -2 26 26M26 -2-2 26" />
+    <path stroke="#d21f34" strokeWidth="1.7" d="M-2 -2 26 26M26 -2-2 26" />
+    <path stroke="#fff" strokeWidth="7" d="M12 0v24M0 12h24" />
+    <path stroke="#d21f34" strokeWidth="4" d="M12 0v24M0 12h24" />
+  </>
+);
+
 const FLAGS = {
   at: bands("#ed2939", "#fff", "#ed2939"),
   be: pales("#1a1a1a", "#fdda24", "#ef3340"),
@@ -150,13 +184,140 @@ const FLAGS = {
       />
     </>
   ),
-  gb: (
+  gb: UNION_JACK,
+
+  /* North America */
+  ca: (
     <>
-      <rect width="24" height="24" fill="#1a2f77" />
-      <path stroke="#fff" strokeWidth="4.4" d="M-2 -2 26 26M26 -2-2 26" />
-      <path stroke="#d21f34" strokeWidth="1.7" d="M-2 -2 26 26M26 -2-2 26" />
-      <path stroke="#fff" strokeWidth="7" d="M12 0v24M0 12h24" />
-      <path stroke="#d21f34" strokeWidth="4" d="M12 0v24M0 12h24" />
+      <rect width="24" height="24" fill="#fff" />
+      <rect width="6" height="24" fill="#d52b1e" />
+      <rect x="18" width="6" height="24" fill="#d52b1e" />
+      <path
+        fill="#d52b1e"
+        d="m12 5.6 1.1 2.1 1.3-.6-.5 2.9 1.9-1.6.4 1.1 1.7-.3-.6 1.9.8.4-2.9 2.5.3 1.1h-3l.2 2.6h-1.4l.2-2.6h-3l.3-1.1-2.9-2.5.8-.4-.6-1.9 1.7.3.4-1.1 1.9 1.6-.5-2.9 1.3.6z"
+      />
+    </>
+  ),
+  us: (
+    <>
+      {stripes(13, "#b22234")}
+      <rect width="11.2" height="12.92" fill="#3c3b6e" />
+      <g fill="#fff">
+        {[1.8, 4.6, 7.4, 10.2].flatMap((y) =>
+          [1.8, 4.3, 6.8, 9.3].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="0.62" />),
+        )}
+      </g>
+    </>
+  ),
+  mx: (
+    <>
+      {pales("#006847", "#fff", "#ce1126")}
+      <ellipse cx="12" cy="11.6" rx="1.9" ry="2.2" fill="#a2662f" />
+      <path fill="none" stroke="#006847" strokeWidth="0.8" strokeLinecap="round" d="M9.3 13.1a2.9 2.4 0 0 0 5.4 0" />
+    </>
+  ),
+
+  /* South America */
+  br: (
+    <>
+      <rect width="24" height="24" fill="#009c3b" />
+      <path fill="#ffdf00" d="M12 3.4 21.4 12 12 20.6 2.6 12z" />
+      <circle cx="12" cy="12" r="4.6" fill="#002776" />
+      <path fill="none" stroke="#fff" strokeWidth="0.9" d="M7.5 11.1c3-.9 6.3-.5 9 1.1" />
+    </>
+  ),
+  ar: (
+    <>
+      {bands("#74acdf", "#fff", "#74acdf")}
+      <circle cx="12" cy="12" r="2.1" fill="#f6b40e" stroke="#85340a" strokeWidth="0.35" />
+    </>
+  ),
+  co: (
+    <>
+      <rect width="24" height="12" fill="#fcd116" />
+      <rect y="12" width="24" height="6" fill="#003893" />
+      <rect y="18" width="24" height="6" fill="#ce1126" />
+    </>
+  ),
+  pe: pales("#d91023", "#fff", "#d91023"),
+  cl: (
+    <>
+      <rect width="24" height="12" fill="#fff" />
+      <rect y="12" width="24" height="12" fill="#d52b1e" />
+      <rect width="11" height="12" fill="#0039a6" />
+      <path fill="#fff" d={star(5.5, 6.3, 2.9)} />
+    </>
+  ),
+
+  /* Asia & Pacific */
+  au: (
+    <>
+      <rect width="24" height="24" fill="#012169" />
+      <svg width="12" height="12" viewBox="0 0 24 24">
+        {UNION_JACK}
+      </svg>
+      <g fill="#fff">
+        <path d={star(6, 18, 2.6, 7, 0.45)} />
+        <path d={star(18, 5.4, 1.35, 7, 0.45)} />
+        <path d={star(21.2, 10.4, 1.25, 7, 0.45)} />
+        <path d={star(15.2, 11.6, 1.25, 7, 0.45)} />
+        <path d={star(18, 19, 1.45, 7, 0.45)} />
+        <path d={star(19.7, 13.9, 0.75)} />
+      </g>
+    </>
+  ),
+  in: (
+    <>
+      {bands("#ff9933", "#fff", "#138808")}
+      <circle cx="12" cy="12" r="2.6" fill="none" stroke="#000080" strokeWidth="0.6" />
+      <circle cx="12" cy="12" r="0.7" fill="#000080" />
+    </>
+  ),
+  jp: (
+    <>
+      <rect width="24" height="24" fill="#fff" />
+      <circle cx="12" cy="12" r="6" fill="#bc002d" />
+    </>
+  ),
+  kr: (
+    <>
+      <rect width="24" height="24" fill="#fff" />
+      <circle cx="12" cy="12" r="5" fill="#0047a0" />
+      <path fill="#cd2e3a" d="M7 12a5 5 0 0 1 10 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 0-5 0z" />
+      <path
+        fill="none"
+        stroke="#000"
+        strokeWidth="0.7"
+        d="M3.4 7.8 6.6 4.6M4.3 8.7 7.5 5.5M5.2 9.6 8.4 6.4M17.4 4.6l3.2 3.2M16.5 5.5l3.2 3.2M15.6 6.4l3.2 3.2M3.4 16.2l3.2 3.2M4.3 15.3l3.2 3.2M5.2 14.4l3.2 3.2M20.6 16.2l-3.2 3.2M19.7 15.3l-3.2 3.2M18.8 14.4l-3.2 3.2"
+      />
+    </>
+  ),
+  my: (
+    <>
+      {stripes(14, "#cc0001")}
+      <rect width="12.6" height="13.72" fill="#010066" />
+      <circle cx="5.2" cy="6.86" r="3.6" fill="#ffcc00" />
+      <circle cx="6.3" cy="6.86" r="3" fill="#010066" />
+      <path fill="#ffcc00" d={star(9.6, 6.86, 2.3, 14, 0.5)} />
+    </>
+  ),
+  vn: (
+    <>
+      <rect width="24" height="24" fill="#da251d" />
+      <path fill="#ffff00" d={star(12, 12.6, 6.2)} />
+    </>
+  ),
+  th: (
+    <>
+      <rect width="24" height="24" fill="#a51931" />
+      <rect y="4" width="24" height="16" fill="#f4f5f8" />
+      <rect y="8" width="24" height="8" fill="#2d2a4a" />
+    </>
+  ),
+  id: (
+    <>
+      <rect width="24" height="12" fill="#ce1126" />
+      <rect y="12" width="24" height="12" fill="#fff" />
     </>
   ),
 } satisfies Record<string, React.ReactNode>;
