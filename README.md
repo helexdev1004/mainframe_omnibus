@@ -55,6 +55,7 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 | `SITE_URL` | The site's public address again, read when the site is built: each page then tells search engines where its other language versions are. Redeploy after changing it |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin account |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails. Without a key, emails are recorded but not sent |
+| `CAL_WEBHOOK_SECRET` | The secret of the Cal.com webhook that reports bookings (see "Meetings on Cal.com"). Without it, Cal.com's reports are refused |
 | `SEED_DEMO_DATA` | `true` fills an empty database with sample data (default: on in development, off in production) |
 | `PLATFORM_MODE` | `demo` builds the in-browser demo without GitHub Pages' settings |
 
@@ -63,6 +64,15 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 **Access.** Nobody signs up. The registration page sends a request for access (name, company, email, VAT / tax ID). The mainframe team is emailed and the request appears on the admin dashboard; the person gets an acknowledgement in their language. An admin approves the request into a **client group** – an existing one or a new one – or declines it. The dashboard suggests the group of colleagues from the same company (same VAT number, same email domain, or a similar company name). Approval emails a link to choose a password, valid for 7 days; the account works from then on. Admins can also create accounts directly, resend links and disable accounts.
 
 **Meetings.** Every "Book a meeting" button leads to a calendar of the team's free times. The visitor picks a day and a time, gives their name, company and email, chooses a video or phone call (a phone call needs a number) and can say what they would like to discuss. The meeting is booked at once: the time disappears from the calendar (one meeting per time, checked again when the booking is saved), the visitor gets a confirmation in their language and can add it to their calendar (.ics), and the team is emailed and sees it on the admin dashboard. When the team should send a video link, the admin's Meetings tab says so. Admins set the availability in Settings: weekdays, hours (e.g. 09:00-12:00, 13:00-17:00, Central European Time), meeting length, notice and how far ahead, and closed days. With no days set, visitors write when suits them instead and the team agrees a time by email. The Meetings tab shows booked meetings on a month calendar; cancelling frees the time and can email the visitor a link to book again.
+
+**Meetings on Cal.com.** With a booking page set in admin Settings → Meetings (Ray's Cal.com page by default), "Book a meeting" shows that Cal.com calendar inside the page. Cal.com books the meeting, emails both sides and sends the Teams link. To show those meetings in the admin's Meetings tab and on the dashboard, Cal.com reports each booking to the platform:
+1. Choose a long random text as the secret and set it as `CAL_WEBHOOK_SECRET` on the server (Vercel → Environment Variables), then redeploy.
+2. In Cal.com, go to Settings → Developer → Webhooks → New and enter:
+   - subscriber URL `https://<the site>/api/webhooks/cal/` (with the final slash: without it the server redirects);
+   - triggers: Booking created, Booking rescheduled, Booking cancelled;
+   - secret: the same text.
+
+The platform accepts only requests carrying Cal.com's signature (HMAC-SHA256 of the body with that secret). New bookings appear as "Booked on Cal.com", and reschedules and cancellations follow. Bookings made before the webhook existed are not imported. These meetings are changed or cancelled in Cal.com, not in the platform. The in-browser demo has no server, so it cannot receive them.
 
 **Calendars of waves.** The schedule page, the client portal's "Book a wave" and the admin's Waves tab show the waves on a month calendar (each wave's four dates in four colours), with a switch to the list. A date of an open wave leads to booking it. Clients can add a wave's four dates to their calendar (.ics) from the wave's page.
 

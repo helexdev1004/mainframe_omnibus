@@ -55,6 +55,7 @@ export const fieldMessage = (code?: string | null) =>
   code ? (FIELD_MESSAGES[code] ?? "Check this field.") : null;
 
 const ERROR_MESSAGES: Record<string, string> = {
+  calBooking: "This meeting was booked on Cal.com. Change or cancel it in Cal.com, and this page follows.",
   network: "Could not reach the server. Check the connection and try again.",
   invalid: "Please check the highlighted fields.",
   session: "Your session has ended. Please log in again.",

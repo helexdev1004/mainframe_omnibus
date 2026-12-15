@@ -170,9 +170,12 @@ type MeetingRow = {
   handled_at: string | null;
   handler_first: string | null;
   handler_last: string | null;
+  cal_uid: string | null;
 };
 
-export async function meetings(ctx: Ctx): Promise<{ meetings: AdminMeeting[]; settings: MeetingSlots }> {
+export async function meetings(
+  ctx: Ctx,
+): Promise<{ meetings: AdminMeeting[]; settings: MeetingSlots; calReceived: number }> {
   await requireAdmin(ctx);
   const rows = await ctx.sql.all<MeetingRow>(
     `select m.*, u.first_name as handler_first, u.last_name as handler_last
@@ -199,10 +202,146 @@ export async function meetings(ctx: Ctx): Promise<{ meetings: AdminMeeting[]; se
       handledBy: row.handler_first
         ? fullName({ first_name: row.handler_first, last_name: row.handler_last ?? "" })
         : null,
+      source: row.cal_uid ? "cal" : "site",
     })),
     // so the calendar can show the free times next to the booked ones
     settings: await slots(ctx),
+    // whether Cal.com has ever reached the platform (its webhook is set up)
+    calReceived:
+      (await one<{ count: number }>(ctx.sql, `select count(*) as count from meeting_requests where cal_uid is not null`))
+        ?.count ?? 0,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Meetings booked on Cal.com                                          */
+/*                                                                     */
+/* Cal.com tells the platform about each booking on Ray's page (a      */
+/* webhook to /api/webhooks/cal, checked in the server's route), so    */
+/* the admin's Meetings tab and dashboard show the same meetings as    */
+/* Cal.com. Cal.com itself emails both sides and sends the Teams       */
+/* link: nothing is emailed from here.                                 */
+/* ------------------------------------------------------------------ */
+
+type CalPayload = {
+  uid?: unknown;
+  startTime?: unknown;
+  endTime?: unknown;
+  length?: unknown;
+  attendees?: { name?: unknown; email?: unknown; language?: { locale?: unknown } }[];
+  responses?: Record<string, { value?: unknown } | undefined>;
+  additionalNotes?: unknown;
+  description?: unknown;
+  // how Cal.com names the booking a reschedule replaces, depending on its version
+  rescheduleUid?: unknown;
+  fromReschedule?: unknown;
+  rescheduledFromUid?: unknown;
+};
+
+const text = (value: unknown, max = 2000) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+/** A booking's details as the meetings table holds them. */
+function readCalBooking(payload: CalPayload) {
+  const uid = text(payload.uid, 200);
+  const start = new Date(text(payload.startTime, 40));
+  const end = new Date(text(payload.endTime, 40));
+  if (!uid || Number.isNaN(start.getTime())) throw new ApiError(400, "invalid");
+  const attendee = payload.attendees?.[0];
+  const answers = payload.responses ?? {};
+  const name = text(attendee?.name, 120) || text(answers.name?.value, 120);
+  const [firstName = "", ...rest] = name.split(/\s+/);
+  const minutes = Number.isNaN(end.getTime())
+    ? Number(payload.length) || 30
+    : Math.max(5, Math.round((end.getTime() - start.getTime()) / 60_000));
+  const locale = text(attendee?.language?.locale, 10).slice(0, 2);
+  return {
+    uid,
+    startsAt: start.toISOString(),
+    minutes,
+    firstName: firstName || "Guest",
+    lastName: rest.join(" "),
+    email: (text(attendee?.email, 254) || text(answers.email?.value, 254)).toLowerCase(),
+    company: text(answers.company?.value, 120),
+    phone: text(answers.phone?.value ?? answers.attendeePhoneNumber?.value, 30),
+    topic: text(answers.notes?.value) || text(payload.additionalNotes) || text(payload.description),
+    locale: isLocale(locale) ? locale : "en",
+  };
+}
+
+/** What Cal.com sent: a booking made, moved or cancelled. Anything else is ignored. */
+export async function fromCal(ctx: Ctx, body: unknown): Promise<{ ok: true; action: string }> {
+  const event = (typeof body === "object" && body !== null ? body : {}) as {
+    triggerEvent?: unknown;
+    payload?: CalPayload;
+  };
+  const trigger = text(event.triggerEvent, 60);
+  const payload = event.payload ?? (event as CalPayload);
+  if (!["BOOKING_CREATED", "BOOKING_RESCHEDULED", "BOOKING_CANCELLED"].includes(trigger)) {
+    return { ok: true, action: "ignored" };
+  }
+
+  return ctx.sql.tx(async (sql) => {
+    const byUid = (uid: string) =>
+      uid ? one<{ id: string }>(sql, `select id from meeting_requests where cal_uid = ?`, [uid]) : Promise.resolve(null);
+
+    if (trigger === "BOOKING_CANCELLED") {
+      const row = await byUid(text(payload.uid, 200));
+      if (!row) return { ok: true as const, action: "unknown" };
+      await sql.run(`update meeting_requests set status = 'cancelled', handled_at = ? where id = ?`, [
+        ctx.now.toISOString(),
+        row.id,
+      ]);
+      return { ok: true as const, action: "cancelled" };
+    }
+
+    const booking = readCalBooking(payload);
+    if (trigger === "BOOKING_RESCHEDULED") {
+      // the booking it replaces, or (if Cal.com kept the uid) itself
+      const previous =
+        (await byUid(text(payload.rescheduleUid, 200))) ??
+        (await byUid(text(payload.fromReschedule, 200))) ??
+        (await byUid(text(payload.rescheduledFromUid, 200))) ??
+        (await byUid(booking.uid));
+      if (previous) {
+        await sql.run(
+          `update meeting_requests set cal_uid = ?, starts_at = ?, minutes = ?, status = 'booked', handled_at = null
+            where id = ?`,
+          [booking.uid, booking.startsAt, booking.minutes, previous.id],
+        );
+        return { ok: true as const, action: "moved" };
+      }
+    }
+
+    // a booking already received is not added twice (Cal.com may resend it)
+    if (await byUid(booking.uid)) return { ok: true as const, action: "known" };
+    const id = newId();
+    await sql.run(
+      `insert into meeting_requests (id, first_name, last_name, company, email, phone, format, starts_at,
+         minutes, times, topic, locale, status, created_at, cal_uid)
+       values (?, ?, ?, ?, ?, ?, 'video', ?, ?, '', ?, ?, 'booked', ?, ?)`,
+      [
+        id,
+        booking.firstName,
+        booking.lastName,
+        booking.company,
+        booking.email,
+        booking.phone,
+        booking.startsAt,
+        booking.minutes,
+        booking.topic,
+        booking.locale,
+        ctx.now.toISOString(),
+        booking.uid,
+      ],
+    );
+    await notify(sql, ctx, "meeting.new", {
+      meetingId: id,
+      name: `${booking.firstName} ${booking.lastName}`.trim(),
+      company: booking.company,
+      startsAt: booking.startsAt,
+    });
+    return { ok: true as const, action: "added" };
+  });
 }
 
 /**
@@ -219,6 +358,8 @@ export async function updateMeeting(ctx: Ctx, input: Input) {
   await ctx.sql.tx(async (sql) => {
     const row = await one<MeetingRow>(sql, `select * from meeting_requests where id = ?`, [String(input.id)]);
     if (!row) throw notFound();
+    // a Cal.com booking is changed in Cal.com, which then tells the platform
+    if (row.cal_uid) throw new ApiError(409, "calBooking");
     const now = ctx.now.toISOString();
     const done = status !== "pending";
     await sql.run(`update meeting_requests set status = ?, handled_at = ?, handled_by = ? where id = ?`, [

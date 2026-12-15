@@ -79,11 +79,10 @@ const TABLES = [
     status text not null check (status in ('booked', 'pending', 'arranged', 'cancelled')),
     created_at text not null,
     handled_at text,
-    handled_by text references users (id)
+    handled_by text references users (id),
+    -- a meeting booked on Cal.com: its booking's uid (see meetings.fromCal)
+    cal_uid text
   )`,
-  // one meeting per time
-  `create unique index if not exists meetings_one_per_time
-     on meeting_requests (starts_at) where status = 'booked'`,
 
   // Single-use links: account activation and password reset. Only the hash
   // of a link's secret is stored, as with sessions.
@@ -199,4 +198,22 @@ const TABLES = [
 
 export async function migrate(sql: Sql) {
   for (const statement of TABLES) await sql.run(statement);
+
+  // Meetings booked on Cal.com (December 2026): databases made before have
+  // no cal_uid column yet.
+  const columns = await sql.all<{ name: string }>(`select name from pragma_table_info('meeting_requests')`);
+  if (!columns.some((column) => column.name === "cal_uid")) {
+    await sql.run(`alter table meeting_requests add column cal_uid text`);
+  }
+  await sql.run(
+    `create unique index if not exists meetings_cal_uid on meeting_requests (cal_uid) where cal_uid is not null`,
+  );
+  // one meeting per time in the platform's own calendar; Cal.com keeps its
+  // own calendar free of double bookings, and its meetings must never be
+  // refused here
+  await sql.run(`drop index if exists meetings_one_per_time`);
+  await sql.run(
+    `create unique index if not exists meetings_one_own_per_time
+       on meeting_requests (starts_at) where status = 'booked' and cal_uid is null`,
+  );
 }

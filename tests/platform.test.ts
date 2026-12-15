@@ -4,6 +4,7 @@
 //   npm test
 
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +15,8 @@ import type { Ctx } from "../src/platform/core/context";
 import { addDays, phaseOf, todayIn } from "../src/platform/core/dates";
 import { breakdown, DEFAULT_TERMS, priceOfQuestion, totalFor } from "../src/platform/core/pricing";
 import { flushMail, mailClient } from "../src/platform/core/mail";
+import * as meetings from "../src/platform/core/meetings";
+import { isFromCal } from "../src/platform/server/cal";
 import { handle } from "../src/platform/core/router";
 import { migrate } from "../src/platform/core/schema";
 import { DEMO_PASSWORD, demoSchedule, ensureSettings, extendDemoSchedule, seedDemo } from "../src/platform/core/seed";
@@ -69,6 +72,20 @@ describe("pricing", () => {
     assert.equal(totalFor(DEFAULT_TERMS.free, 6), 9_500);
     assert.equal(totalFor(DEFAULT_TERMS.free, 8), 3 * 9_500);
     assert.equal(DEFAULT_TERMS.free.maxQuestions, null);
+  });
+
+  test("only requests signed with the webhook's secret count as Cal.com's", () => {
+    // the example from Hookdeck's guide to Cal.com webhooks
+    const secret = "cal-com-test-secret";
+    const body = '{"triggerEvent":"BOOKING_CREATED","createdAt":"2024-01-01T00:00:00.000Z","payload":{"uid":"abc123"}}';
+    const signature = createHmac("sha256", secret).update(body).digest("hex");
+    assert.equal(isFromCal(body, signature, secret), true);
+    assert.equal(isFromCal(body, signature.toUpperCase(), secret), true);
+    assert.equal(isFromCal(`${body} `, signature, secret), false);
+    assert.equal(isFromCal(body, signature, "another-secret"), false);
+    assert.equal(isFromCal(body, "no-secret-provided", secret), false);
+    assert.equal(isFromCal(body, null, secret), false);
+    assert.equal(isFromCal(body, signature, undefined), false);
   });
 
   test("prices are written the client's way in English", () => {
@@ -545,6 +562,58 @@ for (const [name, open] of Object.entries(databases)) {
       const { data: own } = await call<MeetingSlots>(null, "GET /public/meeting-slots");
       assert.equal(own.link, null);
       assert.ok(own.days.length > 0);
+    });
+
+    test("meetings booked on Cal.com appear in the admin's calendar, and follow changes there", async () => {
+      await everyone();
+      const booking = (uid: string, startTime: string, extra: object = {}) => ({
+        triggerEvent: "BOOKING_CREATED",
+        createdAt: "2026-12-13T10:00:00.000Z",
+        payload: {
+          uid,
+          title: "20-30 minute meeting in English between Raycho Garnenkov and Ines Moreau",
+          startTime,
+          endTime: new Date(new Date(startTime).getTime() + 30 * 60_000).toISOString().replace(".000Z", "Z"),
+          attendees: [{ name: "Ines Moreau", email: "Ines@Lumiere.example", timeZone: "Europe/Paris", language: { locale: "fr" } }],
+          responses: { notes: { value: "Brand tracking in France" } },
+          ...extra,
+        },
+      });
+      const fromCal = (body: unknown) => meetings.fromCal(base(), body);
+      const list = async () => (await call<{ meetings: AdminMeeting[]; calReceived: number }>(admin, "GET /admin/meetings")).data;
+
+      assert.equal((await fromCal(booking("cal-1", "2026-12-17T09:00:00Z"))).action, "added");
+      // sent twice, added once
+      assert.equal((await fromCal(booking("cal-1", "2026-12-17T09:00:00Z"))).action, "known");
+      const added = (await list()).meetings.find((meeting) => meeting.email === "ines@lumiere.example");
+      assert.ok(added);
+      assert.deepEqual(
+        [added.source, added.status, added.startsAt, added.minutes, added.firstName, added.lastName, added.locale, added.topic],
+        ["cal", "booked", "2026-12-17T09:00:00.000Z", 30, "Ines", "Moreau", "fr", "Brand tracking in France"],
+      );
+      assert.ok((await list()).calReceived >= 1);
+      const { data: dashboard } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
+      assert.ok(dashboard.notifications.some((item) => item.kind === "meeting.new" && item.detail.name === "Ines Moreau"));
+      // its time is taken in the platform's own calendar too
+      const { data: current } = await call<Settings>(admin, "GET /admin/settings");
+      await call(admin, "POST /admin/settings", { ...current, meetingLink: "" });
+      const { data: own } = await call<MeetingSlots>(null, "GET /public/meeting-slots");
+      assert.ok(!own.days.flatMap((day) => day.times).some((slot) => slot.startsAt === "2026-12-17T09:00:00.000Z"));
+      await call(admin, "POST /admin/settings", current);
+
+      // moved in Cal.com: a new uid, naming the booking it replaces
+      const moved = booking("cal-2", "2026-12-18T13:30:00Z", { rescheduleUid: "cal-1" });
+      assert.equal((await fromCal({ ...moved, triggerEvent: "BOOKING_RESCHEDULED" })).action, "moved");
+      const after = (await list()).meetings.find((meeting) => meeting.id === added.id);
+      assert.equal(after?.startsAt, "2026-12-18T13:30:00.000Z");
+      // the team cannot cancel it here: that is done in Cal.com
+      await fails("calBooking", call(admin, "POST /admin/meetings/update", { id: added.id, status: "cancelled" }));
+      // cancelled in Cal.com
+      assert.equal((await fromCal({ triggerEvent: "BOOKING_CANCELLED", payload: { uid: "cal-2" } })).action, "cancelled");
+      assert.equal((await list()).meetings.find((meeting) => meeting.id === added.id)?.status, "cancelled");
+      // other events, and bookings without a time, are not meetings
+      assert.equal((await fromCal({ triggerEvent: "MEETING_ENDED", uid: "cal-2" })).action, "ignored");
+      await fails("invalid", fromCal({ triggerEvent: "BOOKING_CREATED", payload: { uid: "cal-3" } }));
     });
 
     test("a meeting request reaches the team, and an admin marks it arranged", async () => {

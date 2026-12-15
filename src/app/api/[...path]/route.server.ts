@@ -1,4 +1,7 @@
+import { ApiError } from "@/platform/core/context";
+import { fromCal as meetingFromCal } from "@/platform/core/meetings";
 import { handle } from "@/platform/core/router";
+import { isFromCal } from "@/platform/server/cal";
 import { serverContext, sessionCookie } from "@/platform/server/runtime";
 
 // The platform's API on a server: /api/<anything> is answered by the request
@@ -20,8 +23,34 @@ const json = (status: number, body: unknown, headers?: Headers) => {
 
 const failure = (status: number, code: string) => json(status, { error: { code } });
 
+/**
+ * Cal.com telling the platform about a booking on Ray's page. It comes from
+ * Cal.com's servers, not from our pages, so instead of the same-site check
+ * it must carry Cal.com's signature.
+ */
+async function fromCal(request: Request) {
+  const raw = await request.text();
+  if (!isFromCal(raw, request.headers.get("x-cal-signature-256"), process.env.CAL_WEBHOOK_SECRET)) {
+    return failure(401, "forbidden");
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return failure(400, "invalid");
+  }
+  try {
+    return json(200, await meetingFromCal(await serverContext(request), body));
+  } catch (error) {
+    if (error instanceof ApiError) return failure(error.status, error.code);
+    console.error("[omnibus] Cal.com webhook failed:", error);
+    return failure(500, "unknown");
+  }
+}
+
 async function respond(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
+  if (request.method === "POST" && path.join("/") === "webhooks/cal") return fromCal(request);
   const url = new URL(request.url);
   let body: unknown;
 

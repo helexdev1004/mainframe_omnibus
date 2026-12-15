@@ -328,6 +328,8 @@ export type AdminMeeting = {
   createdAt: string;
   handledAt: string | null;
   handledBy: string | null;
+  /** booked on the "Book a meeting" page's own calendar, or on Cal.com */
+  source: "site" | "cal";
 };
 
 export type AdminEmail = {

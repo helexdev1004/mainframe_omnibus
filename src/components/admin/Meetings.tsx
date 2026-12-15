@@ -7,6 +7,7 @@ import { useLoad } from "@/platform/client/hooks";
 import { todayIn } from "@/platform/core/dates";
 import type { AdminMeeting, MeetingSlots } from "@/platform/core/types";
 import { meetingTime } from "@/platform/format";
+import { BASE_PATH } from "@/platform/mode";
 import { Check } from "../Icons";
 import { Mail } from "../platform/icons";
 import MonthBoard from "../platform/MonthBoard";
@@ -47,8 +48,15 @@ function MeetingCard({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-10">
         <div>
           {meeting.startsAt && (
-            <p className="pf-chip mb-3" data-tone="sun">
-              {meetingTime(meeting.startsAt, "en")}
+            <p className="mb-3 flex flex-wrap gap-2">
+              <span className="pf-chip" data-tone="sun">
+                {meetingTime(meeting.startsAt, "en")}
+              </span>
+              {meeting.source === "cal" && (
+                <span className="pf-chip" data-tone="soft">
+                  Booked on Cal.com
+                </span>
+              )}
             </p>
           )}
           <h2 className="text-[21px] font-bold tracking-[-0.015em]">{name}</h2>
@@ -77,13 +85,21 @@ function MeetingCard({
           <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.55] [overflow-wrap:anywhere]">
             {meeting.topic || <span className="pf-muted">Nothing written.</span>}
           </p>
-          {meeting.startsAt && meeting.format === "video" && (
-            <p className="pf-small pf-muted mt-3">They expect an email with the link to join the call.</p>
+          {meeting.source === "cal" ? (
+            <p className="pf-small pf-muted mt-3">
+              Cal.com sent them the confirmation and the Teams link. To move or cancel it, do so in Cal.com: this page
+              follows.
+            </p>
+          ) : (
+            meeting.startsAt &&
+            meeting.format === "video" && (
+              <p className="pf-small pf-muted mt-3">They expect an email with the link to join the call.</p>
+            )
           )}
           <div className="mt-auto flex flex-wrap gap-3 pt-5">
             <a href={replyLink(meeting)} className="btn btn-sun pf-btn">
               <Mail size={17} />
-              {meeting.startsAt && meeting.format === "video" ? "Email the link" : "Reply by email"}
+              {meeting.source === "site" && meeting.startsAt && meeting.format === "video" ? "Email the link" : "Reply by email"}
             </a>
             {onArrange && (
               <button type="button" className="btn pf-btn-plain pf-btn" disabled={busy} onClick={onArrange}>
@@ -112,7 +128,9 @@ const STATUS = {
 
 /** Meetings booked in the calendar, and requests that still need a time. */
 export default function Meetings({ toast, refreshCounts, route }: AdminView) {
-  const state = useLoad<{ meetings: AdminMeeting[]; settings: MeetingSlots }>("GET /admin/meetings");
+  const state = useLoad<{ meetings: AdminMeeting[]; settings: MeetingSlots; calReceived: number }>(
+    "GET /admin/meetings",
+  );
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<AdminMeeting | null>(null);
@@ -128,7 +146,9 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
   }
 
   const now = new Date().toISOString();
-  const { meetings, settings } = state.data;
+  const { meetings, settings, calReceived } = state.data;
+  // where Cal.com sends its bookings: this site's address (the trailing slash matters)
+  const webhookUrl = `${window.location.origin}${BASE_PATH}/api/webhooks/cal/`;
   const pending = meetings.filter((meeting) => meeting.status === "pending");
   const upcoming = meetings
     .filter((meeting) => meeting.status === "booked" && meeting.startsAt && meeting.startsAt >= now)
@@ -172,9 +192,20 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
             <a href={settings.link} target="_blank" rel="noopener noreferrer" className="font-bold underline">
               {settings.link.replace(/^https:\/\//, "")}
             </a>
-            , shown inside the “Book a meeting” page. Those meetings are in Cal.com, not listed here. Below are only
-            meetings booked with the platform’s own calendar.
+            , shown inside the “Book a meeting” page.{" "}
+            {calReceived > 0
+              ? "Cal.com tells the platform about each booking, change and cancellation, so the meetings below match Cal.com."
+              : "Nothing has arrived from Cal.com yet. To list its bookings here, add a webhook in Cal.com (Settings → Developer → Webhooks):"}
           </p>
+          {calReceived === 0 && (
+            <ul className="mt-2 list-disc pl-5">
+              <li>
+                Subscriber URL: <strong className="[overflow-wrap:anywhere]">{webhookUrl}</strong>
+              </li>
+              <li>Event triggers: Booking created, Booking rescheduled, Booking cancelled</li>
+              <li>Secret: the same text as CAL_WEBHOOK_SECRET in Vercel’s environment variables</li>
+            </ul>
+          )}
         </Note>
       )}
 
@@ -200,7 +231,9 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
         <div className="pf-section-head">
           <h2 className="pf-h2">Upcoming meetings</h2>
           <p className="pf-small pf-muted">
-            Free times visitors can book now: {freeTimes} · Meeting length: {settings.minutes} minutes
+            {settings.link
+              ? `Booked on Cal.com: ${upcoming.filter((meeting) => meeting.source === "cal").length} upcoming`
+              : `Free times visitors can book now: ${freeTimes} · Meeting length: ${settings.minutes} minutes`}
           </p>
         </div>
         <MonthBoard
@@ -220,7 +253,13 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
         <div className="pf-stack mt-5">
           {upcoming.length ? (
             upcoming.map((meeting) => (
-              <MeetingCard key={meeting.id} meeting={meeting} busy={busy} onCancel={() => setCancelling(meeting)} />
+              <MeetingCard
+                key={meeting.id}
+                meeting={meeting}
+                busy={busy}
+                // a Cal.com booking is cancelled in Cal.com
+                onCancel={meeting.source === "site" ? () => setCancelling(meeting) : undefined}
+              />
             ))
           ) : (
             <p className="pf-empty">No meetings are booked yet.</p>
