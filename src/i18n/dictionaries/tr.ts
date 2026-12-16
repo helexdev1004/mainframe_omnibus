@@ -33,10 +33,13 @@ export const tr: Dictionary = {
     access: "Erişim talep edin",
     meeting: "Toplantı planlayın",
     stats: [
+      ["{markets} pazar", "4 bölgede"],
       ["1.000 görüşme", "pazar başına"],
       ["Ulusal", "temsiliyet"],
     ],
     drag: "Keşfetmek için küreyi sürükleyin",
+    bookBy: "Son rezervasyon: {date}",
+    openTitle: "Rezervasyona açık",
     video: {
       watch: "Tanıtımı izleyin",
       detail: "3 dakika · İngilizce",

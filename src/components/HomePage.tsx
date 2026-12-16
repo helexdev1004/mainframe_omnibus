@@ -36,6 +36,8 @@ export default function HomePage({ locale }: { locale: Locale }) {
           next={nextWave ? { country: nextWave.country, when: nextWave.when } : null}
           meetingHref={pageHref(locale, "meeting")}
           registerHref={pageHref(locale, "register")}
+          scheduleHref={pageHref(locale, "schedule")}
+          waves={t.waves}
         />
         <UpcomingWaves
           locale={locale}

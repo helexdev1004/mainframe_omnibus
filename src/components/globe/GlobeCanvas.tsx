@@ -8,6 +8,7 @@ import {
   CAMERA_Z,
   HALF_FOV_TAN,
   FLIGHT_SLOTS,
+  HUBS,
   HUB_VECTORS,
   INTRO_SECONDS,
   INTRO_SWING,
@@ -18,12 +19,14 @@ import {
   clamp,
   flightTiming,
   fract,
+  screenOf,
   smoothstep,
   viewOf,
   type Flight,
   type GlobeFrame,
   type GlobeRenderer,
 } from "./config";
+import Flag from "../Flag";
 import { OVERLAY_EVENT } from "../overlay";
 import { bakePlate } from "./plate";
 import { createCanvasRenderer } from "./renderCanvas2d";
@@ -53,7 +56,7 @@ function hasHardwareWebGL() {
  * schedule, and the frame loop. Each frame it hands a GlobeFrame to whichever
  * renderer suits the machine.
  */
-function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
+function createGlobe(wrap: HTMLDivElement, labelsRoot: HTMLElement | null, onReady: () => void) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const layer = "position:absolute;inset:0;display:block;width:100%;height:100%;";
   let disposed = false;
@@ -177,6 +180,27 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
     frame.rippleOrigin[free] = HUB_VECTORS[hub];
   };
 
+  /* Where a flight lands, the market's label (flag and name, rendered by
+     GlobeCanvas below) shows above the city for a moment, following it as
+     the globe turns, and fades if the city turns away. */
+  const LABEL_SECONDS = 2.4;
+  const labelNodes = labelsRoot ? [...labelsRoot.querySelectorAll<HTMLElement>("[data-hub]")] : [];
+  const labelled = new Map<number, number>(); // hub → when its flight landed (frame.time)
+  const placeLabels = () => {
+    for (const [hub, landedAt] of labelled) {
+      const node = labelNodes[hub];
+      const age = frame.time - landedAt;
+      if (!node || age > LABEL_SECONDS + 0.6) {
+        node?.removeAttribute("data-on");
+        labelled.delete(hub);
+        continue;
+      }
+      const at = screenOf(HUB_VECTORS[hub], frame, width, height);
+      node.toggleAttribute("data-on", age < LABEL_SECONDS && at.facing > 0.2);
+      node.style.transform = `translate3d(${Math.round(at.x)}px,${Math.round(at.y)}px,0)`;
+    }
+  };
+
   /** Will this hub be well in view, and above the ribbons, at this spin? */
   const hubInView = (hub: number, spinThen: number) => {
     const at = viewOf(HUB_VECTORS[hub], spinThen, frame.tilt);
@@ -230,6 +254,7 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
         const landing = flight.reverse ? route.from : route.to;
         frame.ping[landing] = 1;
         startRipple(landing);
+        labelled.set(landing, frame.time);
       }
       flight.head = easeInOut(Math.min(clock / grow, 1));
       flight.tail = easeInOut(clamp((clock - grow - hold) / shrink, 0, 1));
@@ -402,6 +427,7 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
     frame.dustTip = Math.sin(time * 0.05) * 0.08;
 
     renderer.render(frame);
+    if (labelled.size) placeLabels();
     if (!announced) {
       announced = true;
       onReady();
@@ -472,22 +498,43 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
   };
 }
 
-export default function GlobeCanvas({ className = "" }: { className?: string }) {
+export default function GlobeCanvas({
+  className = "",
+  names = {},
+}: {
+  className?: string;
+  /** market names in this language, by market code, for the landing labels */
+  names?: Record<string, string>;
+}) {
   const wrapRef = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return;
-    return createGlobe(wrap, () => setReady(true));
+    return createGlobe(wrap, labelsRef.current, () => setReady(true));
   }, []);
 
+  // The canvases are added to this element by createGlobe, after the labels;
+  // the labels sit above them (z-index) and let the pointer through.
   return (
     <div
       ref={wrapRef}
       aria-hidden
       data-status={ready ? "ready" : "loading"}
       className={`globe-stage ${className}`}
-    />
+    >
+      <div ref={labelsRef} className="globe-labels">
+        {HUBS.map((hub, index) => (
+          <span key={index} data-hub={index} className="globe-label">
+            <span className="globe-label-pill">
+              <Flag code={hub.code} size={16} />
+              {names[hub.code] ?? hub.code.toUpperCase()}
+            </span>
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

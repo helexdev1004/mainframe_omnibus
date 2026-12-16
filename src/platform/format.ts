@@ -46,6 +46,10 @@ export const shortDate = (day: string, locale: string) =>
     timeZone: "UTC",
   }).format(utc(day));
 
+/** "18 Jan" */
+export const dayMonth = (day: string, locale: string) =>
+  new Intl.DateTimeFormat(dates(locale), { day: "numeric", month: "short", timeZone: "UTC" }).format(utc(day));
+
 /** "Mon" */
 export const weekdayName = (day: string, locale: string) =>
   new Intl.DateTimeFormat(dates(locale), { weekday: "short", timeZone: "UTC" }).format(utc(day));

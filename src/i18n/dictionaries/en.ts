@@ -38,10 +38,15 @@ export const en = {
     access: "Request access",
     meeting: "Book a meeting",
     stats: [
+      // {markets} is the number of markets the omnibus runs in
+      ["{markets} markets", "across 4 regions"],
       ["1,000 interviews", "per market"],
       ["Nationally", "representative"],
     ],
     drag: "Drag the globe to explore",
+    // the deadline to book a wave, in the hero's pill and card; {date} is like "18 Dec"
+    bookBy: "Book by {date}",
+    openTitle: "Open for booking",
     // The intro video is in English: other languages say so in `detail`.
     video: {
       watch: "Watch the intro",

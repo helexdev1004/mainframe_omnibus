@@ -266,6 +266,152 @@
     opacity: 1;
   }
 
+  /* Labels over the globe: where a flight lands, the market's flag and name
+     (GlobeCanvas.tsx moves each one with its city). Above the canvases, and
+     the pointer passes through them to the globe. */
+  .globe-labels {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .globe-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.45s ease,
+      visibility 0s linear 0.45s;
+  }
+
+  .globe-label[data-on] {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.35s ease;
+  }
+
+  .globe-label-pill {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 11px 4px 4px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 229 0 / 0.35);
+    background: rgb(16 16 18 / 0.86);
+    box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.9);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #fff;
+    transform: translateX(-50%);
+  }
+
+  /* the little stem down to the city */
+  .globe-label-pill::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 1px;
+    height: 10px;
+    background: linear-gradient(rgb(255 229 0 / 0.7), rgb(255 229 0 / 0));
+  }
+
+  /* A number that counts up (CountUp.tsx): its final text, drawn invisibly
+     underneath, keeps the width steady while it counts. */
+  .count-up {
+    display: inline-grid;
+  }
+
+  .count-up::before {
+    content: attr(data-final);
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .count-up > span {
+    grid-area: 1 / 1;
+  }
+
+  /* The hero's "Open for booking" card (OpenWaves.tsx), on wide screens. */
+  .open-waves {
+    padding: 16px 14px 12px;
+    border-radius: 22px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: rgb(17 17 19 / 0.9);
+    box-shadow:
+      0 30px 60px -24px rgb(0 0 0 / 0.85),
+      inset 0 1px 0 rgb(255 255 255 / 0.06);
+    animation: fade-up 0.9s var(--ease-out-expo) backwards;
+  }
+
+  html[data-gfx="full"] .open-waves {
+    background: rgb(17 17 19 / 0.72);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+  }
+
+  .open-waves-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.7);
+  }
+
+  .open-waves-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 8px;
+    border-radius: 14px;
+    font-size: 14.5px;
+    transition: background-color 0.25s ease;
+  }
+
+  .open-waves-row:hover {
+    background: rgb(255 255 255 / 0.07);
+  }
+
+  .open-waves li {
+    animation: fade-up 0.8s var(--ease-out-expo) backwards;
+    animation-delay: calc(0.15s + var(--i, 0) * 0.08s);
+  }
+
+  .open-waves-free {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--color-sun);
+    color: #141414;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .open-waves-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 8px 2px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-sun);
+  }
+
+  .open-waves-all:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   /* Stand-in sphere for browsers with no WebGL at all (the dots still draw). */
   .globe-fallback {
     position: absolute;
@@ -620,7 +766,9 @@
   }
 
   .markets-map,
-  .markets-list[data-shown] > li {
+  .markets-list[data-shown] > li,
+  .open-waves,
+  .open-waves li {
     animation: none;
   }
 

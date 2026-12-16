@@ -37,34 +37,36 @@ export const KEY_LIGHT: Vec3 = normalize([-0.42, 0.52, 0.74]); // view space
 /* That list lives in scripts/generate-geo.mjs and lights every         */
 /* market's dots.                                                      */
 /* ------------------------------------------------------------------ */
+// `code` is the city's market: where a flight lands, a label shows its flag
+// and name (GlobeCanvas.tsx).
 export const HUBS = [
   // Europe
-  { lat: 51.51, lon: -0.13 }, // 0 London
-  { lat: 48.86, lon: 2.35 }, // 1 Paris
-  { lat: 52.52, lon: 13.4 }, // 2 Berlin
-  { lat: 40.42, lon: -3.7 }, // 3 Madrid
-  { lat: 41.9, lon: 12.5 }, // 4 Rome
-  { lat: 52.23, lon: 21.01 }, // 5 Warsaw
-  { lat: 41.01, lon: 28.98 }, // 6 Istanbul
+  { lat: 51.51, lon: -0.13, code: "gb" }, // 0 London
+  { lat: 48.86, lon: 2.35, code: "fr" }, // 1 Paris
+  { lat: 52.52, lon: 13.4, code: "de" }, // 2 Berlin
+  { lat: 40.42, lon: -3.7, code: "es" }, // 3 Madrid
+  { lat: 41.9, lon: 12.5, code: "it" }, // 4 Rome
+  { lat: 52.23, lon: 21.01, code: "pl" }, // 5 Warsaw
+  { lat: 41.01, lon: 28.98, code: "tr" }, // 6 Istanbul
   // North America
-  { lat: 43.65, lon: -79.38 }, // 7 Toronto
-  { lat: 40.71, lon: -74.01 }, // 8 New York
-  { lat: 34.05, lon: -118.24 }, // 9 Los Angeles
-  { lat: 19.43, lon: -99.13 }, // 10 Mexico City
+  { lat: 43.65, lon: -79.38, code: "ca" }, // 7 Toronto
+  { lat: 40.71, lon: -74.01, code: "us" }, // 8 New York
+  { lat: 34.05, lon: -118.24, code: "us" }, // 9 Los Angeles
+  { lat: 19.43, lon: -99.13, code: "mx" }, // 10 Mexico City
   // South America
-  { lat: 4.71, lon: -74.07 }, // 11 Bogotá
-  { lat: -12.05, lon: -77.04 }, // 12 Lima
-  { lat: -23.55, lon: -46.63 }, // 13 São Paulo
-  { lat: -33.45, lon: -70.67 }, // 14 Santiago
-  { lat: -34.6, lon: -58.38 }, // 15 Buenos Aires
+  { lat: 4.71, lon: -74.07, code: "co" }, // 11 Bogotá
+  { lat: -12.05, lon: -77.04, code: "pe" }, // 12 Lima
+  { lat: -23.55, lon: -46.63, code: "br" }, // 13 São Paulo
+  { lat: -33.45, lon: -70.67, code: "cl" }, // 14 Santiago
+  { lat: -34.6, lon: -58.38, code: "ar" }, // 15 Buenos Aires
   // Asia-Pacific
-  { lat: 19.08, lon: 72.88 }, // 16 Mumbai
-  { lat: 13.76, lon: 100.5 }, // 17 Bangkok
-  { lat: 3.14, lon: 101.69 }, // 18 Kuala Lumpur
-  { lat: -6.21, lon: 106.85 }, // 19 Jakarta
-  { lat: 37.57, lon: 126.98 }, // 20 Seoul
-  { lat: 35.68, lon: 139.69 }, // 21 Tokyo
-  { lat: -33.87, lon: 151.21 }, // 22 Sydney
+  { lat: 19.08, lon: 72.88, code: "in" }, // 16 Mumbai
+  { lat: 13.76, lon: 100.5, code: "th" }, // 17 Bangkok
+  { lat: 3.14, lon: 101.69, code: "my" }, // 18 Kuala Lumpur
+  { lat: -6.21, lon: 106.85, code: "id" }, // 19 Jakarta
+  { lat: 37.57, lon: 126.98, code: "kr" }, // 20 Seoul
+  { lat: 35.68, lon: 139.69, code: "jp" }, // 21 Tokyo
+  { lat: -33.87, lon: 151.21, code: "au" }, // 22 Sydney
 ];
 export const HUB_VECTORS: Vec3[] = HUBS.map((hub) => onSphere(hub.lat, hub.lon));
 
@@ -307,6 +309,38 @@ export function alongArc(points: Vec3[], u: number, out: Vec3 = [0, 0, 0]): Vec3
   out[1] = p[1] + (q[1] - p[1]) * f;
   out[2] = p[2] + (q[2] - p[2]) * f;
   return out;
+}
+
+/**
+ * Where a point on the globe's surface appears on screen, in CSS pixels of
+ * a `width × height` stage, and how squarely it faces the camera (≤ 0 is the
+ * far side). The same rotations as the renderers: spin, axial lean, tilt,
+ * then the pointer parallax; then the rig's scale and drift, and perspective.
+ */
+export function screenOf(v: Vec3, frame: GlobeFrame, width: number, height: number) {
+  let [x, y, z] = v;
+  let c = Math.cos(frame.spin);
+  let s = Math.sin(frame.spin);
+  [x, z] = [c * x + s * z, -s * x + c * z];
+  c = Math.cos(AXIS_LEAN);
+  s = Math.sin(AXIS_LEAN);
+  [x, y] = [c * x - s * y, s * x + c * y];
+  c = Math.cos(frame.tilt);
+  s = Math.sin(frame.tilt);
+  [y, z] = [c * y - s * z, s * y + c * z];
+  c = Math.cos(frame.parallaxY);
+  s = Math.sin(frame.parallaxY);
+  [x, z] = [c * x + s * z, -s * x + c * z];
+  c = Math.cos(frame.parallaxX);
+  s = Math.sin(frame.parallaxX);
+  [y, z] = [c * y - s * z, s * y + c * z];
+  const lift = 1.012 * frame.scale;
+  const perspective = height / 2 / HALF_FOV_TAN / (CAMERA_Z - z * lift);
+  return {
+    x: width / 2 + x * lift * perspective,
+    y: height / 2 - (y * lift + frame.offsetY) * perspective,
+    facing: z,
+  };
 }
 
 /**

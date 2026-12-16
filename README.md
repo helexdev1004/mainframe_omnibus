@@ -171,7 +171,7 @@ Pages has to be enabled once per repository: Settings → Pages → Source → G
 
 ## The globe
 
-`GlobeCanvas.tsx` owns the behaviour: the intro, rotation with inertia, dragging, scroll response, and the flights. A few flights are in the air at any time, each between two hub cities: it draws on as a gold comet, lands (the beacon there flashes and a ripple runs out over the dots), rests, and draws off. A slot that comes free picks a route whose two ends stay in view while it flies, so the flights follow the globe round through Europe, the Americas and Asia-Pacific. Every frame it hands that state to one of two renderers that draw the same scene:
+`GlobeCanvas.tsx` owns the behaviour: the intro, rotation with inertia, dragging, scroll response, and the flights. A few flights are in the air at any time, each between two hub cities: it draws on as a gold comet, lands (the beacon there flashes, a ripple runs out over the dots, and a label with the market's flag and name shows above the city for a moment), rests, and draws off. A slot that comes free picks a route whose two ends stay in view while it flies, so the flights follow the globe round through Europe, the Americas and Asia-Pacific. Every frame it hands that state to one of two renderers that draw the same scene:
 
 - `renderWebGL.ts` uses three.js and is loaded only when the browser has a real GPU.
 - `renderCanvas2d.ts` draws on the CPU. It is used on machines without a GPU (virtual machines, remote desktops), where emulated WebGL is too slow.

@@ -1,16 +1,19 @@
 "use client";
 
+import { fill } from "@/i18n/fill";
 import { usePublicWaves } from "@/platform/client/publicWaves";
-import { monthYear } from "@/platform/format";
+import { dayMonth, monthYear } from "@/platform/format";
 import { ArrowRight } from "./Icons";
 
 /**
- * The hero's pill: "Next wave · Germany · January 2027" – the next wave that
- * can still be booked. Built into the static page with `initial`, then
- * brought up to date from the live schedule.
+ * The hero's pill: "Next wave · Germany · January 2027 · Book by 18 Dec" –
+ * the next wave that can still be booked, and until when. Built into the
+ * static page with `initial`, then brought up to date from the live
+ * schedule, which also gives the deadline (shown from 640px).
  */
 export default function NextWaveBadge({
   label,
+  bookBy,
   locale,
   names,
   initial,
@@ -18,6 +21,8 @@ export default function NextWaveBadge({
   style,
 }: {
   label: string;
+  /** "Book by {date}" */
+  bookBy: string;
   locale: string;
   names: Record<string, string>;
   initial: { country: string; when: string } | null;
@@ -25,10 +30,16 @@ export default function NextWaveBadge({
   style?: React.CSSProperties;
 }) {
   const { data } = usePublicWaves({ whenIdle: true });
-  const next = data?.waves.find((wave) => wave.phase === "open");
-  const shown = data
+  const next = data?.waves
+    .filter((wave) => wave.phase === "open")
+    .sort((a, b) => a.questionsDue.localeCompare(b.questionsDue))[0];
+  const shown: { country: string; when: string; due?: string } | null = data
     ? next
-      ? { country: names[next.market] ?? next.market.toUpperCase(), when: monthYear(next.fieldworkStart, locale) }
+      ? {
+          country: names[next.market] ?? next.market.toUpperCase(),
+          when: monthYear(next.fieldworkStart, locale),
+          due: fill(bookBy, { date: dayMonth(next.questionsDue, locale) }),
+        }
       : null
     : initial;
 
@@ -39,7 +50,10 @@ export default function NextWaveBadge({
       style={style}
     >
       <span className="pulse-dot shrink-0" />
-      <span>{shown ? `${label} · ${shown.country} · ${shown.when}` : label}</span>
+      <span>
+        {shown ? `${label} · ${shown.country} · ${shown.when}` : label}
+        {shown?.due && <span className="hidden text-sun sm:inline"> · {shown.due}</span>}
+      </span>
       <ArrowRight
         size={14}
         className="shrink-0 text-sun transition-transform duration-500 group-hover:translate-x-1"

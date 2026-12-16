@@ -1,13 +1,16 @@
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import { fill } from "@/i18n/fill";
+import CountUp from "./CountUp";
 import GlobeCanvas from "./globe/GlobeCanvas";
 import HeroWaves from "./HeroWaves";
-import { ArrowRight, DragArrows, People, Rosette } from "./Icons";
+import { ArrowRight, DragArrows, Globe, People, Rosette } from "./Icons";
 import IntroVideo from "./IntroVideo";
 import NextWaveBadge from "./NextWaveBadge";
+import OpenWaves from "./OpenWaves";
 
 const delay = (seconds: number) => ({ "--d": `${seconds}s` }) as React.CSSProperties;
 
-const STAT_ICONS = [People, Rosette];
+const STAT_ICONS = [Globe, People, Rosette];
 
 /**
  * On desktop each headline line stays on one line beside the globe, so the
@@ -28,12 +31,18 @@ export default function Hero({
   next,
   meetingHref,
   registerHref,
+  scheduleHref,
+  waves,
 }: {
   t: Dictionary["hero"];
   /** the "Book a meeting" page in this language */
   meetingHref: string;
   /** the "Request access" page in this language: a new client's first step */
   registerHref: string;
+  /** the full omnibus schedule in this language */
+  scheduleHref: string;
+  /** the waves section's labels the hero's card shares */
+  waves: Pick<Dictionary["waves"], "free" | "schedule">;
   locale: string;
   /** market names in this language, by market code */
   names: Record<string, string>;
@@ -56,6 +65,7 @@ export default function Hero({
         <div className="pointer-events-auto max-w-[660px] pt-[132px] lg:pt-[clamp(150px,19svh,196px)]">
           <NextWaveBadge
             label={t.nextWave}
+            bookBy={t.bookBy}
             locale={locale}
             names={names}
             initial={next}
@@ -91,8 +101,9 @@ export default function Hero({
             <IntroVideo t={t.video} />
           </div>
 
+          {/* the numbers count up as the page opens */}
           <dl
-            className="fade-up mt-12 flex flex-wrap items-center gap-x-9 gap-y-5"
+            className="fade-up mt-12 flex flex-wrap items-center gap-x-7 gap-y-5"
             style={delay(0.86)}
           >
             {t.stats.map(([first, second], index) => {
@@ -100,11 +111,16 @@ export default function Hero({
               return (
                 <div
                   key={first}
-                  className="flex items-center gap-4 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-white/15 sm:[&:not(:first-child)]:pl-9"
+                  className="flex items-center gap-3.5 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:border-white/15 sm:[&:not(:first-child)]:pl-7"
                 >
-                  <Icon size={34} strokeWidth={1.6} className="shrink-0 text-sun" />
+                  <Icon size={30} strokeWidth={1.6} className="shrink-0 text-sun" />
                   <div className="text-[16px] font-semibold leading-[1.3]">
-                    <dt className="inline">{first}</dt>
+                    <dt className="inline tabular-nums">
+                      <CountUp
+                        text={fill(first, { markets: String(Object.keys(names).length) })}
+                        delay={1}
+                      />
+                    </dt>
                     <dd className="block text-white/85">{second}</dd>
                   </div>
                 </div>
@@ -116,8 +132,23 @@ export default function Hero({
 
       {/* Globe: in flow on small screens, pinned right on desktop */}
       <div className="relative mt-8 h-[min(86vw,540px)] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
-        <GlobeCanvas className="absolute left-1/2 top-1/2 aspect-square w-[min(128vw,800px)] -translate-x-1/2 -translate-y-[52%] lg:left-[73%] lg:top-[51%] lg:w-[clamp(650px,62vw,980px)] lg:-translate-y-1/2" />
+        <GlobeCanvas
+          names={names}
+          className="absolute left-1/2 top-1/2 aspect-square w-[min(128vw,800px)] -translate-x-1/2 -translate-y-[52%] lg:left-[73%] lg:top-[51%] lg:w-[clamp(650px,62vw,980px)] lg:-translate-y-1/2"
+        />
       </div>
+
+      {/* wide screens: the waves open for booking, over the foot of the globe */}
+      <OpenWaves
+        title={t.openTitle}
+        bookBy={t.bookBy}
+        free={waves.free}
+        all={waves.schedule}
+        scheduleHref={scheduleHref}
+        locale={locale}
+        names={names}
+        className="absolute bottom-[112px] right-10 z-10 hidden w-[340px] xl:block"
+      />
 
       <p
         className="fade-up pointer-events-none absolute right-10 top-[112px] z-10 hidden items-center gap-2.5 text-[11.5px] font-bold uppercase tracking-[0.16em] text-white/40 lg:flex"

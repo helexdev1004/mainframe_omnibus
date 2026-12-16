@@ -34,10 +34,13 @@ export const fr: Dictionary = {
     access: "Demander un accès",
     meeting: "Prendre rendez-vous",
     stats: [
+      ["{markets} marchés", "dans 4 régions"],
       ["1 000 interviews", "par marché"],
       ["Représentativité", "nationale"],
     ],
     drag: "Faites pivoter le globe",
+    bookBy: "Réservable jusqu’au {date}",
+    openTitle: "Ouvertes à la réservation",
     video: {
       watch: "Voir la présentation",
       detail: "3 minutes · en anglais",
