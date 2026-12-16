@@ -417,11 +417,12 @@ export function createCanvasRenderer(): GlobeRenderer {
 
       if (frame.fx > 0.004) {
         /* ----------------------------- flights -----------------------------
-           A gold line over a dark casing (see ARC_STYLE). These are laid on
-           top of the scene ("source-over") instead of added to it as light,
-           so they read against gold land and dark sea alike.                */
-        ctx.globalCompositeOperation = "source-over";
-        ctx.lineJoin = "round";
+           A thin gold thread added as light (see ARC_STYLE), drawn segment
+           by segment: each one as bright as the comet and the faded ends
+           make it there.                                                   */
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "butt";
+        ctx.lineWidth = arcStyle.width;
         let sparks = 0;
         for (const flight of frame.flights) {
           if (flight.route < 0 || flight.head <= flight.tail) continue;
@@ -439,53 +440,25 @@ export function createCanvasRenderer(): GlobeRenderer {
           }
           const { tail, head, glow } = flight;
           const fx = frame.fx;
-
-          // the casing, then the line, each as one continuous stroke; the
-          // line's far end is softened while it draws off
-          ctx.lineCap = "round";
-          ctx.lineWidth = arcStyle.outlineWidth;
-          ctx.strokeStyle = `rgba(10,10,11,${(arcStyle.outline * fx).toFixed(3)})`;
-          tracePart(arcSteps, tail, head);
-          ctx.stroke();
+          // the far end is softened while the flight draws off
           const soft = smoothstep(0, 0.15, tail) * 0.1;
-          ctx.lineWidth = arcStyle.lineWidth;
-          ctx.strokeStyle = rgba(SUN, arcStyle.line * fx);
-          tracePart(arcSteps, tail + soft, head);
-          ctx.stroke();
-          ctx.lineCap = "butt";
-          if (soft > 0.002) {
-            for (let k = 0; k < 4; k++) {
-              const from = tail + (soft * k) / 4;
-              ctx.strokeStyle = rgba(SUN, (arcStyle.line * fx * (k + 0.5)) / 4);
-              tracePart(arcSteps, from, from + soft / 4);
-              ctx.stroke();
-            }
+
+          for (let s = Math.floor(tail * arcSteps); s < arcSteps && s / arcSteps < head; s++) {
+            const from = Math.max(s / arcSteps, tail);
+            const to = Math.min((s + 1) / arcSteps, head);
+            const u = (from + to) / 2;
+            const trail = Math.max(1 - (head - u) / route.comet, 0) ** 4 * glow;
+            const ends =
+              smoothstep(0, arcStyle.ends, u) * (1 - smoothstep(1 - arcStyle.ends, 1, u));
+            const fade = soft > 0 ? Math.min((u - tail) / soft, 1) : 1;
+            const alpha =
+              (arcStyle.base + trail * arcStyle.comet) * (0.35 + 0.65 * ends) * fade * fx;
+            if (alpha < 0.01) continue;
+            ctx.strokeStyle = rgba(ramp(1 + trail), Math.min(alpha, 1));
+            tracePart(arcSteps, from, to);
+            ctx.stroke();
           }
           if (glow < 0.01) continue;
-
-          // the comet: brighter, paler and wider toward the head, then a soft
-          // glow around it, added as light (two faint bands, wide and wider)
-          const span = route.comet;
-          const start = Math.max(tail, head - span);
-          for (const pass of [0, 1, 2]) {
-            if (pass === 1) ctx.globalCompositeOperation = "lighter";
-            for (let k = 0; k < 10; k++) {
-              const from = start + ((head - start) * k) / 10;
-              const to = start + ((head - start) * (k + 1)) / 10;
-              const c = Math.max(1 - (head - (from + to) / 2) / span, 0) ** 3 * glow;
-              if (c < 0.03) continue;
-              if (pass === 0) {
-                ctx.lineWidth = arcStyle.lineWidth * (1 + c * arcStyle.cometSwell);
-                ctx.strokeStyle = rgba(ramp(1 + c * 0.85), Math.min(c * 1.1, 1) * fx);
-              } else {
-                ctx.lineWidth = arcStyle.lineWidth * (pass === 1 ? 3 : 6) * (0.5 + c * 0.5);
-                ctx.strokeStyle = rgba(SUN, c * arcStyle.glow * (pass === 1 ? 0.34 : 0.16) * fx);
-              }
-              tracePart(arcSteps, from, to);
-              ctx.stroke();
-            }
-          }
-          ctx.globalCompositeOperation = "source-over";
 
           // the spark at its head, drawn below with the other light
           alongArc(points, flight.reverse ? 1 - head : head, point);
@@ -495,11 +468,15 @@ export function createCanvasRenderer(): GlobeRenderer {
           if (occluded(wx, wy, wz)) continue;
           const project = focal / (cameraZ - wz);
           sparkAt.set(
-            [cx + wx * project, cy - wy * project, Math.max(arcStyle.spark * scale * project, 4), glow * fx],
+            [
+              cx + wx * project,
+              cy - wy * project,
+              Math.max(arcStyle.spark * scale * project, 3),
+              glow * arcStyle.sparkAlpha * fx,
+            ],
             sparks++ * 4,
           );
         }
-        ctx.globalCompositeOperation = "lighter";
         for (let i = 0; i < sparks * 4; i += 4) {
           const size = sparkAt[i + 2];
           ctx.globalAlpha = sparkAt[i + 3];

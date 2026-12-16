@@ -109,30 +109,27 @@ export const flightTiming = (angle: number) => {
 };
 
 /**
- * How a flight is drawn: a gold line over a thin dark casing, laid on top of
- * the scene rather than added to it as light. The casing is what keeps the
- * gold apart from the gold land it crosses; over the dark sea it vanishes.
- * A brighter, wider comet runs behind the head, which carries a spark, and
- * the comet is wrapped in a soft glow that is added as light.
+ * How a flight is drawn – the globe's first style of line, faint and fine:
+ * a thin gold thread added to the scene as light, like the dots. At rest it
+ * is barely there and it fades out towards the two cities; only the comet
+ * running behind the head brightens it, to a pale gold, and a small spark
+ * rides at the head. (The user preferred this to a bolder line with a dark
+ * casing, which read more clearly over the land but looked heavy.)
  */
 export const ARC_STYLE = {
-  /** opacity of the line behind the comet */
-  line: 0.92,
-  /** opacity of the dark casing */
-  outline: 0.56,
-  /** tube radii for the WebGL renderer, in globe radii */
-  lineRadius: 0.0045,
-  outlineRadius: 0.0105,
-  glowRadius: 0.022,
-  /** stroke widths for the Canvas 2D renderer, in CSS pixels */
-  lineWidth: 2.4,
-  outlineWidth: 5.6,
-  /** how much wider the line gets at the head of the comet */
-  cometSwell: 0.9,
-  /** strength of the glow around the comet */
-  glow: 0.5,
-  /** world-space diameter of the spark at the head */
-  spark: 0.16,
+  /** opacity of the thread away from the comet */
+  base: 0.22,
+  /** how much the comet adds to it at the head */
+  comet: 0.9,
+  /** the share of the route over which the thread fades in at each city */
+  ends: 0.08,
+  /** tube radius for the WebGL renderer, in globe radii */
+  radius: 0.0027,
+  /** stroke width for the Canvas 2D renderer, in CSS pixels */
+  width: 1.2,
+  /** world-space diameter and brightness of the spark at the head */
+  spark: 0.11,
+  sparkAlpha: 0.8,
 };
 
 export const BEACON_HALF = 0.062; // half-size of a hub beacon, in globe radii

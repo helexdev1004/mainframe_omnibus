@@ -10,7 +10,6 @@ const PALETTE = /* glsl */ `
   const vec3 GOLD = vec3(0.93, 0.70, 0.02);
   const vec3 SUN  = vec3(1.00, 0.90, 0.05);
   const vec3 HOT  = vec3(1.00, 0.98, 0.76);
-  const vec3 CASING = vec3(0.039, 0.039, 0.043);
 `;
 
 /* ------------------------------------------------------------------ */
@@ -138,71 +137,48 @@ export const orbitFragment = /* glsl */ `
 `;
 
 /* ------------------------------------------------------------------ */
-/* Flights: every route's tube in one draw call, each showing only the  */
-/* stretch its flight has drawn. Drawn twice: the casing, then the line */
+/* Flights: every route's thin tube in one draw call, each showing only */
+/* the stretch its flight has drawn                                     */
 /* ------------------------------------------------------------------ */
 export const arcVertex = /* glsl */ `
   uniform vec4  uFlight[${ROUTES.length}]; // x: tail · y: head · z: 1 = flown backwards · w: glow
-  uniform float uRadius;     // this tube's radius
-  uniform float uSwell;      // how much wider it gets at the head of the comet
   attribute vec2 aArc;       // x: route · y: comet length, as a share of the route
   varying float vAlong;
-  varying vec2  vSpan;       // x: tail · y: head
-  varying float vComet;
-  varying float vFacing;     // 1 on the tube's axis as seen, 0 at its silhouette
+  varying vec4  vFlight;     // x: tail · y: head · z: comet length · w: glow
 
   void main() {
     vec4 flight = uFlight[int(aArc.x + 0.5)];
     vAlong = mix(uv.x, 1.0 - uv.x, flight.z);
-    vSpan = flight.xy;
-    float c = clamp(1.0 - (flight.y - vAlong) / aArc.y, 0.0, 1.0);
-    vComet = c * c * c * flight.w;
-    vec3 swollen = position + normal * uRadius * uSwell * vComet;
-    vec4 mv = modelViewMatrix * vec4(swollen, 1.0);
-    vFacing = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz)));
-    gl_Position = projectionMatrix * mv;
+    vFlight = vec4(flight.xy, aArc.y, flight.w);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
-// The soft glow around the comet: a wider tube, added as light, fading
-// toward its silhouette.
-export const arcGlowFragment = /* glsl */ `
-  uniform float uIntro;
-  uniform float uGlow;
-  varying float vAlong;
-  varying vec2  vSpan;
-  varying float vComet;
-  varying float vFacing;
-
-  ${PALETTE}
-
-  void main() {
-    if (vAlong < vSpan.x || vAlong > vSpan.y) discard;
-    gl_FragColor = vec4(SUN, vComet * uGlow * vFacing * vFacing * uIntro);
-  }
-`;
-
-// Gold, and drawn with normal (not additive) blending over a dark casing:
-// see ARC_STYLE in config.ts for why.
+// A faint gold thread, added as light like the dots (see ARC_STYLE in
+// config.ts): brighter and paler only where the comet passes, and fading
+// out towards the two cities.
 export const arcFragment = /* glsl */ `
   uniform float uIntro;
-  uniform float uLine;       // opacity of the line behind the comet
-  uniform float uCasing;     // opacity of the casing; 0 when drawing the line
+  uniform float uBase;       // opacity away from the comet
+  uniform float uComet;      // what the comet adds at the head
+  uniform float uEnds;       // share of the route over which each end fades in
   varying float vAlong;
-  varying vec2  vSpan;
-  varying float vComet;
+  varying vec4  vFlight;
 
   ${PALETTE}
 
   void main() {
-    if (vAlong < vSpan.x || vAlong > vSpan.y) discard;
+    float tail = vFlight.x;
+    float head = vFlight.y;
+    if (vAlong < tail || vAlong > head) discard;
+    float f = clamp(1.0 - (head - vAlong) / vFlight.z, 0.0, 1.0);
+    float trail = f * f * f * f * vFlight.w;
+    float ends = smoothstep(0.0, uEnds, vAlong) * (1.0 - smoothstep(1.0 - uEnds, 1.0, vAlong));
     // the far end is softened while the flight draws off
-    float soft = smoothstep(0.0, 0.15, vSpan.x) * 0.1;
-    float fade = clamp((vAlong - vSpan.x) / max(soft, 0.0001), 0.0, 1.0);
-    float casing = step(0.001, uCasing);
-    vec3 color = mix(mix(SUN, HOT, vComet * 0.85), CASING, casing);
-    float alpha = mix(mix(uLine, 1.0, vComet), uCasing, casing);
-    gl_FragColor = vec4(color, alpha * fade * uIntro);
+    float soft = smoothstep(0.0, 0.15, tail) * 0.1;
+    float fade = clamp((vAlong - tail) / max(soft, 0.0001), 0.0, 1.0);
+    float a = (uBase + trail * uComet) * (0.35 + 0.65 * ends) * fade;
+    gl_FragColor = vec4(mix(SUN, HOT, trail), min(a, 1.0) * uIntro);
   }
 `;
 

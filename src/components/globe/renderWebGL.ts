@@ -26,7 +26,6 @@ import {
 } from "./config";
 import {
   arcFragment,
-  arcGlowFragment,
   arcVertex,
   beaconFragment,
   beaconVertex,
@@ -169,24 +168,21 @@ export function createWebGLRenderer(): GlobeRenderer {
   }
 
   /* ---- flights between hub cities ----
-     A gold line over a dark casing (see ARC_STYLE). Unlike everything else
-     here they use normal blending, not additive, and are ordered after the
-     dots, so they sit on top of the scene instead of melting into it. Every
-     route has its tube built once, all merged into one draw call; each shows
-     only the stretch its flight has drawn (uFlight), and an idle route none. */
+     A faint gold thread added as light, like the dots (see ARC_STYLE).
+     Every route has its thin tube built once, all merged into one draw
+     call; each shows only the stretch its flight has drawn (uFlight), and an
+     idle route none.                                                      */
   const flightState = ROUTES.map(() => new THREE.Vector4(0, 0, 0, 0));
-  const arcGeometry = (radius: number) => {
+  {
     const vertices: number[] = [];
-    const normals: number[] = [];
     const uvs: number[] = [];
     const info: number[] = [];
     const index: number[] = [];
     ROUTES.forEach((route, i) => {
       const curve = new THREE.CatmullRomCurve3(route.points.map((p) => new THREE.Vector3(...p)));
-      const tube = new THREE.TubeGeometry(curve, 64, radius, 6, false);
+      const tube = new THREE.TubeGeometry(curve, 64, ARC_STYLE.radius, 5, false);
       const base = vertices.length / 3;
       vertices.push(...tube.attributes.position.array);
-      normals.push(...tube.attributes.normal.array);
       uvs.push(...tube.attributes.uv.array);
       for (let v = 0; v < tube.attributes.position.count; v++) info.push(i, route.comet);
       for (const vertex of tube.index!.array) index.push(base + vertex);
@@ -194,43 +190,28 @@ export function createWebGLRenderer(): GlobeRenderer {
     });
     const geometry = track(new THREE.BufferGeometry());
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geometry.setAttribute("aArc", new THREE.Float32BufferAttribute(info, 2));
     geometry.setIndex(index);
-    return geometry;
-  };
-  /** casing > 0: the dark casing · 0: the gold line · -1: the glow, added as light */
-  const arcMesh = (radius: number, casing: number, order: number) => {
-    const glows = casing < 0;
-    const mesh = new THREE.Mesh(
-      arcGeometry(radius),
+    const arcs = new THREE.Mesh(
+      geometry,
       track(
-        new THREE.ShaderMaterial({
+        glow({
           vertexShader: arcVertex,
-          fragmentShader: glows ? arcGlowFragment : arcFragment,
-          transparent: true,
-          depthWrite: false,
-          blending: glows ? THREE.AdditiveBlending : THREE.NormalBlending,
+          fragmentShader: arcFragment,
           uniforms: {
             uIntro: uIntroFx,
             uFlight: { value: flightState },
-            uRadius: { value: radius },
-            uSwell: { value: ARC_STYLE.cometSwell },
-            uLine: { value: ARC_STYLE.line },
-            uCasing: { value: Math.max(casing, 0) },
-            uGlow: { value: ARC_STYLE.glow },
+            uBase: { value: ARC_STYLE.base },
+            uComet: { value: ARC_STYLE.comet },
+            uEnds: { value: ARC_STYLE.ends },
           },
         }),
       ),
     );
-    mesh.frustumCulled = false;
-    mesh.renderOrder = order;
-    spinGroup.add(mesh);
-  };
-  arcMesh(ARC_STYLE.outlineRadius, ARC_STYLE.outline, 1);
-  arcMesh(ARC_STYLE.lineRadius, 0, 2);
-  arcMesh(ARC_STYLE.glowRadius, -1, 2.5);
+    arcs.frustumCulled = false;
+    spinGroup.add(arcs);
+  }
 
   /* ---- orbit rings ---- */
   const orbits = ORBITS.map((def) => {
