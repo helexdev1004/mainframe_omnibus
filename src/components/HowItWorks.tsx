@@ -1,13 +1,14 @@
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import GetStarted from "./GetStarted";
-import { ArrowRight } from "./Icons";
 import { Box, Plane, Slab, project } from "./iso";
 import Reveal from "./Reveal";
+import StepTour from "./StepTour";
 
 /* ------------------------------------------------------------------ */
 /* Three isometric illustrations, drawn as inline SVG so they stay      */
-/* sharp at any size. Classes such as hiw-lift-2 only add a small hover */
-/* movement (see src/app/how-it-works.css).                             */
+/* sharp at any size. The steps and the tour through them are in        */
+/* StepTour.tsx; classes such as hiw-lift-2 mark the layers that float  */
+/* gently in the illustration on show (see src/app/how-it-works.css).   */
 /* ------------------------------------------------------------------ */
 
 const INK = "#141414";
@@ -303,34 +304,9 @@ export default function HowItWorks({
           <h2 className="display mt-5 text-[clamp(2.2rem,3.6vw,3.3rem)]">{t.title}</h2>
         </Reveal>
 
-        <ol className="hiw-list mt-12 grid gap-8 md:grid-cols-3 md:gap-6 lg:mt-14 lg:gap-9">
-          {t.steps.map((step, index) => (
-            <li key={step.title} className="hiw-card">
-              <Reveal delay={0.08 + index * 0.1} className="h-full">
-                <article className="hiw-panel">
-                  <div aria-hidden className="hiw-stage">
-                    <span className="hiw-numeral">{index + 1}</span>
-                    {artwork[index]}
-                  </div>
-                  <div className="px-3 pt-6">
-                    <p className="hiw-step">
-                      {t.step} {String(index + 1).padStart(2, "0")}
-                    </p>
-                    <h3 className="mt-2 text-[21px] font-bold leading-tight tracking-[-0.015em]">
-                      {step.title}
-                    </h3>
-                    <p className="mt-2.5 text-[16px] leading-[1.5] text-stone">{step.body}</p>
-                  </div>
-                </article>
-              </Reveal>
-              {index < t.steps.length - 1 && (
-                <span aria-hidden className="hiw-link">
-                  <ArrowRight size={17} strokeWidth={2.2} />
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
+        <Reveal delay={0.08} className="mt-12 lg:mt-16">
+          <StepTour steps={t.steps} art={artwork} label={t.eyebrow} stepWord={t.step} />
+        </Reveal>
 
         <GetStarted t={start} registerHref={registerHref} loginHref={loginHref} />
       </div>
