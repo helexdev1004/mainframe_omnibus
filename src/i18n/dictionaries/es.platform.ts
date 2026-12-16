@@ -382,6 +382,7 @@ export const platformEs: PlatformDictionary = {
       booked: "Abrir tu reserva",
       meetingCancelled: "Elegir otra hora",
       teamBooked: "Abrir la oleada",
+      cancelledByTeam: "Abrir la oleada",
     },
     copyLink: "Si el botón no funciona, copia este enlace en tu navegador:",
     requestReceived: {
@@ -457,6 +458,15 @@ export const platformEs: PlatformDictionary = {
       body: [
         "{actor} ha reservado la oleada ómnibus en {country} para tu equipo.",
         "Puedes ver las preguntas y añadir las tuyas hasta el {date}: {link}",
+      ],
+    },
+    cancelledByTeam: {
+      subject: "Reserva cancelada: {country}, {month}",
+      body: [
+        "El equipo de mainframe ha cancelado la reserva de tu equipo de la oleada ómnibus en {country}. Sus preguntas se han retirado.",
+        "{note}",
+        "Consulta la oleada en tu portal: {link}",
+        "Si tienes alguna duda, simplemente responde a este correo.",
       ],
     },
   },

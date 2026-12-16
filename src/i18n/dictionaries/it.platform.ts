@@ -390,6 +390,7 @@ export const platformIt: PlatformDictionary = {
       booked: "Apri la tua prenotazione",
       meetingCancelled: "Scegli un altro orario",
       teamBooked: "Apri la rilevazione",
+      cancelledByTeam: "Apri la rilevazione",
     },
     copyLink: "Se il pulsante non funziona, copia questo link nel browser:",
     requestReceived: {
@@ -465,6 +466,15 @@ export const platformIt: PlatformDictionary = {
       body: [
         "{actor} ha prenotato la rilevazione omnibus ({country}) per il tuo team.",
         "Puoi vedere le domande e aggiungere le tue fino alla scadenza ({date}): {link}",
+      ],
+    },
+    cancelledByTeam: {
+      subject: "Prenotazione annullata: {country}, {month}",
+      body: [
+        "Il team mainframe ha annullato la prenotazione del tuo team per la rilevazione omnibus ({country}). Le sue domande sono state ritirate.",
+        "{note}",
+        "Vedi la rilevazione nel tuo portale: {link}",
+        "Per qualsiasi domanda, rispondi semplicemente a questa email.",
       ],
     },
   },

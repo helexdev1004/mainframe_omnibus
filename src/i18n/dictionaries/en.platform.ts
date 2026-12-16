@@ -416,6 +416,7 @@ export const platformEn = {
       booked: "Open your booking",
       meetingCancelled: "Choose another time",
       teamBooked: "Open the wave",
+      cancelledByTeam: "Open the wave",
     },
     copyLink: "If the button does not work, copy this link into your browser:",
     requestReceived: {
@@ -491,6 +492,16 @@ export const platformEn = {
       body: [
         "Your colleague {actor} booked the omnibus wave in {country} for your team.",
         "You can see the questions and add your own until {date}: {link}",
+      ],
+    },
+    // the mainframe team cancelled the team's booking; {note} is the admin's message, if any
+    cancelledByTeam: {
+      subject: "Booking cancelled: {country}, {month}",
+      body: [
+        "The mainframe team has cancelled your team’s booking of the omnibus wave in {country}. Its questions have been withdrawn.",
+        "{note}",
+        "See the wave in your portal: {link}",
+        "If you have any questions about this, simply reply to this email.",
       ],
     },
   },

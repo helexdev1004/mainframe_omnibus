@@ -387,6 +387,7 @@ export const platformTr: PlatformDictionary = {
       booked: "Rezervasyonunuzu açın",
       meetingCancelled: "Başka bir zaman seçin",
       teamBooked: "Dalgayı açın",
+      cancelledByTeam: "Dalgayı açın",
     },
     copyLink: "Düğme çalışmazsa bu bağlantıyı tarayıcınıza kopyalayın:",
     requestReceived: {
@@ -462,6 +463,15 @@ export const platformTr: PlatformDictionary = {
       body: [
         "Ekip arkadaşınız {actor}, ekibiniz için bir omnibus dalgası ayırttı. Pazar: {country}.",
         "Soruları görebilir ve {date} tarihine kadar kendi sorularınızı ekleyebilirsiniz: {link}",
+      ],
+    },
+    cancelledByTeam: {
+      subject: "Rezervasyon iptal edildi: {country}, {month}",
+      body: [
+        "mainframe ekibi, ekibinizin omnibus dalgası rezervasyonunu iptal etti. Pazar: {country}. Bu rezervasyondaki sorular geri çekildi.",
+        "{note}",
+        "Dalgayı portalınızda görün: {link}",
+        "Sorularınız için bu e-postayı yanıtlamanız yeterli.",
       ],
     },
   },

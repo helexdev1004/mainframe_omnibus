@@ -382,6 +382,7 @@ export const platformDe: PlatformDictionary = {
       booked: "Buchung öffnen",
       meetingCancelled: "Neuen Termin wählen",
       teamBooked: "Welle öffnen",
+      cancelledByTeam: "Welle öffnen",
     },
     copyLink: "Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:",
     requestReceived: {
@@ -457,6 +458,15 @@ export const platformDe: PlatformDictionary = {
       body: [
         "{actor} hat die Omnibus-Welle im Markt {country} für Ihr Team gebucht.",
         "Sie können die Fragen ansehen und bis zum {date} eigene hinzufügen: {link}",
+      ],
+    },
+    cancelledByTeam: {
+      subject: "Buchung storniert: {country}, {month}",
+      body: [
+        "Das mainframe-Team hat die Buchung Ihres Teams für die Omnibus-Welle im Markt {country} storniert. Die Fragen Ihres Teams wurden zurückgezogen.",
+        "{note}",
+        "Die Welle in Ihrem Portal: {link}",
+        "Bei Fragen antworten Sie einfach auf diese E-Mail.",
       ],
     },
   },

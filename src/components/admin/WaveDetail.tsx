@@ -137,7 +137,8 @@ function BookingCard({
             <p className="text-[19px] font-bold">{euros(booking.totalCents)}</p>
           ) : (
             <span className="pf-chip" data-tone="bad">
-              Cancelled {booking.cancelledAt ? day(booking.cancelledAt) : ""}
+              {/* a moment, in the reader's time zone (day() is for calendar dates) */}
+              Cancelled {booking.cancelledAt ? moment(booking.cancelledAt) : ""}
             </span>
           )}
           <p className="pf-small pf-muted">Questions: {booking.questions.length}</p>
@@ -218,6 +219,8 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
   const [question, setQuestion] = useState<Question | null>(null);
   const [removing, setRemoving] = useState<Question | null>(null);
   const [cancelling, setCancelling] = useState<AdminBooking | null>(null);
+  const [cancelNote, setCancelNote] = useState("");
+  const formId = useId();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -261,6 +264,7 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
       setBusy(false);
       setRemoving(null);
       setCancelling(null);
+      setCancelNote("");
     }
   };
 
@@ -453,6 +457,22 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
         <p className="pf-muted">
           All of this group&rsquo;s questions in this wave are withdrawn. The group can book the wave again while it is open.
         </p>
+        <p className="pf-muted mt-3">
+          Everyone in {cancelling?.group.name ?? "the group"} is emailed that the booking is cancelled, in their own
+          language. Their replies come to the team&rsquo;s inbox.
+        </p>
+        <div className="mt-4">
+          <TextArea
+            id={`${formId}-cancel-note`}
+            label="Message to the client"
+            optional="optional"
+            hint="Added to the email, e.g. why the booking was cancelled."
+            rows={3}
+            maxLength={1000}
+            value={cancelNote}
+            onChange={(event) => setCancelNote(event.target.value)}
+          />
+        </div>
         <div className="pf-dialog-actions">
           <button
             type="button"
@@ -460,7 +480,10 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
             disabled={busy}
             onClick={() =>
               cancelling &&
-              run(() => api("POST /admin/bookings/cancel", { id: cancelling.id }), "The booking is cancelled.")
+              run(
+                () => api("POST /admin/bookings/cancel", { id: cancelling.id, note: cancelNote }),
+                `The booking is cancelled, and ${cancelling.group.name} has been emailed.`,
+              )
             }
           >
             Cancel booking

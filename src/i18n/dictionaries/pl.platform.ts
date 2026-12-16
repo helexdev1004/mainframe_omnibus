@@ -387,6 +387,7 @@ export const platformPl: PlatformDictionary = {
       booked: "Otwórz rezerwację",
       meetingCancelled: "Wybierz inny termin",
       teamBooked: "Otwórz falę",
+      cancelledByTeam: "Otwórz falę",
     },
     copyLink: "Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:",
     requestReceived: {
@@ -462,6 +463,15 @@ export const platformPl: PlatformDictionary = {
       body: [
         "Twój zespół ma nową rezerwację fali omnibusa. Rynek: {country}. Osoba rezerwująca: {actor}.",
         "Możesz zobaczyć pytania i dodać własne. Termin: {date}. Rezerwacja: {link}",
+      ],
+    },
+    cancelledByTeam: {
+      subject: "Rezerwacja anulowana: {country}, {month}",
+      body: [
+        "Zespół mainframe anulował rezerwację fali omnibusa dla Twojego zespołu. Rynek: {country}. Pytania zostały wycofane.",
+        "{note}",
+        "Fala w Twoim portalu: {link}",
+        "Jeśli masz pytania, po prostu odpowiedz na tę wiadomość.",
       ],
     },
   },

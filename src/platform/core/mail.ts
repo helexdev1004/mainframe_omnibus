@@ -76,7 +76,11 @@ export async function mailClient(
   const dictionary = getDictionary(lang);
   const copy = dictionary.emails;
   const greeting = fill(copy.greeting, { name: to.first_name });
-  const paragraphs = [...copy[template].body.map((paragraph) => fill(paragraph, values)), ...extra];
+  // a paragraph that is only an empty value (an optional note left out) goes
+  const paragraphs = [
+    ...copy[template].body.map((paragraph) => fill(paragraph, values)).filter((text) => text.trim()),
+    ...extra,
+  ];
   const subject = fill(copy[template].subject, values);
   await record(sql, ctx, {
     to: to.email,

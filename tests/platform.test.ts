@@ -556,9 +556,14 @@ for (const [name, open] of Object.entries(databases)) {
       await call(lateAdmin, "POST /admin/questions/update", { id: detail.bookings[0].questions[0].id, text: "Welke merken kent u, al is het maar van naam?", answers: "", textEn: "" }, late);
       const { data: all } = await call<AdminBookings>(lateAdmin, "GET /admin/bookings", {}, late);
       assert.ok(all.rows.some((row) => row.text.endsWith("van naam?") && row.priceCents === 50_000));
-      await call(lateAdmin, "POST /admin/bookings/cancel", { id: detail.bookings[0].id }, late);
+      await call(lateAdmin, "POST /admin/bookings/cancel", { id: detail.bookings[0].id, note: "The market closed early." }, late);
       const { data: afterCancel } = await call<AdminBookings>(lateAdmin, "GET /admin/bookings", {}, late);
       assert.equal(afterCancel.bookings.find((row) => row.id === detail.bookings[0].id)?.status, "cancelled");
+      // the client's team is told, in each member's language, with the admin's message
+      const told = await lastEmail("anna.keller@northwind-foods.de"); // Anna reads English
+      assert.match(told.subject, /^Booking cancelled: \w+, \w+ \d{4}$/);
+      assert.match(told.body, /The market closed early\./);
+      assert.match(told.body, /\/portal\/\?view=wave&id=/);
     });
 
     test("each market has its own base price; new waves take it unless one is given", async () => {

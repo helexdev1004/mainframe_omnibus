@@ -1,5 +1,6 @@
 import { isLocale } from "@/i18n/config";
 import { isVat, normaliseVat } from "@/lib/validation";
+import { monthYear } from "../format";
 import { sendInvite, sendReset } from "./accounts";
 import {
   ApiError,
@@ -8,6 +9,7 @@ import {
   groupRef,
   notFound,
   requireAdmin,
+  siteLink,
   type Ctx,
   type Input,
   type UserRow,
@@ -15,7 +17,7 @@ import {
 import { newId } from "./crypto";
 import { addDays, datesOutOfOrder, todayIn } from "./dates";
 import { mailClient } from "./mail";
-import { isMarket, marketLanguages } from "./markets";
+import { isMarket, marketLanguages, marketNameIn } from "./markets";
 import { cancelBookingRow, readQuestion } from "./portal";
 import { priceOfQuestion } from "./pricing";
 import { parseDates, parseDays, parseHours } from "./meetingSlots";
@@ -784,8 +786,16 @@ export async function deleteQuestionByAdmin(ctx: Ctx, input: Input) {
   return { ok: true };
 }
 
+/**
+ * The mainframe team cancels a client's booking. Everyone in the client's
+ * group is told by email, in their language, with the admin's message if
+ * there is one (answers go to EMAIL_REPLY_TO, the team's inbox).
+ */
 export async function cancelBookingByAdmin(ctx: Ctx, input: Input) {
   const admin = await requireAdmin(ctx);
+  const check = new Check(input);
+  const note = check.lines("note", { max: 1000 });
+  check.done();
   await ctx.sql.tx(async (sql) => {
     const booking = await one<BookingRow>(
       sql,
@@ -794,6 +804,24 @@ export async function cancelBookingByAdmin(ctx: Ctx, input: Input) {
     );
     if (!booking) throw notFound();
     await cancelBookingRow(sql, ctx, booking, admin);
+
+    const wave = await one<{ id: string; market: string; fieldwork_start: string }>(
+      sql,
+      `select id, market, fieldwork_start from waves where id = ?`,
+      [booking.wave_id],
+    );
+    const team = await sql.all<UserRow>(
+      `select * from users where group_id = ? and status = 'active'`,
+      [booking.group_id],
+    );
+    for (const member of wave ? team : []) {
+      await mailClient(sql, ctx, member, "cancelledByTeam", {
+        country: marketNameIn(wave!.market, member.locale),
+        month: monthYear(wave!.fieldwork_start, member.locale),
+        note,
+        link: `${siteLink(ctx, member.locale, "portal/")}?view=wave&id=${wave!.id}`,
+      });
+    }
   });
   return { ok: true };
 }

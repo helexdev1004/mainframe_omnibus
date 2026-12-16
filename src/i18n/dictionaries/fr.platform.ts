@@ -392,6 +392,7 @@ export const platformFr: PlatformDictionary = {
       booked: "Ouvrir votre réservation",
       meetingCancelled: "Choisir un autre créneau",
       teamBooked: "Ouvrir la vague",
+      cancelledByTeam: "Ouvrir la vague",
     },
     copyLink: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
     requestReceived: {
@@ -467,6 +468,15 @@ export const platformFr: PlatformDictionary = {
       body: [
         "Votre collègue {actor} a réservé la vague omnibus ({country}) pour votre équipe.",
         "Vous pouvez consulter les questions et ajouter les vôtres jusqu’au {date} : {link}",
+      ],
+    },
+    cancelledByTeam: {
+      subject: "Réservation annulée : {country}, {month}",
+      body: [
+        "L’équipe mainframe a annulé la réservation de votre équipe pour la vague omnibus ({country}). Ses questions ont été retirées.",
+        "{note}",
+        "Voir la vague dans votre espace : {link}",
+        "Pour toute question, répondez simplement à cet e-mail.",
       ],
     },
   },
