@@ -97,11 +97,6 @@ export const es: Dictionary = {
         body: "1000 entrevistas por mercado, con muestras representativas a nivel nacional.",
       },
     ],
-    quote:
-      "«Mainframe hace que sea fácil realizar estudios comparables y de alta calidad en varios mercados. Es rápido, fiable y encaja a la perfección con nuestro equipo.»",
-    person: "Clara Dubois",
-    role: "Responsable de Consumer Insights",
-    company: "Marca europea de gran consumo",
   },
   cta: {
     title: "¿Todo listo para lanzar tu investigación?",

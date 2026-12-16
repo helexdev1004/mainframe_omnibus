@@ -8,7 +8,8 @@ import type { Sql } from "./sql";
 // (A server database needs a real migration at that point.)
 // 2: meetings booked in a calendar (meeting_requests.starts_at)
 // 3: the sample people's new addresses and password
-export const DATA_VERSION = 3;
+// 4: free waves: 5 free questions, then the extra price (no question limit)
+export const DATA_VERSION = 4;
 
 const TABLES = [
   `create table if not exists settings (

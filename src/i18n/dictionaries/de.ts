@@ -97,11 +97,6 @@ export const de: Dictionary = {
         body: "1.000 Interviews pro Markt, mit national repräsentativen Stichproben.",
       },
     ],
-    quote:
-      "„Mainframe macht es einfach, hochwertige und vergleichbare Studien in mehreren Märkten durchzuführen. Schnell, verlässlich und genau passend für unser Team.“",
-    person: "Clara Dubois",
-    role: "Leiterin Consumer Insights",
-    company: "Europäische FMCG-Marke",
   },
   cta: {
     title: "Bereit für Ihre Studie?",

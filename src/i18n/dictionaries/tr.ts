@@ -97,11 +97,6 @@ export const tr: Dictionary = {
         body: "Pazar başına 1.000 görüşme, ulusal temsili örneklemlerle.",
       },
     ],
-    quote:
-      "“Mainframe, birden fazla pazarda yüksek kaliteli ve karşılaştırılabilir araştırmalar yürütmeyi kolaylaştırıyor. Hızlı, güvenilir ve ekibimize çok uygun.”",
-    person: "Clara Dubois",
-    role: "Tüketici İçgörüleri Lideri",
-    company: "Avrupalı bir FMCG markası",
   },
   cta: {
     title: "Araştırmanızı başlatmaya hazır mısınız?",

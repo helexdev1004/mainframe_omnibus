@@ -151,7 +151,8 @@ export type Settings = {
   basePriceCents: number;
   includedQuestions: number;
   extraPriceCents: number;
-  freeMaxQuestions: number;
+  /** questions a team sends free of charge in a free wave */
+  freeQuestions: number;
   sampleSize: number;
   /** who is emailed about requests and bookings; empty = every admin */
   notifyEmails: string;

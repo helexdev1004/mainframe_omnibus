@@ -24,9 +24,9 @@ export function Deadline({ wave, today, t }: { wave: Wave; today: string; t: Vie
   );
 }
 
-/** A team total: the price, or "Free of charge" for a free wave. */
+/** A team total: the price, or "Free of charge" when a free wave costs nothing (yet). */
 export const totalText = (cents: number, wave: Wave, t: ViewProps["t"], locale: string) =>
-  wave.basePriceCents === 0 && wave.extraPriceCents === 0 ? t.price.free : money(cents, locale);
+  cents === 0 && wave.basePriceCents === 0 ? t.price.free : money(cents, locale);
 
 function BookingCard({
   booking,

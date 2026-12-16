@@ -913,7 +913,7 @@ export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> 
     basePriceCents: check.int("basePriceCents"),
     includedQuestions: check.int("includedQuestions", { min: 1, max: 100 }),
     extraPriceCents: check.int("extraPriceCents"),
-    freeMaxQuestions: check.int("freeMaxQuestions", { min: 1, max: 100 }),
+    freeQuestions: check.int("freeQuestions", { min: 1, max: 100 }),
     sampleSize: check.int("sampleSize", { min: 1, max: 1_000_000 }),
     notifyEmails: check.text("notifyEmails", { min: 0, max: 500 }),
     meetingDays: check.text("meetingDays", { min: 0, max: 40 }),

@@ -37,8 +37,9 @@ type Copy = Pick<Dictionary, "price" | "wavesLive">;
 
 /** A wave's price in one line. */
 export function priceLine(wave: Wave, t: Dictionary["price"], locale: string) {
-  if (wave.basePriceCents === 0 && wave.extraPriceCents === 0) {
-    return fill(t.freeUpTo, { count: String(wave.maxQuestions ?? wave.includedQuestions) });
+  if (wave.basePriceCents === 0) {
+    // "Free · 5 questions": a free wave's first questions cost nothing
+    return fill(t.freeFor, { count: String(wave.maxQuestions ?? wave.includedQuestions) });
   }
   return fill(t.from, {
     price: money(wave.basePriceCents, locale),

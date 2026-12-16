@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS: Settings = {
   basePriceCents: DEFAULT_TERMS.standard.basePriceCents,
   includedQuestions: DEFAULT_TERMS.standard.includedQuestions,
   extraPriceCents: DEFAULT_TERMS.standard.extraPriceCents,
-  freeMaxQuestions: DEFAULT_TERMS.free.maxQuestions,
+  freeQuestions: DEFAULT_TERMS.free.includedQuestions,
   sampleSize: 1000,
   notifyEmails: "",
   meetingDays: "1,2,3,4,5",
@@ -25,7 +25,7 @@ const NUMBERS = [
   "basePriceCents",
   "includedQuestions",
   "extraPriceCents",
-  "freeMaxQuestions",
+  "freeQuestions",
   "sampleSize",
   "meetingMinutes",
   "meetingNoticeHours",
@@ -56,14 +56,17 @@ export async function saveSettings(sql: Sql, settings: Settings) {
   }
 }
 
-/** The price terms a new wave of this type starts with. */
+/**
+ * The price terms a new wave of this type starts with. A free wave's first
+ * questions cost nothing; those after them cost the usual extra price.
+ */
 export function termsFor(type: "free" | "standard", settings: Settings) {
   return type === "free"
     ? {
         basePriceCents: 0,
-        includedQuestions: settings.freeMaxQuestions,
-        extraPriceCents: 0,
-        maxQuestions: settings.freeMaxQuestions,
+        includedQuestions: settings.freeQuestions,
+        extraPriceCents: settings.extraPriceCents,
+        maxQuestions: null,
       }
     : {
         basePriceCents: settings.basePriceCents,

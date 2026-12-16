@@ -76,7 +76,7 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 - each further question costs 95.00 €;
 - a colleague's questions continue the team's count, so the base price is never charged twice for one wave.
 
-So 5 questions from one team cost 470.00 + 2 × 95.00 = 660.00 €, however many colleagues wrote them. Free waves cost nothing and accept up to 3 questions per team. These are the defaults in the admin's Settings; each wave keeps the terms it was created with, and each booking keeps the terms it was made at. Prices are shown excluding VAT; there is no online payment.
+So 5 questions from one team cost 470.00 + 2 × 95.00 = 660.00 €, however many colleagues wrote them. In a free wave a team's first 5 questions cost nothing, and each further question costs the extra price (95.00 €). An admin can also cap the questions per team on any wave. These are the defaults in the admin's Settings; each wave keeps the terms it was created with, and each booking keeps the terms it was made at. Prices are shown excluding VAT; there is no online payment.
 
 **Fieldwork language.** Each market has its fieldwork language(s) (`src/platform/core/markets.ts`; an admin can change them per wave). Clients see which language to write in and confirm it when they send questions; an English version is optional.
 

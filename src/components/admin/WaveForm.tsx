@@ -27,14 +27,17 @@ type Form = {
   notes: string;
 };
 
-/** The price terms a wave of this type starts with, from the settings. */
+/**
+ * The price terms a wave of this type starts with, from the settings. A free
+ * wave's first questions cost nothing; those after them, the extra price.
+ */
 function termsFor(type: WaveType, defaults: Settings) {
   return type === "free"
     ? {
         base: "0.00",
-        included: String(defaults.freeMaxQuestions),
-        extra: "0.00",
-        max: String(defaults.freeMaxQuestions),
+        included: String(defaults.freeQuestions),
+        extra: fromCents(defaults.extraPriceCents),
+        max: "",
       }
     : {
         base: fromCents(defaults.basePriceCents),

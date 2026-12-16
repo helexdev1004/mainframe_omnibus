@@ -64,8 +64,11 @@ describe("pricing", () => {
     });
   });
 
-  test("a free wave costs nothing", () => {
-    assert.equal(totalFor(DEFAULT_TERMS.free, 3), 0);
+  test("a free wave's first 5 questions cost nothing; each further one 95.00 €", () => {
+    assert.equal(totalFor(DEFAULT_TERMS.free, 5), 0);
+    assert.equal(totalFor(DEFAULT_TERMS.free, 6), 9_500);
+    assert.equal(totalFor(DEFAULT_TERMS.free, 8), 3 * 9_500);
+    assert.equal(DEFAULT_TERMS.free.maxQuestions, null);
   });
 
   test("prices are written the client's way in English", () => {
@@ -317,7 +320,9 @@ for (const [name, open] of Object.entries(databases)) {
     test("questions must be complete, confirmed, and sent before the deadline", async () => {
       await everyone();
       const { data } = await call<PortalOverview>(sofia, "GET /portal/overview");
-      const free = data.waves.find((wave) => wave.phase === "open" && wave.type === "free" && wave.maxQuestions === 3);
+      const free = data.waves.find(
+        (wave) => wave.phase === "open" && wave.type === "free" && wave.includedQuestions === 5 && wave.maxQuestions === null,
+      );
       const closed = data.waves.find((wave) => wave.phase !== "open");
       assert.ok(free && closed);
       const question = { text: "Which of these have you used?", answers: "A\nB", textEn: "" };
@@ -330,23 +335,20 @@ for (const [name, open] of Object.entries(databases)) {
           error.fields?.languageConfirmed === "confirm",
       );
       await fails("closed", call(sofia, "POST /portal/book", { waveId: closed.id, languageConfirmed: true, questions: [question] }));
-      // a free wave takes a limited number of questions
-      await fails(
-        "maxQuestions",
-        call(sofia, "POST /portal/book", { waveId: free.id, languageConfirmed: true, questions: [question, question, question, question] }),
-      );
-      const { data: booked } = await call<PortalWave>(sofia, "POST /portal/book", {
-        waveId: free.id,
-        languageConfirmed: true,
-        questions: [question, question, question],
-      });
+      // a free wave: the first 5 questions cost nothing, the 6th the extra price
+      const five = [question, question, question, question, question];
+      const { data: booked } = await call<PortalWave>(sofia, "POST /portal/book", { waveId: free.id, languageConfirmed: true, questions: five });
       assert.equal(booked.booking?.totalCents, 0);
+      const { data: sixth } = await call<PortalWave>(sofia, "POST /portal/questions/add", { waveId: free.id, languageConfirmed: true, ...question });
+      assert.equal(sixth.booking?.totalCents, 9_500);
+      // an admin can still cap the questions per team, on any wave
+      await sql.run(`update waves set max_questions = 6 where id = ?`, [free.id]);
       await fails("maxQuestions", call(sofia, "POST /portal/questions/add", { waveId: free.id, languageConfirmed: true, ...question }));
+      await sql.run(`update waves set max_questions = null where id = ?`, [free.id]);
       // the last question cannot be removed; the booking can be cancelled
-      const ids = booked.booking?.questions.map((item) => item.id) ?? [];
-      await call(sofia, "POST /portal/questions/delete", { id: ids[0] });
-      await call(sofia, "POST /portal/questions/delete", { id: ids[1] });
-      await fails("lastQuestion", call(sofia, "POST /portal/questions/delete", { id: ids[2] }));
+      const ids = sixth.booking?.questions.map((item) => item.id) ?? [];
+      for (const id of ids.slice(0, -1)) await call(sofia, "POST /portal/questions/delete", { id });
+      await fails("lastQuestion", call(sofia, "POST /portal/questions/delete", { id: ids[ids.length - 1] }));
       // after the deadline nothing can be changed by the client
       const late = new Date(`${addDays(free.questionsDue, 1)}T08:00:00Z`);
       await fails("session", call(sofia, "POST /portal/questions/add", { waveId: free.id, languageConfirmed: true, ...question }, new Date("2031-01-01")));

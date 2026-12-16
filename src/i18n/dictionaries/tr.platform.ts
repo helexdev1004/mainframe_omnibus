@@ -96,7 +96,7 @@ export const platformTr: PlatformDictionary = {
   price: {
     from: "Başlangıç fiyatı: {price} · {count} soru dahil",
     free: "Ücretsiz",
-    freeUpTo: "Ücretsiz · en fazla {count} soru",
+    freeFor: "Ücretsiz · ilk {count} soru",
     exVat: "KDV hariç",
   },
 

@@ -99,11 +99,6 @@ export const pl: Dictionary = {
         body: "1000 wywiadów na rynek, na próbach reprezentatywnych dla całego kraju.",
       },
     ],
-    quote:
-      "„Mainframe ułatwia prowadzenie wysokiej jakości, porównywalnych badań na wielu rynkach. Jest szybki, rzetelny i świetnie pasuje do naszego zespołu.”",
-    person: "Clara Dubois",
-    role: "Liderka ds. consumer insights",
-    company: "Europejska marka FMCG",
   },
   cta: {
     title: "Chcesz zrealizować swoje badanie?",

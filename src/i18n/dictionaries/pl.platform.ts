@@ -96,7 +96,7 @@ export const platformPl: PlatformDictionary = {
   price: {
     from: "Od {price} · pytania w cenie: {count}",
     free: "Bezpłatnie",
-    freeUpTo: "Bezpłatnie · maks. liczba pytań: {count}",
+    freeFor: "Bezpłatnie · pytania od 1 do {count}",
     exVat: "netto",
   },
 

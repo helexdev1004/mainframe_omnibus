@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { fill } from "@/i18n/fill";
 import { api, ApiProblem, fieldText, problemText } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
-import { breakdown } from "@/platform/core/pricing";
+import { allFree, breakdown, totalFor } from "@/platform/core/pricing";
 import type { Activity, Booking, PortalWave, Question, Wave } from "@/platform/core/types";
 import { dateTime, longDate, money, monthYear, number } from "@/platform/format";
 import Flag from "../Flag";
@@ -38,7 +38,10 @@ type Terms = Pick<Wave, "basePriceCents" | "includedQuestions" | "extraPriceCent
 
 const EMPTY: Draft = { text: "", answers: "", textEn: "" };
 
-const isFree = (terms: Terms) => terms.basePriceCents === 0 && terms.extraPriceCents === 0;
+// The old kind of free wave costs nothing at all; a free wave today has free
+// first questions (a base price of 0) and pays for the ones after them.
+const isFree = (terms: Terms) => allFree(terms);
+const freeBase = (terms: Terms) => terms.basePriceCents === 0;
 
 /** What is wrong with a question's wording, if anything. The platform checks again. */
 function wordingProblem(draft: Draft): "required" | "tooShort" | null {
@@ -162,14 +165,25 @@ function LanguageConfirm({
 
 /** The team's price for a number of questions, line by line. */
 function PriceSummary({ terms, count, t, locale }: { terms: Terms; count: number; t: T; locale: string }) {
-  if (isFree(terms)) return <p className="text-[16px] font-bold">{t.price.free}</p>;
+  if (isFree(terms) || (freeBase(terms) && count <= terms.includedQuestions)) {
+    return <p className="text-[16px] font-bold">{t.price.free}</p>;
+  }
   const sum = breakdown(terms, count);
   return (
     <>
       <dl className="pf-sum">
         <div>
-          <dt>{fill(t.portal.book.sumBase, { count: String(terms.includedQuestions) })}</dt>
-          <dd>{money(sum.baseCents, locale)}</dd>
+          {freeBase(terms) ? (
+            <>
+              <dt>{fill(t.portal.wave.base, { count: String(terms.includedQuestions) })}</dt>
+              <dd>{t.price.free}</dd>
+            </>
+          ) : (
+            <>
+              <dt>{fill(t.portal.book.sumBase, { count: String(terms.includedQuestions) })}</dt>
+              <dd>{money(sum.baseCents, locale)}</dd>
+            </>
+          )}
         </div>
         {sum.extraCount > 0 && (
           <div>
@@ -353,7 +367,7 @@ function BookForm({
         <p className="pf-label mb-3">{copy.summary}</p>
         <PriceSummary terms={wave} count={drafts.length} t={t} locale={locale} />
       </div>
-      {!isFree(wave) && <p className="pf-small pf-muted mt-4">{copy.agree}</p>}
+      {totalFor(wave, drafts.length) > 0 && <p className="pf-small pf-muted mt-4">{copy.agree}</p>}
 
       <Failure message={failure} />
       <Submit busy={busy} className="btn btn-sun pf-btn mt-5 w-full sm:w-auto">
@@ -404,11 +418,12 @@ function QuestionItem({
     .split("\n")
     .map((answer) => answer.trim())
     .filter(Boolean);
-  const price = isFree(booking)
-    ? copy.free
-    : question.position <= booking.includedQuestions
-      ? copy.included
-      : fill(copy.plus, { price: money(booking.extraPriceCents, locale) });
+  const price =
+    isFree(booking) || (freeBase(booking) && question.position <= booking.includedQuestions)
+      ? copy.free
+      : question.position <= booking.includedQuestions
+        ? copy.included
+        : fill(copy.plus, { price: money(booking.extraPriceCents, locale) });
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -542,11 +557,12 @@ function AddQuestion({
   const copy = t.portal.booked;
 
   // what this question will cost the team: the base price is never charged twice
-  const cost = isFree(booking)
-    ? copy.addFree
-    : count + 1 <= booking.includedQuestions
-      ? copy.addIncluded
-      : fill(copy.addCost, { price: money(booking.extraPriceCents, locale) });
+  const cost =
+    isFree(booking) || (freeBase(booking) && count + 1 <= booking.includedQuestions)
+      ? copy.addFree
+      : count + 1 <= booking.includedQuestions
+        ? copy.addIncluded
+        : fill(copy.addCost, { price: money(booking.extraPriceCents, locale) });
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -960,7 +976,7 @@ export default function WaveView({ id, locale, t, names, route, toast }: ViewPro
                 <dl className="pf-sum">
                   <div>
                     <dt>{fill(t.portal.wave.base, { count: String(wave.includedQuestions) })}</dt>
-                    <dd>{money(wave.basePriceCents, locale)}</dd>
+                    <dd>{freeBase(wave) ? t.price.free : money(wave.basePriceCents, locale)}</dd>
                   </div>
                   <div>
                     <dt>{t.portal.wave.extra}</dt>

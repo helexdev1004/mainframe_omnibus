@@ -9,8 +9,10 @@
 // colleague adds questions to a wave their team has already booked, the base
 // price is not charged again – their questions continue the team's count.
 //
-// A free wave has a base price and an extra price of 0, and a limit on the
-// number of questions a team may send.
+// A free wave has a base price of 0: its first questions (5 by default) cost
+// nothing, and each one after those costs the extra price, as in a standard
+// wave. (Free waves created before December 2026 cost 0 throughout and had
+// a limit on the number of questions instead; they keep those terms.)
 
 export type PriceTerms = {
   basePriceCents: number;
@@ -22,8 +24,12 @@ export type PriceTerms = {
 
 export const DEFAULT_TERMS = {
   standard: { basePriceCents: 47_000, includedQuestions: 3, extraPriceCents: 9_500, maxQuestions: null },
-  free: { basePriceCents: 0, includedQuestions: 3, extraPriceCents: 0, maxQuestions: 3 },
+  free: { basePriceCents: 0, includedQuestions: 5, extraPriceCents: 9_500, maxQuestions: null },
 } satisfies Record<string, PriceTerms>;
+
+/** Whether nothing in a wave costs anything (the old kind of free wave). */
+export const allFree = (terms: Pick<PriceTerms, "basePriceCents" | "extraPriceCents">) =>
+  terms.basePriceCents === 0 && terms.extraPriceCents === 0;
 
 type Charged = Pick<PriceTerms, "basePriceCents" | "includedQuestions" | "extraPriceCents">;
 

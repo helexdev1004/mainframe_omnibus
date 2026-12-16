@@ -4,7 +4,6 @@
 // · hero.headline is given line by line; `accent` lines are set in yellow
 //   italics. Keep lines short – the longest one sets the headline's size.
 // · {month} in a string is replaced with the month's name.
-// · why.quote includes its own quotation marks, since they differ by language.
 
 export const en = {
   meta: {
@@ -102,11 +101,6 @@ export const en = {
         body: "1,000 interviews per market, with nationally representative samples.",
       },
     ],
-    quote:
-      "“Mainframe makes it easy to run high-quality, comparable research across multiple markets. It’s fast, reliable and a great fit for our team.”",
-    person: "Clara Dubois",
-    role: "Consumer Insights Lead",
-    company: "European FMCG Brand",
   },
   cta: {
     title: "Ready to run your research?",

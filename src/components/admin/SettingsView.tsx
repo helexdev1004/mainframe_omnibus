@@ -26,7 +26,7 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
   const [base, setBase] = useState(fromCents(initial.basePriceCents));
   const [included, setIncluded] = useState(String(initial.includedQuestions));
   const [extra, setExtra] = useState(fromCents(initial.extraPriceCents));
-  const [freeMax, setFreeMax] = useState(String(initial.freeMaxQuestions));
+  const [freeQuestions, setFreeQuestions] = useState(String(initial.freeQuestions));
   const [sample, setSample] = useState(String(initial.sampleSize));
   const [notify, setNotify] = useState(initial.notifyEmails);
   const [days, setDays] = useState(() => new Set(initial.meetingDays.split(",").filter(Boolean)));
@@ -60,7 +60,7 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
           basePriceCents,
           includedQuestions: included,
           extraPriceCents,
-          freeMaxQuestions: freeMax,
+          freeQuestions,
           sampleSize: sample,
           notifyEmails: notify,
           meetingDays: [...days].sort().join(","),
@@ -137,15 +137,19 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
 
       <section className="pf-card">
         <h2 className="pf-h2">Free waves</h2>
+        <p className="pf-small pf-muted mt-1">
+          A group&rsquo;s first questions in a free wave cost nothing. Each question after those costs the additional-question
+          price above.
+        </p>
         <div className="pf-form-grid mt-5" data-cols="2">
           <Field
             id={`${id}-free`}
-            name="freeMax"
-            label="Most questions per group"
+            name="freeQuestions"
+            label="Free questions per group"
             inputMode="numeric"
-            value={freeMax}
-            onChange={(event) => setFreeMax(event.target.value)}
-            error={fieldMessage(fields.freeMaxQuestions)}
+            value={freeQuestions}
+            onChange={(event) => setFreeQuestions(event.target.value)}
+            error={fieldMessage(fields.freeQuestions)}
           />
         </div>
       </section>

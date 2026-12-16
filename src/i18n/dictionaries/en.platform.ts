@@ -111,7 +111,7 @@ export const platformEn = {
   price: {
     from: "From {price} for {count} questions",
     free: "Free of charge",
-    freeUpTo: "Free · up to {count} questions",
+    freeFor: "Free · first {count} questions",
     exVat: "excl. VAT",
   },
 

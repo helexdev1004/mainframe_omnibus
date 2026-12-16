@@ -94,7 +94,7 @@ export const platformDe: PlatformDictionary = {
   price: {
     from: "Ab {price} für {count} Fragen",
     free: "Kostenlos",
-    freeUpTo: "Kostenlos · bis zu {count} Fragen",
+    freeFor: "Kostenlos · die ersten {count} Fragen",
     exVat: "zzgl. USt.",
   },
   timings: {
