@@ -3,7 +3,7 @@
 import { ApiProblem } from "@/platform/client/api";
 import type { Route } from "@/platform/client/hooks";
 import { marketName } from "@/platform/core/markets";
-import type { Phase, WaveStatus, WaveType } from "@/platform/core/types";
+import type { Phase, SessionUser, WaveStatus, WaveType } from "@/platform/core/types";
 import { dateTime, money, shortDate } from "@/platform/format";
 import Flag from "../Flag";
 import { Alert } from "../Icons";
@@ -11,6 +11,8 @@ import { Alert } from "../Icons";
 // Shared by the admin dashboard's views. The dashboard is in English only.
 
 export type AdminView = {
+  /** the admin who is logged in */
+  me: SessionUser;
   route: Route;
   toast: (message: string) => void;
   /** asks the frame to refresh the numbers on its tabs */
@@ -122,10 +124,22 @@ export function Market({ code, size = 22 }: { code: string; size?: number }) {
   );
 }
 
-export function Head({ title, lede, children }: { title: string; lede?: string; children?: React.ReactNode }) {
+/** A page's dark masthead: a small eyebrow, the title, a line under it, the page's actions. */
+export function Head({
+  title,
+  eyebrow,
+  lede,
+  children,
+}: {
+  title: React.ReactNode;
+  eyebrow?: string;
+  lede?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="pf-head">
       <div>
+        {eyebrow && <p className="pf-eyebrow">{eyebrow}</p>}
         <h1 className="pf-title">{title}</h1>
         {lede && <p className="pf-lede">{lede}</p>}
       </div>

@@ -216,11 +216,13 @@ export const platformDe: PlatformDictionary = {
       teamHint: "Alle in Ihrem Team sehen dieselben Buchungen und können dort Fragen hinzufügen.",
       you: "Sie",
       invited: "eingeladen",
+      facts: { booked: "Gebuchte Wellen", questions: "Fragen" },
     },
     card: {
       questions: "Fragen: {count}",
       yours: "Von Ihnen hinzugefügt: {count}",
       total: "Team gesamt: {price}",
+      totalLabel: "Team gesamt",
       bookedBy: "Gebucht von {name}",
       daysLeft: "Verbleibende Tage für Fragen: {count}",
       lastDay: "Letzter Tag für Fragen",

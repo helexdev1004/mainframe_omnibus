@@ -226,7 +226,15 @@ export default function Account({
   return (
     <>
       <div className="pf-head">
-        <h1 className="pf-title">{copy.title}</h1>
+        <div className="pf-who">
+          <span className="pf-initials pf-initials-xl">{initials(`${user.firstName} ${user.lastName}`)}</span>
+          <div className="min-w-0">
+            <h1 className="pf-title">{copy.title}</h1>
+            <p className="pf-lede mt-1.5 break-words">
+              {user.firstName} {user.lastName} · {user.email}
+            </p>
+          </div>
+        </div>
       </div>
       <div className="pf-split">
         <div className="pf-primary pf-stack">

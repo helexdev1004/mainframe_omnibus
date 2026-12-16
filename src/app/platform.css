@@ -12,7 +12,9 @@
   display: flex;
   flex-direction: column;
   min-height: 100svh;
-  background: var(--color-cream);
+  background:
+    radial-gradient(900px 420px at 85% -120px, rgb(255 229 0 / 0.09), transparent 70%),
+    var(--color-cream);
   color: #141414;
 }
 
@@ -172,6 +174,39 @@
   letter-spacing: 0.02em;
 }
 
+/* initials beside a person's name */
+.pf-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pf-initials[data-tone="soft"] {
+  background: var(--color-cream);
+  box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.1);
+}
+
+.pf-initials-lg {
+  width: 46px;
+  height: 46px;
+  font-size: 15px;
+}
+
+.pf-initials-xl {
+  width: 64px;
+  height: 64px;
+  font-size: 21px;
+  box-shadow: 0 0 0 4px rgb(255 229 0 / 0.16);
+}
+
+@media (max-width: 639.98px) {
+  .pf-initials-xl {
+    width: 52px;
+    height: 52px;
+    font-size: 17px;
+  }
+}
+
 .pf-user-name {
   max-width: 140px;
   overflow: hidden;
@@ -263,13 +298,85 @@
   color: var(--color-stone);
 }
 
+/* Every page opens with a dark masthead: the title in white, faint gold
+   flight threads and a dot grid behind it (the home page's globe, at
+   rest), and the page's main actions on the right. The art is inline
+   SVG, so it needs no file path (and survives a basePath deploy). */
 .pf-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px 24px;
-  margin-bottom: 26px;
+  gap: 18px 24px;
+  margin-bottom: 28px;
+  padding: 28px 22px 26px;
+  border-radius: 26px;
+  background:
+    radial-gradient(55% 130% at 100% 0%, rgb(255 229 0 / 0.15), transparent 62%),
+    radial-gradient(40% 90% at 0% 100%, rgb(255 255 255 / 0.05), transparent 70%),
+    linear-gradient(150deg, #1f1f21 0%, #111112 55%, #0b0b0c 100%);
+  color: #fff;
+  box-shadow:
+    0 2px 4px rgb(17 17 17 / 0.08),
+    0 34px 60px -40px rgb(40 30 0 / 0.65);
+}
+
+.pf-head::before,
+.pf-head::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* the dot grid, strongest towards the right */
+.pf-head::before {
+  inset: 0;
+  background-image: radial-gradient(rgb(255 255 255 / 0.11) 1px, transparent 1.3px);
+  background-size: 18px 18px;
+  background-position: 9px 9px;
+  -webkit-mask-image: linear-gradient(100deg, transparent 25%, #000 90%);
+  mask-image: linear-gradient(100deg, transparent 25%, #000 90%);
+}
+
+/* the gold threads: three arcs between markets, each ending in a landing */
+.pf-head::after {
+  top: -18px;
+  right: -24px;
+  width: min(560px, 78%);
+  height: 230px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 230' fill='none'%3E%3Cg stroke='%23ffe500' stroke-linecap='round'%3E%3Cpath d='M28 214C150 40 360 8 536 118' stroke-opacity='.5' stroke-width='1.2'/%3E%3Cpath d='M150 226C250 120 400 70 548 52' stroke-opacity='.3' stroke-width='1.1'/%3E%3Cpath d='M300 222C340 150 420 112 520 186' stroke-opacity='.22' stroke-width='1'/%3E%3Ccircle cx='536' cy='118' r='7' stroke-opacity='.35'/%3E%3Ccircle cx='548' cy='52' r='6' stroke-opacity='.25'/%3E%3C/g%3E%3Cg fill='%23ffe500'%3E%3Ccircle cx='536' cy='118' r='2.6'/%3E%3Ccircle cx='548' cy='52' r='2.2' fill-opacity='.7'/%3E%3Ccircle cx='520' cy='186' r='2' fill-opacity='.55'/%3E%3Ccircle cx='28' cy='214' r='2' fill-opacity='.5'/%3E%3Ccircle cx='392' cy='42' r='1.6' fill-opacity='.8'/%3E%3C/g%3E%3C/svg%3E")
+    no-repeat right top / contain;
+}
+
+@media (min-width: 640px) {
+  .pf-head {
+    padding: 36px 36px 32px;
+    border-radius: 30px;
+  }
+}
+
+.pf-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.62);
+}
+
+.pf-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-sun);
 }
 
 .pf-title {
@@ -280,12 +387,173 @@
   letter-spacing: -0.025em;
 }
 
+/* a word in the title set in italic yellow: "Hello, Anna" */
+.pf-accent {
+  font-style: italic;
+  color: var(--color-sun);
+}
+
 .pf-lede {
   margin-top: 10px;
   max-width: 640px;
   font-size: 16.5px;
   line-height: 1.5;
   color: var(--color-stone);
+}
+
+/* what sits on the dark masthead */
+.pf-head .pf-lede,
+.pf-head .pf-wave-sub {
+  color: rgb(255 255 255 / 0.7);
+}
+
+.pf-head .wave-coin {
+  box-shadow:
+    0 0 0 3px #2b2b2e,
+    0 0 0 4px rgb(255 255 255 / 0.16),
+    0 8px 16px rgb(0 0 0 / 0.6);
+}
+
+.pf-head .btn-ink {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.34);
+}
+
+.pf-head .btn-ink:hover {
+  background: rgb(255 255 255 / 0.18);
+  box-shadow: inset 0 0 0 1.5px #fff;
+}
+
+.pf-head .pf-btn-plain {
+  border-color: rgb(255 255 255 / 0.34);
+  background: transparent;
+  color: #fff;
+}
+
+.pf-head .pf-btn-plain:hover {
+  border-color: #fff;
+}
+
+.pf-head .pf-btn-danger {
+  border-color: rgb(255 140 130 / 0.55);
+  background: transparent;
+  color: #ffb1a8;
+}
+
+.pf-head .pf-btn-danger:hover {
+  border-color: #ffb1a8;
+  background: rgb(255 120 110 / 0.12);
+}
+
+.pf-head .pf-chip:not([data-tone]) {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.26);
+}
+
+.pf-head .pf-chip[data-tone="ink"] {
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(255 229 0 / 0.45);
+}
+
+.pf-head .pf-chip[data-tone="soft"] {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+}
+
+.pf-head :focus-visible {
+  outline-color: var(--color-sun);
+}
+
+/* figures: a big number over its label ("4 / Questions"); the label comes
+   first in the page, so it is read first */
+.pf-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--color-cream);
+}
+
+.pf-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pf-figures dd {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.pf-figures dt {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-stone);
+}
+
+/* on the masthead: in a row, white on dark, split by hairlines */
+.pf-head .pf-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 0;
+  margin-top: 24px;
+  padding: 0;
+  background: none;
+}
+
+.pf-head .pf-figures > div {
+  padding-right: 22px;
+  margin-right: 22px;
+  border-right: 1px solid rgb(255 255 255 / 0.16);
+}
+
+.pf-head .pf-figures > div:last-child {
+  border-right: 0;
+  margin-right: 0;
+  padding-right: 0;
+}
+
+.pf-head .pf-figures dd {
+  font-size: 32px;
+  color: #fff;
+}
+
+.pf-head .pf-figures > div:first-child dd {
+  color: var(--color-sun);
+}
+
+.pf-head .pf-figures dt {
+  color: rgb(255 255 255 / 0.62);
+}
+
+/* on a phone: three equal columns, so none wraps onto a row of its own */
+@media (max-width: 639.98px) {
+  .pf-head .pf-figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pf-head .pf-figures > div {
+    padding-right: 10px;
+    margin-right: 10px;
+  }
+
+  .pf-head .pf-figures dd {
+    font-size: 27px;
+  }
+
+  .pf-head .pf-figures dt {
+    font-size: 12px;
+  }
 }
 
 .pf-back {
@@ -365,6 +633,45 @@
   .pf-card {
     padding: 24px 26px;
   }
+}
+
+/* a figure underlined with a broad yellow stroke, like a highlighter */
+.pf-mark {
+  background: linear-gradient(transparent 58%, var(--color-sun) 58%, var(--color-sun) 92%, transparent 92%);
+  padding: 0 3px;
+  margin: 0 -3px;
+}
+
+/* a wave's totals (admin): a yellow edge along the top */
+.pf-totals {
+  position: relative;
+  overflow: hidden;
+}
+
+.pf-totals .pf-stat-value {
+  font-size: clamp(22px, 5.6vw, 34px);
+}
+
+.pf-totals::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-sun), var(--color-sun-deep) 55%, rgb(242 197 0 / 0));
+}
+
+/* a booking on the client's overview: a yellow edge along the top */
+.pf-booking {
+  position: relative;
+  overflow: hidden;
+}
+
+.pf-booking::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-sun), var(--color-sun-deep) 55%, rgb(242 197 0 / 0));
 }
 
 .pf-card-dark {
@@ -448,6 +755,68 @@
 .pf-stack {
   display: grid;
   gap: 16px;
+}
+
+/* the admin's settings: the form, and beside it a card that stays in view
+   with the sections and the save button */
+.pf-settings {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.pf-settings-nav {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .pf-settings {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 24px;
+  }
+
+  .pf-settings-side {
+    position: sticky;
+    top: 88px;
+  }
+
+  .pf-settings-nav {
+    display: block;
+  }
+}
+
+.pf-settings-nav ul {
+  display: grid;
+  gap: 2px;
+}
+
+.pf-settings-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  margin-left: -10px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.pf-settings-nav button::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(17 17 17 / 0.2);
+}
+
+.pf-settings-nav button:hover {
+  background: var(--color-cream);
+}
+
+.pf-settings-nav button:hover::before {
+  background: var(--color-sun-deep);
 }
 
 .pf-empty {
@@ -1319,80 +1688,272 @@
 }
 
 .pf-stat {
-  padding: 16px 18px;
-  border-radius: 18px;
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: 16px 16px 18px;
+  border-radius: 20px;
   border: 1px solid rgb(17 17 17 / 0.07);
   background: #fff;
   text-align: left;
+  box-shadow:
+    0 1px 2px rgb(17 17 17 / 0.04),
+    0 16px 34px -26px rgb(70 58 0 / 0.35);
+}
+
+@media (min-width: 640px) {
+  .pf-stat {
+    padding: 18px 20px 20px;
+  }
 }
 
 .pf-stat:hover {
   border-color: #141414;
 }
 
+.pf-stat-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--color-cream);
+  color: #141414;
+}
+
+.pf-stat-go {
+  position: absolute;
+  top: 20px;
+  right: 18px;
+  color: rgb(17 17 17 / 0.25);
+  transition:
+    transform 0.2s var(--ease-out-expo),
+    color 0.2s;
+}
+
+.pf-stat:hover .pf-stat-go {
+  color: #141414;
+  transform: translateX(3px);
+}
+
 .pf-stat[data-alert] {
   border-color: transparent;
-  background: var(--color-sun);
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgb(255 255 255 / 0.45), transparent 60%),
+    var(--color-sun);
+}
+
+.pf-stat[data-alert] .pf-stat-icon {
+  background: #141414;
+  color: var(--color-sun);
+}
+
+/* something is waiting: a slow ring around the icon */
+@media (prefers-reduced-motion: no-preference) {
+  .pf-stat[data-alert] .pf-stat-icon::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 13px;
+    box-shadow: 0 0 0 0 rgb(20 20 20 / 0.35);
+    animation: pf-ping 2.4s var(--ease-out-expo) infinite;
+  }
+}
+
+@keyframes pf-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgb(20 20 20 / 0.32);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgb(20 20 20 / 0);
+  }
+}
+
+.pf-stat[data-alert] .pf-stat-go,
+.pf-stat[data-alert] .pf-label {
+  color: #141414;
 }
 
 .pf-stat-value {
   display: block;
   margin-top: 6px;
   font-family: var(--font-serif);
-  font-size: 34px;
+  font-size: clamp(28px, 2.6vw, 36px);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-.pf-stat[data-alert] .pf-label {
-  color: #141414;
+/* ---- the notifications: a timeline, one run per day ---- */
+.pf-days {
+  display: grid;
+  gap: 18px;
 }
 
-/* ---- a list of things that need attention ---- */
+.pf-days-label {
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #8a8674;
+}
+
 .pf-feed {
+  position: relative;
   display: grid;
+}
+
+/* the thread that joins the icons of one day */
+.pf-feed::before {
+  content: "";
+  position: absolute;
+  top: 22px;
+  bottom: 22px;
+  left: 16px;
+  width: 1.5px;
+  background: linear-gradient(rgb(17 17 17 / 0.12), rgb(17 17 17 / 0.06));
 }
 
 .pf-feed-item {
+  position: relative;
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) auto;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
   align-items: start;
-  gap: 12px;
-  padding: 13px 0;
-  border-top: 1px solid rgb(17 17 17 / 0.08);
+  gap: 14px;
+  padding: 9px 10px 9px 0;
+  border-radius: 14px;
   font-size: 14.5px;
   line-height: 1.4;
   text-align: left;
+  color: #3b3a36;
 }
 
-.pf-feed-item:first-child {
-  border-top: 0;
+.pf-feed-item:hover {
+  background: linear-gradient(90deg, transparent 0 17px, rgb(245 243 236 / 0.9) 17px);
 }
 
-.pf-feed-item::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  margin-top: 5px;
+.pf-feed-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: rgb(17 17 17 / 0.14);
+  background: #fff;
+  color: #8a8674;
+  box-shadow: inset 0 0 0 1.5px rgb(17 17 17 / 0.12);
 }
 
-.pf-feed-item[data-unread]::before {
+.pf-feed-item[data-unread] {
+  color: #141414;
+}
+
+.pf-feed-item[data-unread] .pf-feed-icon {
   background: var(--color-sun);
-  box-shadow: 0 0 0 1.5px #141414;
+  color: #141414;
+  box-shadow: 0 6px 14px -6px rgb(120 100 0 / 0.6);
 }
 
-.pf-feed-item[data-unread] .pf-feed-text {
+.pf-feed-item[data-kind="booking.cancelled"][data-unread] .pf-feed-icon {
+  background: #141414;
+  color: var(--color-sun);
+}
+
+.pf-feed-text {
+  padding-top: 6px;
+}
+
+.pf-feed-text strong {
   font-weight: 700;
+  color: #141414;
+}
+
+.pf-feed-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: -2px;
+}
+
+.pf-feed-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-stone);
 }
 
 .pf-feed-item time {
+  padding-top: 7px;
   font-size: 12.5px;
+  font-weight: 600;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: var(--color-stone);
+}
+
+/* ---- questions due soon: how much of the last three weeks has gone ---- */
+.pf-due {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.pf-due-item {
+  display: grid;
+  gap: 9px;
+  padding: 13px 14px 12px;
+  border-radius: 16px;
+  border: 1px solid rgb(17 17 17 / 0.09);
+  background: #fff;
+}
+
+.pf-due-item:hover {
+  border-color: #141414;
+}
+
+.pf-due-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pf-due-left {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(17 17 17 / 0.06);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pf-due-left[data-soon] {
+  background: #141414;
+  color: var(--color-sun);
+}
+
+.pf-due-bar {
+  position: relative;
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(17 17 17 / 0.07);
+  overflow: hidden;
+}
+
+.pf-due-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--color-sun-soft), var(--color-sun-deep));
 }
 
 /* ---- dialogs ---- */
@@ -1495,19 +2056,25 @@
 }
 
 /* emails, on the admin's Emails page */
+.pf-mails {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
 .pf-mail {
-  padding: 14px 0;
-  border-top: 1px solid rgb(17 17 17 / 0.1);
+  border-top: 1px solid rgb(17 17 17 / 0.08);
 }
 
 .pf-mail:first-child {
   border-top: 0;
-  padding-top: 0;
 }
 
 .pf-mail summary {
   display: grid;
-  gap: 2px;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 0;
   cursor: pointer;
   list-style: none;
 }
@@ -1516,19 +2083,90 @@
   display: none;
 }
 
+.pf-mail-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--color-cream);
+  color: #141414;
+}
+
+.pf-mail-icon[data-team] {
+  background: #141414;
+  color: var(--color-sun);
+}
+
+.pf-mail-side {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pf-mail-chevron {
+  color: var(--color-stone);
+  transition: transform 0.2s var(--ease-out-expo);
+}
+
+.pf-mail[open] .pf-mail-chevron {
+  transform: rotate(180deg);
+}
+
+.pf-mail summary:hover .pf-mail-subject {
+  text-decoration: underline;
+  text-decoration-color: var(--color-sun-deep);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
 .pf-mail-subject {
+  display: block;
   font-size: 15px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .pf-mail-meta {
+  display: block;
+  margin-top: 2px;
   font-size: 12.5px;
   color: var(--color-stone);
   overflow-wrap: anywhere;
 }
 
+.pf-mail-open {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 0 0 18px 50px;
+}
+
+@media (max-width: 639.98px) {
+  .pf-mail-open {
+    padding-left: 0;
+  }
+}
+
+.pf-switch-sm button {
+  height: 30px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+
+/* the designed email, as the client's inbox shows it */
+.pf-mail-frame {
+  display: block;
+  width: 100%;
+  min-height: 320px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--color-cream);
+  box-shadow: inset 0 0 0 1px rgb(17 17 17 / 0.08);
+}
+
 .pf-mail-body {
-  margin-top: 10px;
+  justify-self: stretch;
   padding: 14px 16px;
   border-radius: 12px;
   background: var(--color-paper);

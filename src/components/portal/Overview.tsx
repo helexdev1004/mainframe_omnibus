@@ -5,7 +5,7 @@ import { problemText } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
 import { daysBetween } from "@/platform/core/dates";
 import type { BookingSummary, PortalOverview, Wave } from "@/platform/core/types";
-import { money, monthYear } from "@/platform/format";
+import { money, monthYear, number } from "@/platform/format";
 import Flag from "../Flag";
 import { ArrowRight } from "../Icons";
 import { initials, LoadProblem, Loading, PhaseChip } from "../platform/ui";
@@ -39,7 +39,7 @@ function BookingCard({
   const { wave } = booking;
   const card = t.portal.card;
   return (
-    <article className="pf-card flex flex-col gap-4">
+    <article className="pf-card pf-booking flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-x-3.5 gap-y-2">
         <span className="wave-coin">
           <Flag code={wave.market} size={40} />
@@ -53,14 +53,19 @@ function BookingCard({
         </span>
       </div>
 
-      <ul className="grid gap-1 text-[14.5px] font-semibold">
-        <li>{fill(card.questions, { count: String(booking.questions) })}</li>
-        <li className="pf-muted">{fill(card.yours, { count: String(booking.mine) })}</li>
-        <li className="pf-muted">{fill(card.bookedBy, { name: booking.by.name })}</li>
-      </ul>
+      <dl className="pf-figures">
+        <div>
+          <dt>{t.portal.overview.facts.questions}</dt>
+          <dd>{booking.questions}</dd>
+        </div>
+        <div>
+          <dt>{card.totalLabel}</dt>
+          <dd>{totalText(booking.totalCents, wave, t, locale)}</dd>
+        </div>
+      </dl>
 
-      <p className="text-[17px] font-bold tracking-[-0.01em]">
-        {fill(card.total, { price: totalText(booking.totalCents, wave, t, locale) })}
+      <p className="pf-small pf-muted font-semibold">
+        {fill(card.yours, { count: String(booking.mine) })} · {fill(card.bookedBy, { name: booking.by.name })}
       </p>
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
@@ -93,15 +98,35 @@ export default function Overview(props: ViewProps) {
 
   const { user, team, bookings, waves, today } = state.data;
   const booked = new Set(bookings.map((booking) => booking.wave.id));
-  const open = waves.filter((wave) => wave.phase === "open" && !booked.has(wave.id)).slice(0, 4);
+  const openAll = waves.filter((wave) => wave.phase === "open" && !booked.has(wave.id));
+  const open = openAll.slice(0, 4);
   const copy = t.portal.overview;
+  // the name in the greeting is set apart: "Hello, Anna"
+  const [before, after = ""] = copy.hello.split("{name}");
+  const figures: [string, number][] = [
+    [copy.facts.booked, bookings.length],
+    [copy.facts.questions, bookings.reduce((sum, booking) => sum + booking.questions, 0)],
+    [copy.open, openAll.length],
+  ];
 
   return (
     <>
       <div className="pf-head">
         <div>
-          <h1 className="pf-title">{fill(copy.hello, { name: user.firstName })}</h1>
+          <h1 className="pf-title">
+            {before}
+            <span className="pf-accent">{user.firstName}</span>
+            {after}
+          </h1>
           <p className="pf-lede">{fill(copy.intro, { company: team.name })}</p>
+          <dl className="pf-figures">
+            {figures.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{number(value, locale)}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <a {...route.link({ view: "waves" })} className="btn btn-sun pf-btn">
           {t.portal.nav.waves}

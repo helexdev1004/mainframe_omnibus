@@ -3,59 +3,181 @@
 import { useState } from "react";
 import { api } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
+import { daysBetween } from "@/platform/core/dates";
 import type { AdminDashboard, AdminNotification } from "@/platform/core/types";
 import { meetingTime, monthYear } from "@/platform/format";
+import Flag from "../Flag";
+import { ArrowRight, Calendar, Chat, Check, Close, Euro, Globe, Inbox, Layers, People, UserCheck } from "../Icons";
 import { LoadProblem, Loading } from "../platform/ui";
 import { day, errorMessage, euros, Head, Market, marketName, moment, type AdminView } from "./common";
 
 type Target = Record<string, string>;
+type IconType = typeof Inbox;
 
-/** What a notification says, and where it leads. */
-function describe(item: AdminNotification): { text: string; target: Target } {
+/** "Waves" or "wave", with the number in front. */
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** "a, b and c" */
+const listed = (items: string[]) =>
+  items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : (items[0] ?? "");
+
+/* ---- notifications ---- */
+const KIND_ICON: Record<AdminNotification["kind"], IconType> = {
+  "request.new": Inbox,
+  "meeting.new": Calendar,
+  "booking.new": Check,
+  "questions.added": Chat,
+  "booking.cancelled": Close,
+  "user.activated": UserCheck,
+};
+
+/** What a notification says (names in bold), a line under it, and where it leads. */
+function describe(item: AdminNotification): { body: React.ReactNode; meta?: string; target: Target } {
   const detail = item.detail;
-  const wave = detail.market ? `${marketName(detail.market)}, ${monthYear(detail.start, "en")}` : "";
+  const wave = detail.market ? (
+    <strong className="pf-feed-wave">
+      <Flag code={detail.market} size={15} />
+      {marketName(detail.market)}, {monthYear(detail.start, "en")}
+    </strong>
+  ) : null;
   const toWave = { tab: "waves", id: detail.waveId ?? "" };
   switch (item.kind) {
     case "request.new":
-      return { text: `New access request from ${detail.name} (${detail.company})`, target: { tab: "requests" } };
+      return {
+        body: (
+          <>
+            <strong>{detail.name}</strong> asked for access
+          </>
+        ),
+        meta: detail.company,
+        target: { tab: "requests" },
+      };
     case "meeting.new":
       return {
-        text: detail.startsAt
-          ? `${detail.name} (${detail.company}) booked a meeting: ${meetingTime(detail.startsAt, "en")}`
-          : `${detail.name} (${detail.company}) would like a meeting and wrote when suits them`,
+        body: detail.startsAt ? (
+          <>
+            <strong>{detail.name}</strong> booked a meeting
+          </>
+        ) : (
+          <>
+            <strong>{detail.name}</strong> would like a meeting
+          </>
+        ),
+        meta: detail.startsAt
+          ? `${detail.company} · ${meetingTime(detail.startsAt, "en")}`
+          : `${detail.company} · wrote when suits them`,
         target: { tab: "meetings" },
       };
     case "booking.new":
-      return { text: `${detail.group} booked ${wave}. Booked by ${detail.by}; questions: ${detail.questions}`, target: toWave };
+      return {
+        body: (
+          <>
+            <strong>{detail.group}</strong> booked {wave}
+          </>
+        ),
+        meta: `Booked by ${detail.by} · Questions: ${detail.questions}`,
+        target: toWave,
+      };
     case "questions.added":
-      return { text: `${detail.by} (${detail.group}) added a question to ${wave}. Questions now: ${detail.questions}`, target: toWave };
+      return {
+        body: (
+          <>
+            <strong>{detail.by}</strong> added a question to {wave}
+          </>
+        ),
+        meta: `${detail.group} · Questions now: ${detail.questions}`,
+        target: toWave,
+      };
     case "booking.cancelled":
-      return { text: `${detail.by} (${detail.group}) cancelled the booking of ${wave}`, target: toWave };
+      return {
+        body: (
+          <>
+            <strong>{detail.by}</strong> cancelled the booking of {wave}
+          </>
+        ),
+        meta: detail.group,
+        target: toWave,
+      };
     case "user.activated":
-      return { text: `${detail.name} activated their account`, target: { tab: "clients" } };
+      return {
+        body: (
+          <>
+            <strong>{detail.name}</strong> activated their account
+          </>
+        ),
+        target: { tab: "clients" },
+      };
   }
 }
 
+// days and times as the reader's clock has them
+const localDay = (date: Date) => date.toLocaleDateString("en-CA");
+const clock = (iso: string) =>
+  new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+function dayLabel(iso: string, now: Date) {
+  const date = new Date(iso);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (localDay(date) === localDay(now)) return "Today";
+  if (localDay(date) === localDay(yesterday)) return "Yesterday";
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  }).format(date);
+}
+
+/** The notifications in runs of one day each: Today, Yesterday, Mon 14 Dec … */
+function byDay(items: AdminNotification[]) {
+  const now = new Date();
+  const days: { label: string; items: AdminNotification[] }[] = [];
+  for (const item of items) {
+    const label = dayLabel(item.at, now);
+    const last = days[days.length - 1];
+    if (last?.label === label) last.items.push(item);
+    else days.push({ label, items: [item] });
+  }
+  return days;
+}
+
+/* ---- the numbers ---- */
 function Stat({
   label,
   value,
+  icon: Icon,
   alert,
   onOpen,
 }: {
   label: string;
   value: string | number;
+  icon: IconType;
   alert?: boolean;
   onOpen: () => void;
 }) {
   return (
     <button type="button" className="pf-stat" data-alert={alert || undefined} onClick={onOpen}>
+      <span className="pf-stat-icon">
+        <Icon size={18} />
+      </span>
+      <ArrowRight size={16} className="pf-stat-go" />
       <span className="pf-label">{label}</span>
       <span className="pf-stat-value">{value}</span>
     </button>
   );
 }
 
-export default function Dashboard({ route, refreshCounts }: AdminView) {
+/** Morning, afternoon or evening, by the reader's clock. */
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+
+// a wave enters "due soon" three weeks before its questions are due
+const DUE_WINDOW = 21;
+
+export default function Dashboard({ me, route, refreshCounts }: AdminView) {
   const state = useLoad<AdminDashboard>("GET /admin/dashboard");
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -67,7 +189,7 @@ export default function Dashboard({ route, refreshCounts }: AdminView) {
     );
   }
 
-  const { stats, notifications, unread, deadlines } = state.data;
+  const { stats, notifications, unread, deadlines, today } = state.data;
   const go = (target: Target) => route.go(target);
 
   const open = async (item: AdminNotification) => {
@@ -93,32 +215,66 @@ export default function Dashboard({ route, refreshCounts }: AdminView) {
     }
   };
 
+  const waiting = [
+    stats.pendingRequests > 0 && plural(stats.pendingRequests, "access request", "access requests"),
+    stats.pendingMeetings > 0 && plural(stats.pendingMeetings, "meeting request", "meeting requests"),
+    unread > 0 && plural(unread, "new notification", "new notifications"),
+  ].filter((item): item is string => Boolean(item));
+  const summary =
+    (waiting.length ? `Waiting for you: ${listed(waiting)}.` : "Nothing is waiting for you.") +
+    (deadlines.length
+      ? ` Questions are due within 3 weeks in ${plural(deadlines.length, "wave", "waves")}.`
+      : " No questions are due in the next 3 weeks.");
+  const date = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+
   return (
     <>
       <Head
-        title="Dashboard"
-        lede="Requests waiting for you, meetings booked, what clients booked, and the deadlines coming up."
-      />
+        eyebrow={`Dashboard · ${date}`}
+        title={
+          <>
+            {greeting()}, <span className="pf-accent">{me.firstName}</span>
+          </>
+        }
+        lede={summary}
+      >
+        {stats.pendingRequests > 0 ? (
+          <a {...route.link({ tab: "requests" })} className="btn btn-sun pf-btn">
+            <Inbox size={17} />
+            Review requests
+          </a>
+        ) : (
+          <a {...route.link({ tab: "bookings" })} className="btn btn-sun pf-btn">
+            See the bookings
+            <ArrowRight size={17} />
+          </a>
+        )}
+        <a {...route.link({ tab: "waves" })} className="btn btn-ink pf-btn">
+          Waves
+        </a>
+      </Head>
 
       <div className="pf-stats">
         <Stat
           label="Access requests waiting"
           value={stats.pendingRequests}
+          icon={Inbox}
           alert={stats.pendingRequests > 0}
           onOpen={() => go({ tab: "requests" })}
         />
-        <Stat label="Waves open for booking" value={stats.openWaves} onOpen={() => go({ tab: "waves" })} />
-        <Stat label="Bookings in upcoming waves" value={stats.bookings} onOpen={() => go({ tab: "bookings" })} />
-        <Stat label="Booked, excl. VAT" value={euros(stats.bookedCents)} onOpen={() => go({ tab: "bookings" })} />
-        <Stat label="Client accounts" value={stats.clients} onOpen={() => go({ tab: "clients" })} />
+        <Stat label="Waves open for booking" value={stats.openWaves} icon={Layers} onOpen={() => go({ tab: "waves" })} />
+        <Stat label="Bookings in upcoming waves" value={stats.bookings} icon={Check} onOpen={() => go({ tab: "bookings" })} />
+        <Stat label="Booked, excl. VAT" value={euros(stats.bookedCents)} icon={Euro} onOpen={() => go({ tab: "bookings" })} />
+        <Stat label="Client accounts" value={stats.clients} icon={People} onOpen={() => go({ tab: "clients" })} />
         <Stat
           label={stats.pendingMeetings > 0 ? "Meetings · requests waiting" : "Upcoming meetings"}
           value={stats.pendingMeetings > 0 ? stats.pendingMeetings : stats.upcomingMeetings}
+          icon={Calendar}
           alert={stats.pendingMeetings > 0}
           onOpen={() => go({ tab: "meetings" })}
         />
-        <Stat label="Upcoming waves" value={stats.upcomingWaves} onOpen={() => go({ tab: "waves" })} />
-        <Stat label="Questions in upcoming waves" value={stats.questions} onOpen={() => go({ tab: "bookings" })} />
+        <Stat label="Upcoming waves" value={stats.upcomingWaves} icon={Globe} onOpen={() => go({ tab: "waves" })} />
+        <Stat label="Questions in upcoming waves" value={stats.questions} icon={Chat} onOpen={() => go({ tab: "bookings" })} />
       </div>
 
       <div className="pf-split pf-section">
@@ -135,21 +291,41 @@ export default function Dashboard({ route, refreshCounts }: AdminView) {
           </div>
           {failure && <p className="field-error">{failure}</p>}
           {notifications.length ? (
-            <ul className="pf-feed">
-              {notifications.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className="pf-feed-item w-full"
-                    data-unread={!item.read || undefined}
-                    onClick={() => open(item)}
-                  >
-                    <span className="pf-feed-text">{describe(item).text}</span>
-                    <time dateTime={item.at}>{moment(item.at)}</time>
-                  </button>
+            <ol className="pf-days">
+              {byDay(notifications).map((group) => (
+                <li key={group.label}>
+                  <p className="pf-days-label">{group.label}</p>
+                  <ul className="pf-feed">
+                    {group.items.map((item) => {
+                      const Icon = KIND_ICON[item.kind];
+                      const { body, meta } = describe(item);
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            className="pf-feed-item w-full"
+                            data-unread={!item.read || undefined}
+                            data-kind={item.kind}
+                            onClick={() => open(item)}
+                          >
+                            <span className="pf-feed-icon">
+                              <Icon size={16} strokeWidth={2.1} />
+                            </span>
+                            <span className="pf-feed-text">
+                              <span className="block">{body}</span>
+                              {meta && <span className="pf-feed-meta">{meta}</span>}
+                            </span>
+                            <time dateTime={item.at} title={moment(item.at)}>
+                              {clock(item.at)}
+                            </time>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </li>
               ))}
-            </ul>
+            </ol>
           ) : (
             <p className="pf-empty">Nothing yet. New requests and bookings appear here.</p>
           )}
@@ -161,23 +337,29 @@ export default function Dashboard({ route, refreshCounts }: AdminView) {
           </h2>
           <p className="pf-small pf-muted mt-1">Waves whose questions are due in the next 3 weeks.</p>
           {deadlines.length ? (
-            <ul className="mt-4 grid gap-2">
-              {deadlines.map((wave) => (
-                <li key={wave.id}>
-                  <a
-                    {...route.link({ tab: "waves", id: wave.id })}
-                    className="flex items-center justify-between gap-3 rounded-[14px] border border-black/10 px-3.5 py-2.5 hover:border-black"
-                  >
-                    <span className="min-w-0">
-                      <Market code={wave.market} size={20} />
-                      <span className="pf-small pf-muted block">
-                        Due {day(wave.questionsDue)} · Bookings: {wave.bookings}
+            <ul className="pf-due">
+              {deadlines.map((wave) => {
+                const left = daysBetween(today, wave.questionsDue);
+                const passed = Math.min(1, Math.max(0.04, (DUE_WINDOW - left) / DUE_WINDOW));
+                return (
+                  <li key={wave.id}>
+                    <a {...route.link({ tab: "waves", id: wave.id })} className="pf-due-item">
+                      <span className="pf-due-top">
+                        <Market code={wave.market} size={20} />
+                        <span className="pf-due-left" data-soon={left <= 7 || undefined}>
+                          {left <= 0 ? "Due today" : plural(left, "day left", "days left")}
+                        </span>
                       </span>
-                    </span>
-                    <span className="pf-small whitespace-nowrap font-bold">Questions: {wave.questions}</span>
-                  </a>
-                </li>
-              ))}
+                      <span className="pf-due-bar" aria-hidden>
+                        <span style={{ width: `${passed * 100}%` }} />
+                      </span>
+                      <span className="pf-small pf-muted">
+                        Due {day(wave.questionsDue)} · Bookings: {wave.bookings} · Questions: {wave.questions}
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="pf-empty mt-4">No deadlines in the next 3 weeks.</p>

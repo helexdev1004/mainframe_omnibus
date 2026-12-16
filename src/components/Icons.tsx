@@ -157,6 +157,49 @@ export const ShieldCheck = (p: IconProps) => (
   </Icon>
 );
 
+export const Envelope = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2.2" />
+    <path d="m4.2 7 7.8 6 7.8-6" />
+  </Icon>
+);
+
+export const Inbox = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3.5 13.5 6 5.5h12l2.5 8v5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5v-5z" />
+    <path d="M3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5" />
+  </Icon>
+);
+
+export const Calendar = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </Icon>
+);
+
+export const Chat = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5h-8L6.5 20v-3.5H5A1.5 1.5 0 0 1 3.5 15V6.5A1.5 1.5 0 0 1 5 5z" />
+    <path d="M8 9.5h8M8 12.5h5" />
+  </Icon>
+);
+
+export const Euro = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M18 7.2a6.5 6.5 0 1 0 0 9.6" />
+    <path d="M4.5 10.3h9M4.5 13.7h9" />
+  </Icon>
+);
+
+export const UserCheck = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="9.5" cy="8" r="3.5" />
+    <path d="M3.5 20v-.6a6 6 0 0 1 9.3-5" />
+    <path d="m14.8 17.2 2.2 2.2 4-4.6" />
+  </Icon>
+);
+
 export const DragArrows = (p: IconProps) => (
   <Icon {...p}>
     <path d="M7.5 8 3.5 12l4 4M16.5 8l4 4-4 4M3.5 12h17" />

@@ -341,6 +341,8 @@ export type AdminEmail = {
   kind: string;
   status: "sent" | "logged" | "failed";
   error: string;
+  /** whether its designed version was kept (GET /admin/emails/design); not for emails recorded before December 2026 */
+  designed: boolean;
 };
 
 /* ------------------------------------------------------------------ */

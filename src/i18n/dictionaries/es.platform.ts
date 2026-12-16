@@ -218,11 +218,13 @@ export const platformEs: PlatformDictionary = {
         "Todas las personas de tu equipo ven las mismas reservas y pueden añadirles preguntas.",
       you: "tú",
       invited: "invitación enviada",
+      facts: { booked: "Oleadas reservadas", questions: "Preguntas" },
     },
     card: {
       questions: "Preguntas: {count}",
       yours: "Añadidas por ti: {count}",
       total: "Total del equipo: {price}",
+      totalLabel: "Total del equipo",
       bookedBy: "Reservada por {name}",
       daysLeft: "Días restantes para enviar preguntas: {count}",
       lastDay: "Último día para enviar preguntas",

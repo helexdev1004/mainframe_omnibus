@@ -7,7 +7,7 @@ import { useLoad } from "@/platform/client/hooks";
 import type { AdminClients, AdminGroup, AdminUser } from "@/platform/core/types";
 import Field from "../Field";
 import { Plus } from "../platform/icons";
-import { Dialog, LoadProblem, Loading, SelectField, Submit, TextArea } from "../platform/ui";
+import { Dialog, initials, LoadProblem, Loading, SelectField, Submit, TextArea } from "../platform/ui";
 import {
   errorMessage,
   euros,
@@ -402,11 +402,18 @@ export default function Clients({ toast }: AdminView) {
               {shownUsers.map((entry) => (
                 <tr key={entry.id}>
                   <td>
-                    <strong>
-                      {entry.firstName} {entry.lastName}
-                    </strong>
-                    {entry.id === me && <span className="pf-muted"> · you</span>}
-                    <span className="pf-small pf-muted block">{entry.email}</span>
+                    <span className="pf-who">
+                      <span className="pf-initials" data-tone={entry.role === "admin" ? undefined : "soft"}>
+                        {initials(`${entry.firstName} ${entry.lastName}`)}
+                      </span>
+                      <span className="min-w-0">
+                        <strong>
+                          {entry.firstName} {entry.lastName}
+                        </strong>
+                        {entry.id === me && <span className="pf-muted"> · you</span>}
+                        <span className="pf-small pf-muted block">{entry.email}</span>
+                      </span>
+                    </span>
                   </td>
                   <td>{entry.role === "admin" ? "Admin" : "Client"}</td>
                   <td>{entry.group?.name ?? ""}</td>

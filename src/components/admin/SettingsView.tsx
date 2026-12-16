@@ -22,8 +22,26 @@ import {
   type AdminView,
 } from "./common";
 
-function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (settings: Settings) => void }) {
+const SECTIONS = [
+  ["standard", "Standard waves"],
+  ["markets", "Prices per market"],
+  ["free", "Free waves"],
+  ["meetings", "Meetings"],
+  ["notifications", "Notifications"],
+] as const;
+
+function SettingsForm({
+  initial,
+  onSaved,
+  after,
+}: {
+  initial: Settings;
+  onSaved: (settings: Settings) => void;
+  /** below the form's sections, e.g. "Start over" */
+  after?: React.ReactNode;
+}) {
   const id = useId();
+  const section = (key: (typeof SECTIONS)[number][0]) => `${id}-${key}`;
   const [base, setBase] = useState(fromCents(initial.basePriceCents));
   const [included, setIncluded] = useState(String(initial.includedQuestions));
   const [extra, setExtra] = useState(fromCents(initial.extraPriceCents));
@@ -96,6 +114,28 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
     }
   };
 
+  // what the form holds, to tell whether anything changed since it was saved
+  const snapshot = JSON.stringify([
+    base,
+    included,
+    extra,
+    freeQuestions,
+    Object.entries(prices)
+      .filter(([, typed]) => typed.trim())
+      .sort(),
+    sample,
+    notify,
+    link,
+    [...days].sort(),
+    hours,
+    minutes,
+    notice,
+    weeks,
+    closed,
+  ]);
+  const [saved] = useState(snapshot);
+  const changed = snapshot !== saved;
+
   const example = (() => {
     const b = toCents(base);
     const e = toCents(extra);
@@ -105,229 +145,260 @@ function SettingsForm({ initial, onSaved }: { initial: Settings; onSaved: (setti
   })();
 
   return (
-    <form noValidate onSubmit={save} className="pf-compact pf-stack">
-      <section className="pf-card">
-        <h2 className="pf-h2">Standard waves</h2>
-        <p className="pf-small pf-muted mt-1">
-          The price per market and per client group. Colleagues in one group share it: the base price is charged once per wave.
-        </p>
-        <div className="pf-form-grid mt-5" data-cols="2">
-          <Field
-            id={`${id}-base`}
-            name="base"
-            label="Base price (€, excl. VAT)"
-            hint="For markets without a price of their own below."
-            inputMode="decimal"
-            value={base}
-            onChange={(event) => setBase(event.target.value)}
-            error={fieldMessage(fields.basePriceCents)}
-          />
-          <Field
-            id={`${id}-included`}
-            name="included"
-            label="Questions included in the base price"
-            inputMode="numeric"
-            value={included}
-            onChange={(event) => setIncluded(event.target.value)}
-            error={fieldMessage(fields.includedQuestions)}
-          />
-          <Field
-            id={`${id}-extra`}
-            name="extra"
-            label="Each additional question (€)"
-            inputMode="decimal"
-            value={extra}
-            onChange={(event) => setExtra(event.target.value)}
-            error={fieldMessage(fields.extraPriceCents)}
-          />
-          <Field
-            id={`${id}-sample`}
-            name="sample"
-            label="Interviews per wave (completes)"
-            inputMode="numeric"
-            value={sample}
-            onChange={(event) => setSample(event.target.value)}
-            error={fieldMessage(fields.sampleSize)}
-          />
-        </div>
-        {example && <p className="pf-small mt-4 font-semibold">{example}</p>}
-      </section>
+    <form noValidate onSubmit={save} className="pf-compact pf-settings">
+      <div className="pf-stack min-w-0">
+        <section className="pf-card" id={section("standard")}>
+          <h2 className="pf-h2">Standard waves</h2>
+          <p className="pf-small pf-muted mt-1">
+            The price per market and per client group. Colleagues in one group share it: the base price is charged once per wave.
+          </p>
+          <div className="pf-form-grid mt-5" data-cols="2">
+            <Field
+              id={`${id}-base`}
+              name="base"
+              label="Base price (€, excl. VAT)"
+              hint="For markets without a price of their own below."
+              inputMode="decimal"
+              value={base}
+              onChange={(event) => setBase(event.target.value)}
+              error={fieldMessage(fields.basePriceCents)}
+            />
+            <Field
+              id={`${id}-included`}
+              name="included"
+              label="Questions included in the base price"
+              inputMode="numeric"
+              value={included}
+              onChange={(event) => setIncluded(event.target.value)}
+              error={fieldMessage(fields.includedQuestions)}
+            />
+            <Field
+              id={`${id}-extra`}
+              name="extra"
+              label="Each additional question (€)"
+              inputMode="decimal"
+              value={extra}
+              onChange={(event) => setExtra(event.target.value)}
+              error={fieldMessage(fields.extraPriceCents)}
+            />
+            <Field
+              id={`${id}-sample`}
+              name="sample"
+              label="Interviews per wave (completes)"
+              inputMode="numeric"
+              value={sample}
+              onChange={(event) => setSample(event.target.value)}
+              error={fieldMessage(fields.sampleSize)}
+            />
+          </div>
+          {example && <p className="pf-small mt-4 font-semibold">{example}</p>}
+        </section>
 
-      <section className="pf-card">
-        <h2 className="pf-h2">Prices per market</h2>
-        <p className="pf-small pf-muted mt-1">
-          Each market&rsquo;s base price for standard waves, in euros excluding VAT. A market left empty costs the base price
-          above{toCents(base) !== null ? ` (${euros(toCents(base)!)})` : ""}. Additional questions cost the same in every market.
-          New waves take these prices; a wave already made keeps its own.
-        </p>
-        {AREAS.map((area) => (
-          <fieldset key={area.id} className="mt-6">
-            <legend className="field-label mb-3">{area.name}</legend>
-            <div className="pf-form-grid" data-cols="4">
-              {MARKETS.filter((market) => market.region === area.id).map((market) => (
-                <Field
-                  key={market.code}
-                  id={`${id}-price-${market.code}`}
-                  name={`price-${market.code}`}
-                  label={market.name}
-                  inputMode="decimal"
-                  placeholder={base}
-                  value={prices[market.code] ?? ""}
-                  onChange={(event) => setPrices((current) => ({ ...current, [market.code]: event.target.value }))}
-                  error={fieldMessage(fields[`marketPrices.${market.code}`])}
-                />
-              ))}
+        <section className="pf-card" id={section("markets")}>
+          <h2 className="pf-h2">Prices per market</h2>
+          <p className="pf-small pf-muted mt-1">
+            Each market&rsquo;s base price for standard waves, in euros excluding VAT. A market left empty costs the base price
+            above{toCents(base) !== null ? ` (${euros(toCents(base)!)})` : ""}. Additional questions cost the same in every market.
+            New waves take these prices; a wave already made keeps its own.
+          </p>
+          {AREAS.map((area) => (
+            <fieldset key={area.id} className="mt-6">
+              <legend className="field-label mb-3">{area.name}</legend>
+              <div className="pf-form-grid" data-cols="4">
+                {MARKETS.filter((market) => market.region === area.id).map((market) => (
+                  <Field
+                    key={market.code}
+                    id={`${id}-price-${market.code}`}
+                    name={`price-${market.code}`}
+                    label={market.name}
+                    inputMode="decimal"
+                    placeholder={base}
+                    value={prices[market.code] ?? ""}
+                    onChange={(event) => setPrices((current) => ({ ...current, [market.code]: event.target.value }))}
+                    error={fieldMessage(fields[`marketPrices.${market.code}`])}
+                  />
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </section>
+
+        <section className="pf-card" id={section("free")}>
+          <h2 className="pf-h2">Free waves</h2>
+          <p className="pf-small pf-muted mt-1">
+            A group&rsquo;s first questions in a free wave cost nothing. Each question after those costs the additional-question
+            price above.
+          </p>
+          <div className="pf-form-grid mt-5" data-cols="2">
+            <Field
+              id={`${id}-free`}
+              name="freeQuestions"
+              label="Free questions per group"
+              inputMode="numeric"
+              value={freeQuestions}
+              onChange={(event) => setFreeQuestions(event.target.value)}
+              error={fieldMessage(fields.freeQuestions)}
+            />
+          </div>
+        </section>
+
+        <section className="pf-card" id={section("meetings")}>
+          <h2 className="pf-h2">Meetings</h2>
+          <p className="pf-small pf-muted mt-1">
+            How visitors book a meeting on the “Book a meeting” page.
+          </p>
+          <div className="mt-5">
+            <Field
+              id={`${id}-link`}
+              name="meetingLink"
+              label="Booking page"
+              inputMode="url"
+              placeholder="https://cal.com/your-name/30min"
+              value={link}
+              onChange={(event) => setLink(event.target.value)}
+              error={fieldMessage(fields.meetingLink)}
+              hint="A Cal.com page is shown inside the “Book a meeting” page; visitors book there, and Cal.com sends the confirmation and the Teams link. Leave empty to use the calendar below instead."
+            />
+          </div>
+          <h3 className="mt-8 text-[15px] font-bold">Our own calendar</h3>
+          <p className="pf-small pf-muted mt-1">
+            {link.trim()
+              ? "Not used while there is a booking page above."
+              : "When visitors can book a meeting. Times are Central European Time. With no days ticked, visitors write when suits them instead and you agree a time by email."}
+          </p>
+          <fieldset className="mt-5">
+            <legend className="field-label">Days</legend>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {WEEKDAYS.map((label, index) => {
+                const day = String(index + 1);
+                return (
+                  <label key={day} className="pf-market">
+                    <input
+                      type="checkbox"
+                      checked={days.has(day)}
+                      onChange={(event) => {
+                        const next = new Set(days);
+                        if (event.target.checked) next.add(day);
+                        else next.delete(day);
+                        setDays(next);
+                      }}
+                    />
+                    {label}
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
-        ))}
-      </section>
-
-      <section className="pf-card">
-        <h2 className="pf-h2">Free waves</h2>
-        <p className="pf-small pf-muted mt-1">
-          A group&rsquo;s first questions in a free wave cost nothing. Each question after those costs the additional-question
-          price above.
-        </p>
-        <div className="pf-form-grid mt-5" data-cols="2">
-          <Field
-            id={`${id}-free`}
-            name="freeQuestions"
-            label="Free questions per group"
-            inputMode="numeric"
-            value={freeQuestions}
-            onChange={(event) => setFreeQuestions(event.target.value)}
-            error={fieldMessage(fields.freeQuestions)}
-          />
-        </div>
-      </section>
-
-      <section className="pf-card">
-        <h2 className="pf-h2">Meetings</h2>
-        <p className="pf-small pf-muted mt-1">
-          How visitors book a meeting on the “Book a meeting” page.
-        </p>
-        <div className="mt-5">
-          <Field
-            id={`${id}-link`}
-            name="meetingLink"
-            label="Booking page"
-            inputMode="url"
-            placeholder="https://cal.com/your-name/30min"
-            value={link}
-            onChange={(event) => setLink(event.target.value)}
-            error={fieldMessage(fields.meetingLink)}
-            hint="A Cal.com page is shown inside the “Book a meeting” page; visitors book there, and Cal.com sends the confirmation and the Teams link. Leave empty to use the calendar below instead."
-          />
-        </div>
-        <h3 className="mt-8 text-[15px] font-bold">Our own calendar</h3>
-        <p className="pf-small pf-muted mt-1">
-          {link.trim()
-            ? "Not used while there is a booking page above."
-            : "When visitors can book a meeting. Times are Central European Time. With no days ticked, visitors write when suits them instead and you agree a time by email."}
-        </p>
-        <fieldset className="mt-5">
-          <legend className="field-label">Days</legend>
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            {WEEKDAYS.map((label, index) => {
-              const day = String(index + 1);
-              return (
-                <label key={day} className="pf-market">
-                  <input
-                    type="checkbox"
-                    checked={days.has(day)}
-                    onChange={(event) => {
-                      const next = new Set(days);
-                      if (event.target.checked) next.add(day);
-                      else next.delete(day);
-                      setDays(next);
-                    }}
-                  />
-                  {label}
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-        <div className="pf-form-grid mt-5" data-cols="2">
-          <div className="pf-span-all">
+          <div className="pf-form-grid mt-5" data-cols="2">
+            <div className="pf-span-all">
+              <Field
+                id={`${id}-hours`}
+                name="hours"
+                label="Hours"
+                value={hours}
+                onChange={(event) => setHours(event.target.value)}
+                error={fieldMessage(fields.meetingHours)}
+                hint="One or more ranges, e.g. 09:00-12:00, 13:00-17:00"
+              />
+            </div>
+            <SelectField
+              id={`${id}-minutes`}
+              label="Meeting length"
+              value={minutes}
+              onChange={(event) => setMinutes(event.target.value)}
+            >
+              {[15, 20, 30, 45, 60, 90].map((value) => (
+                <option key={value} value={value}>
+                  {value} minutes
+                </option>
+              ))}
+            </SelectField>
             <Field
-              id={`${id}-hours`}
-              name="hours"
-              label="Hours"
-              value={hours}
-              onChange={(event) => setHours(event.target.value)}
-              error={fieldMessage(fields.meetingHours)}
-              hint="One or more ranges, e.g. 09:00-12:00, 13:00-17:00"
+              id={`${id}-notice`}
+              name="notice"
+              label="Earliest booking, in hours from now"
+              inputMode="numeric"
+              value={notice}
+              onChange={(event) => setNotice(event.target.value)}
+              error={fieldMessage(fields.meetingNoticeHours)}
+            />
+            <Field
+              id={`${id}-weeks`}
+              name="weeks"
+              label="Bookable weeks ahead"
+              inputMode="numeric"
+              value={weeks}
+              onChange={(event) => setWeeks(event.target.value)}
+              error={fieldMessage(fields.meetingWeeksAhead)}
+            />
+            <div className="pf-span-all">
+              <TextArea
+                id={`${id}-closed`}
+                label="Closed days"
+                optional="optional"
+                hint="Holidays and other days without meetings, e.g. 2026-12-24, 2026-12-25"
+                rows={2}
+                value={closed}
+                onChange={(event) => setClosed(event.target.value)}
+                error={fieldMessage(fields.meetingClosedDates)}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="pf-card" id={section("notifications")}>
+          <h2 className="pf-h2">Notifications</h2>
+          <div className="mt-5">
+            <Field
+              id={`${id}-notify`}
+              name="notify"
+              label="Email new requests and bookings to"
+              placeholder="Every admin"
+              value={notify}
+              onChange={(event) => setNotify(event.target.value)}
+              error={fieldMessage(fields.notifyEmails)}
+              hint="Email addresses separated by commas. Leave empty to email every admin."
             />
           </div>
-          <SelectField
-            id={`${id}-minutes`}
-            label="Meeting length"
-            value={minutes}
-            onChange={(event) => setMinutes(event.target.value)}
-          >
-            {[15, 20, 30, 45, 60, 90].map((value) => (
-              <option key={value} value={value}>
-                {value} minutes
-              </option>
-            ))}
-          </SelectField>
-          <Field
-            id={`${id}-notice`}
-            name="notice"
-            label="Earliest booking, in hours from now"
-            inputMode="numeric"
-            value={notice}
-            onChange={(event) => setNotice(event.target.value)}
-            error={fieldMessage(fields.meetingNoticeHours)}
-          />
-          <Field
-            id={`${id}-weeks`}
-            name="weeks"
-            label="Bookable weeks ahead"
-            inputMode="numeric"
-            value={weeks}
-            onChange={(event) => setWeeks(event.target.value)}
-            error={fieldMessage(fields.meetingWeeksAhead)}
-          />
-          <div className="pf-span-all">
-            <TextArea
-              id={`${id}-closed`}
-              label="Closed days"
-              optional="optional"
-              hint="Holidays and other days without meetings, e.g. 2026-12-24, 2026-12-25"
-              rows={2}
-              value={closed}
-              onChange={(event) => setClosed(event.target.value)}
-              error={fieldMessage(fields.meetingClosedDates)}
-            />
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="pf-card">
-        <h2 className="pf-h2">Notifications</h2>
-        <div className="mt-5">
-          <Field
-            id={`${id}-notify`}
-            name="notify"
-            label="Email new requests and bookings to"
-            placeholder="Every admin"
-            value={notify}
-            onChange={(event) => setNotify(event.target.value)}
-            error={fieldMessage(fields.notifyEmails)}
-            hint="Email addresses separated by commas. Leave empty to email every admin."
-          />
-        </div>
-      </section>
-
-      <div>
-        <p className="pf-small pf-muted">These are the defaults for new waves. Existing waves keep their own terms.</p>
-        <Failure message={failure} />
-        <Submit busy={busy} className="btn btn-sun pf-btn mt-4">
-          Save settings
-        </Submit>
+        {after}
       </div>
+
+      {/* beside the form on wide screens, and in view while scrolling */}
+      <aside className="pf-settings-side">
+        <div className="pf-card">
+          <nav aria-label="Settings sections" className="pf-settings-nav">
+            <p className="pf-label mb-2">On this page</p>
+            <ul>
+              {SECTIONS.map(([key, label]) => (
+                <li key={key}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      document.getElementById(section(key))?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                  >
+                    {label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <hr className="pf-rule" />
+          </nav>
+          <p className="pf-small pf-muted">These are the defaults for new waves. Existing waves keep their own terms.</p>
+          {changed && (
+            <p className="pf-chip mt-4" data-tone="sun" role="status">
+              <span className="pf-dot" />
+              Unsaved changes
+            </p>
+          )}
+          <Failure message={failure} />
+          <Submit busy={busy} className="btn btn-sun pf-btn mt-4 w-full">
+            Save settings
+          </Submit>
+        </div>
+      </aside>
     </form>
   );
 }
@@ -378,17 +449,15 @@ export default function SettingsView({ toast }: AdminView) {
   return (
     <>
       <Head title="Settings" lede="Prices, meeting availability and notifications." />
-      <div className="max-w-[820px]">
-        <SettingsForm
-          key={JSON.stringify(state.data)}
-          initial={state.data}
-          onSaved={(saved) => {
-            state.setData(saved);
-            toast("Settings saved.");
-          }}
-        />
-        <StartOver />
-      </div>
+      <SettingsForm
+        key={JSON.stringify(state.data)}
+        initial={state.data}
+        onSaved={(saved) => {
+          state.setData(saved);
+          toast("Settings saved.");
+        }}
+        after={<StartOver />}
+      />
     </>
   );
 }

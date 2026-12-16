@@ -139,7 +139,7 @@ export default function AdminApp() {
     );
   } else {
     const View = VIEWS[tab];
-    body = <View key={tab} route={route} toast={show} refreshCounts={refreshCounts} />;
+    body = <View key={tab} me={user} route={route} toast={show} refreshCounts={refreshCounts} />;
   }
 
   return (

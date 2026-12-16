@@ -201,6 +201,25 @@ const databases: Record<string, () => Promise<Sql>> = {
   },
 };
 
+describe("a database made before the designed emails", () => {
+  test("gains a column for them and keeps its emails", async () => {
+    const sql = sqlJs(new (await initSqlJs()).Database());
+    await sql.run(`create table emails (
+      id text primary key, at text not null, to_addr text not null, subject text not null,
+      body text not null, kind text not null,
+      status text not null check (status in ('sent', 'logged', 'failed')), error text not null default ''
+    )`);
+    await sql.run(
+      `insert into emails (id, at, to_addr, subject, body, kind, status)
+       values ('old', '2026-12-01T10:00:00.000Z', 'anna@example.test', 'Welcome', 'Hello', 'invite', 'sent')`,
+    );
+    await migrate(sql);
+    await migrate(sql); // and running it again changes nothing
+    const rows = await sql.all<{ subject: string; html: string }>(`select subject, html from emails`);
+    assert.deepEqual(rows, [{ subject: "Welcome", html: "" }]);
+  });
+});
+
 for (const [name, open] of Object.entries(databases)) {
   describe(`the platform on ${name}`, async () => {
     const sql = await open();
@@ -875,6 +894,18 @@ for (const [name, open] of Object.entries(databases)) {
       const { data: outbox } = await call<{ emails: AdminEmail[] }>(admin, "GET /admin/emails");
       assert.ok(outbox.emails.length > 10);
       assert.ok(outbox.emails.every((email) => email.status === "logged"));
+      // the Emails page shows each email as it went out: the designed version is
+      // kept, and fetched one at a time (the list stays light)
+      assert.ok(outbox.emails.every((email) => email.designed && !("html" in email)));
+      for (const email of outbox.emails.slice(0, 5)) {
+        const { data: design } = await call<{ html: string }>(admin, "GET /admin/emails/design", { id: email.id });
+        assert.ok(design.html.startsWith("<!doctype html>"));
+        assert.ok(design.html.includes(email.subject.replace(/&/g, "&amp;").slice(0, 20)));
+      }
+      await fails("notFound", call(admin, "GET /admin/emails/design", { id: "nothing" }));
+      // (disabling Sofia above ended her session: she logs in again)
+      const client = await signIn("sofia.rossi@heliomobility.it");
+      await fails("forbidden", call(client, "GET /admin/emails/design", { id: outbox.emails[0].id }));
     });
   });
 }

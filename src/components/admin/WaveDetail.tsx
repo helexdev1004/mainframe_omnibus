@@ -363,7 +363,7 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
         </aside>
 
         <div className="pf-primary pf-stack">
-          <section className="pf-card pf-card-dark">
+          <section className="pf-card pf-totals">
             <div className="grid grid-cols-3 gap-4">
               <div>
                 <p className="pf-label">Bookings</p>
@@ -375,7 +375,9 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
               </div>
               <div>
                 <p className="pf-label">Booked</p>
-                <p className="pf-stat-value text-sun">{euros(total)}</p>
+                <p className="pf-stat-value">
+                  <span className="pf-mark">{euros(total)}</span>
+                </p>
               </div>
             </div>
           </section>

@@ -7,7 +7,7 @@ import { useLoad } from "@/platform/client/hooks";
 import type { AdminRequest, AdminRequests, GroupRef, GroupSuggestion } from "@/platform/core/types";
 import Field from "../Field";
 import { Check } from "../Icons";
-import { Dialog, LoadProblem, Loading, Submit, TextArea } from "../platform/ui";
+import { Dialog, initials, LoadProblem, Loading, Submit, TextArea } from "../platform/ui";
 import {
   errorMessage,
   Failure,
@@ -88,8 +88,13 @@ function RequestCard({
     <article className="pf-card">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-10">
         <div>
-          <h2 className="text-[21px] font-bold tracking-[-0.015em]">{name}</h2>
-          <p className="pf-small pf-muted">Received {moment(request.createdAt)}</p>
+          <div className="pf-who">
+            <span className="pf-initials pf-initials-lg">{initials(name)}</span>
+            <div className="min-w-0">
+              <h2 className="text-[21px] font-bold tracking-[-0.015em]">{name}</h2>
+              <p className="pf-small pf-muted">Received {moment(request.createdAt)}</p>
+            </div>
+          </div>
           <dl className="mt-4 grid gap-2.5 text-[14.5px]">
             {[
               ["Company", request.company],

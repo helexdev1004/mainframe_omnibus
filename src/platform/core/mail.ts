@@ -27,9 +27,9 @@ async function record(
 ) {
   const id = newId();
   await sql.run(
-    `insert into emails (id, at, to_addr, subject, body, kind, status)
-     values (?, ?, ?, ?, ?, ?, 'logged')`,
-    [id, ctx.now.toISOString(), email.to, email.subject, email.body, email.kind],
+    `insert into emails (id, at, to_addr, subject, body, kind, status, html)
+     values (?, ?, ?, ?, ?, ?, 'logged', ?)`,
+    [id, ctx.now.toISOString(), email.to, email.subject, email.body, email.kind, email.html ?? ""],
   );
   ctx.outbox.push({ id, to: email.to, subject: email.subject, text: email.body, html: email.html });
 }

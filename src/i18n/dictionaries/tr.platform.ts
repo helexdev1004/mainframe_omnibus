@@ -223,11 +223,13 @@ export const platformTr: PlatformDictionary = {
       teamHint: "Ekibinizdeki herkes aynı rezervasyonları görür ve bunlara soru ekleyebilir.",
       you: "siz",
       invited: "davet edildi",
+      facts: { booked: "Ayırtılan dalgalar", questions: "Sorular" },
     },
     card: {
       questions: "Sorular: {count}",
       yours: "Sizin eklediğiniz: {count}",
       total: "Ekip toplamı: {price}",
+      totalLabel: "Ekip toplamı",
       bookedBy: "Rezervasyonu yapan: {name}",
       daysLeft: "Soru göndermek için kalan gün: {count}",
       lastDay: "Soru göndermek için son gün",

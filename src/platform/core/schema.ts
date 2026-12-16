@@ -186,7 +186,8 @@ const TABLES = [
     body text not null,
     kind text not null,
     status text not null check (status in ('sent', 'logged', 'failed')),
-    error text not null default ''
+    error text not null default '',
+    html text not null default ''
   )`,
 
   `create table if not exists rate_limits (
@@ -208,6 +209,12 @@ export async function migrate(sql: Sql) {
   await sql.run(
     `create unique index if not exists meetings_cal_uid on meeting_requests (cal_uid) where cal_uid is not null`,
   );
+  // The designed version of each email (December 2026), shown on the admin's
+  // Emails page; emails recorded before have only their plain text.
+  const emailColumns = await sql.all<{ name: string }>(`select name from pragma_table_info('emails')`);
+  if (!emailColumns.some((column) => column.name === "html")) {
+    await sql.run(`alter table emails add column html text not null default ''`);
+  }
   // one meeting per time in the platform's own calendar; Cal.com keeps its
   // own calendar free of double bookings, and its meetings must never be
   // refused here

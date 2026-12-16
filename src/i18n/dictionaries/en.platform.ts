@@ -249,11 +249,15 @@ export const platformEn = {
       teamHint: "Everyone in your team sees the same bookings and can add questions to them.",
       you: "you",
       invited: "invited",
+      /** the figures under the greeting */
+      facts: { booked: "Waves booked", questions: "Questions" },
     },
     card: {
       questions: "Questions: {count}",
       yours: "Added by you: {count}",
       total: "Team total: {price}",
+      /** over the team total, as a figure */
+      totalLabel: "Team total",
       bookedBy: "Booked by {name}",
       daysLeft: "Days left to send questions: {count}",
       lastDay: "Last day to send questions",

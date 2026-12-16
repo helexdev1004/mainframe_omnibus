@@ -984,6 +984,7 @@ export async function emails(ctx: Ctx): Promise<{ emails: AdminEmail[]; deliveri
 }
 
 export async function listEmails(sql: Sql, max: number): Promise<AdminEmail[]> {
+  // the designed versions stay behind (about 12 KB each): one is fetched when it is opened
   const rows = await sql.all<{
     id: string;
     at: string;
@@ -993,7 +994,12 @@ export async function listEmails(sql: Sql, max: number): Promise<AdminEmail[]> {
     kind: string;
     status: AdminEmail["status"];
     error: string;
-  }>(`select * from emails order by at desc, rowid desc limit ?`, [max]);
+    designed: number;
+  }>(
+    `select id, at, to_addr, subject, body, kind, status, error, html <> '' as designed
+       from emails order by at desc, rowid desc limit ?`,
+    [max],
+  );
   return rows.map((row) => ({
     id: row.id,
     at: row.at,
@@ -1003,7 +1009,16 @@ export async function listEmails(sql: Sql, max: number): Promise<AdminEmail[]> {
     kind: row.kind,
     status: row.status,
     error: row.error,
+    designed: Boolean(row.designed),
   }));
+}
+
+/** One email's designed version, as it was sent. */
+export async function emailDesign(ctx: Ctx, input: Input): Promise<{ html: string }> {
+  await requireAdmin(ctx);
+  const email = await one<{ html: string }>(ctx.sql, `select html from emails where id = ?`, [String(input.id ?? "")]);
+  if (!email?.html) throw notFound();
+  return { html: email.html };
 }
 
 export async function settings(ctx: Ctx): Promise<Settings> {
