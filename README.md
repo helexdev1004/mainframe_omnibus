@@ -171,14 +171,14 @@ Pages has to be enabled once per repository: Settings → Pages → Source → G
 
 ## The globe
 
-`GlobeCanvas.tsx` owns the behaviour: the intro, rotation with inertia, dragging, scroll response and the ripples that leave each market. Every frame it hands that state to one of two renderers that draw the same scene:
+`GlobeCanvas.tsx` owns the behaviour: the intro, rotation with inertia, dragging, scroll response, and the flights. A few flights are in the air at any time, each between two hub cities: it draws on as a gold comet, lands (the beacon there flashes and a ripple runs out over the dots), rests, and draws off. A slot that comes free picks a route whose two ends stay in view while it flies, so the flights follow the globe round through Europe, the Americas and Asia-Pacific. Every frame it hands that state to one of two renderers that draw the same scene:
 
 - `renderWebGL.ts` uses three.js and is loaded only when the browser has a real GPU.
 - `renderCanvas2d.ts` draws on the CPU. It is used on machines without a GPU (virtual machines, remote desktops), where emulated WebGL is too slow.
 
 The glass sphere and its glow never change as the globe turns, so `plate.ts` renders them once into a still image that sits under the live canvas.
 
-`config.ts` holds what both renderers share: camera, markets, orbit rings and timings. The maths in `shaders.ts` and `renderCanvas2d.ts` mirror each other, so a visual change needs making in both.
+`config.ts` holds what both renderers share: camera, hub cities and routes, the look of a flight (`ARC_STYLE`), orbit rings and timings. The maths in `shaders.ts` and `renderCanvas2d.ts` mirror each other, so a visual change needs making in both.
 
 ## Keeping it sharp
 
@@ -203,4 +203,4 @@ npm run geo
 
 The languages in the language switcher are a separate, shorter list: the languages the site is translated into, not the markets.
 
-The six capitals in `src/components/globe/config.ts` only place the globe's beacons and arcs; they are decoration, not the market list.
+The hub cities and routes in `src/components/globe/config.ts` (`HUBS`, `ROUTE_PAIRS`) only place the globe's beacons and flights; they are a visual sample across the four areas, not the market list.

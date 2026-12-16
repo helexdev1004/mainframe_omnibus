@@ -10,13 +10,13 @@ import {
   CAMERA_Z,
   DOT_RADIUS,
   DOT_SIZE,
+  FLIGHT_SLOTS,
   HALF_FOV_TAN,
+  HUB_VECTORS,
   KEY_LIGHT,
-  LINKS,
-  MARKET_VECTORS,
   ORBITS,
-  arcPoints,
-  arcTiming,
+  ROUTES,
+  alongArc,
   beaconPhase,
   buildDots,
   buildDust,
@@ -111,7 +111,6 @@ export function createCanvasRenderer(): GlobeRenderer {
   const dust = buildDust(110);
   const nodeSprite = makeSprite(true);
   const haloSprite = makeSprite(false);
-  const arcs = LINKS.map(([a, b]) => arcPoints(MARKET_VECTORS[a], MARKET_VECTORS[b], arcSteps));
 
   // The dots are written straight into a pixel buffer (see render): for a few
   // thousand tiny discs that is far cheaper on a CPU than canvas paths.
@@ -124,19 +123,28 @@ export function createCanvasRenderer(): GlobeRenderer {
   const lineY = new Float32Array(RING_SEGMENTS + 1);
   const lineOn = new Uint8Array(RING_SEGMENTS + 1);
   const point: Vec3 = [0, 0, 0];
+  const sparkAt = new Float32Array(FLIGHT_SLOTS * 4); // x, y, size, alpha of each flight's spark
 
-  /** Starts a path through the visible stretches of the projected line. */
-  const traceVisible = (segments: number) => {
+  /**
+   * Starts a path along the projected line from `from` to `to` (0–1 of its
+   * length, cut mid-segment where they fall), skipping hidden stretches.
+   */
+  const tracePart = (segments: number, from: number, to: number) => {
     ctx.beginPath();
     let drawing = false;
-    for (let s = 0; s <= segments; s++) {
-      if (!lineOn[s]) {
+    const first = Math.floor(from * segments);
+    for (let s = first; s < segments && s / segments < to; s++) {
+      if (!lineOn[s] || !lineOn[s + 1]) {
         drawing = false;
         continue;
       }
-      if (drawing) ctx.lineTo(lineX[s], lineY[s]);
-      else ctx.moveTo(lineX[s], lineY[s]);
-      drawing = true;
+      const a = Math.max(from * segments - s, 0);
+      const b = Math.min(to * segments - s, 1);
+      if (!drawing) {
+        ctx.moveTo(lineX[s] + (lineX[s + 1] - lineX[s]) * a, lineY[s] + (lineY[s + 1] - lineY[s]) * a);
+        drawing = true;
+      }
+      ctx.lineTo(lineX[s] + (lineX[s + 1] - lineX[s]) * b, lineY[s] + (lineY[s + 1] - lineY[s]) * b);
     }
   };
 
@@ -408,17 +416,19 @@ export function createCanvasRenderer(): GlobeRenderer {
       });
 
       if (frame.fx > 0.004) {
-        /* ------------------------------ arcs ------------------------------
-           A white line over a dark outline (see ARC_STYLE). These are laid
-           on top of the scene ("source-over") instead of added to it as
-           light, so they read against gold land and dark sea alike.        */
+        /* ----------------------------- flights -----------------------------
+           A gold line over a dark casing (see ARC_STYLE). These are laid on
+           top of the scene ("source-over") instead of added to it as light,
+           so they read against gold land and dark sea alike.                */
         ctx.globalCompositeOperation = "source-over";
         ctx.lineJoin = "round";
-        arcs.forEach((points, index) => {
-          const { offset, speed } = arcTiming(index);
-          const pulse = fract(time * speed + offset) * 1.7;
+        let sparks = 0;
+        for (const flight of frame.flights) {
+          if (flight.route < 0 || flight.head <= flight.tail) continue;
+          const route = ROUTES[flight.route];
+          const { points } = route;
           for (let s = 0; s <= arcSteps; s++) {
-            const [ax, ay, az] = points[s];
+            const [ax, ay, az] = points[flight.reverse ? arcSteps - s : s];
             const wx = (g[0] * ax + g[1] * ay + g[2] * az) * scale;
             const wy = (g[3] * ax + g[4] * ay + g[5] * az) * scale + offsetY;
             const wz = (g[6] * ax + g[7] * ay + g[8] * az) * scale;
@@ -427,38 +437,78 @@ export function createCanvasRenderer(): GlobeRenderer {
             lineY[s] = cy - wy * project;
             lineOn[s] = occluded(wx, wy, wz) ? 0 : 1;
           }
+          const { tail, head, glow } = flight;
+          const fx = frame.fx;
 
-          // the outline, then the line, each as one continuous stroke
+          // the casing, then the line, each as one continuous stroke; the
+          // line's far end is softened while it draws off
           ctx.lineCap = "round";
           ctx.lineWidth = arcStyle.outlineWidth;
-          ctx.strokeStyle = `rgba(10,10,11,${(arcStyle.outline * frame.fx).toFixed(3)})`;
-          traceVisible(arcSteps);
+          ctx.strokeStyle = `rgba(10,10,11,${(arcStyle.outline * fx).toFixed(3)})`;
+          tracePart(arcSteps, tail, head);
           ctx.stroke();
+          const soft = smoothstep(0, 0.15, tail) * 0.1;
           ctx.lineWidth = arcStyle.lineWidth;
-          ctx.strokeStyle = `rgba(255,255,255,${(arcStyle.line * frame.fx).toFixed(3)})`;
-          traceVisible(arcSteps);
+          ctx.strokeStyle = rgba(SUN, arcStyle.line * fx);
+          tracePart(arcSteps, tail + soft, head);
           ctx.stroke();
-
-          // the pulse travelling along it: brighter and a little wider
           ctx.lineCap = "butt";
-          for (let s = 0; s < arcSteps; s++) {
-            if (!lineOn[s] || !lineOn[s + 1]) continue;
-            const behind = pulse - (s + 0.5) / arcSteps;
-            if (behind < 0) continue;
-            const trail = Math.max(1 - behind * 1.6, 0) ** 4;
-            if (trail < 0.02) continue;
-            ctx.lineWidth = arcStyle.lineWidth + trail * arcStyle.pulseWidth;
-            ctx.strokeStyle = `rgba(255,255,255,${(trail * frame.fx).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.moveTo(lineX[s], lineY[s]);
-            ctx.lineTo(lineX[s + 1], lineY[s + 1]);
-            ctx.stroke();
+          if (soft > 0.002) {
+            for (let k = 0; k < 4; k++) {
+              const from = tail + (soft * k) / 4;
+              ctx.strokeStyle = rgba(SUN, (arcStyle.line * fx * (k + 0.5)) / 4);
+              tracePart(arcSteps, from, from + soft / 4);
+              ctx.stroke();
+            }
           }
-        });
+          if (glow < 0.01) continue;
+
+          // the comet: brighter, paler and wider toward the head, then a soft
+          // glow around it, added as light (two faint bands, wide and wider)
+          const span = route.comet;
+          const start = Math.max(tail, head - span);
+          for (const pass of [0, 1, 2]) {
+            if (pass === 1) ctx.globalCompositeOperation = "lighter";
+            for (let k = 0; k < 10; k++) {
+              const from = start + ((head - start) * k) / 10;
+              const to = start + ((head - start) * (k + 1)) / 10;
+              const c = Math.max(1 - (head - (from + to) / 2) / span, 0) ** 3 * glow;
+              if (c < 0.03) continue;
+              if (pass === 0) {
+                ctx.lineWidth = arcStyle.lineWidth * (1 + c * arcStyle.cometSwell);
+                ctx.strokeStyle = rgba(ramp(1 + c * 0.85), Math.min(c * 1.1, 1) * fx);
+              } else {
+                ctx.lineWidth = arcStyle.lineWidth * (pass === 1 ? 3 : 6) * (0.5 + c * 0.5);
+                ctx.strokeStyle = rgba(SUN, c * arcStyle.glow * (pass === 1 ? 0.34 : 0.16) * fx);
+              }
+              tracePart(arcSteps, from, to);
+              ctx.stroke();
+            }
+          }
+          ctx.globalCompositeOperation = "source-over";
+
+          // the spark at its head, drawn below with the other light
+          alongArc(points, flight.reverse ? 1 - head : head, point);
+          const wx = (g[0] * point[0] + g[1] * point[1] + g[2] * point[2]) * scale;
+          const wy = (g[3] * point[0] + g[4] * point[1] + g[5] * point[2]) * scale + offsetY;
+          const wz = (g[6] * point[0] + g[7] * point[1] + g[8] * point[2]) * scale;
+          if (occluded(wx, wy, wz)) continue;
+          const project = focal / (cameraZ - wz);
+          sparkAt.set(
+            [cx + wx * project, cy - wy * project, Math.max(arcStyle.spark * scale * project, 4), glow * fx],
+            sparks++ * 4,
+          );
+        }
         ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < sparks * 4; i += 4) {
+          const size = sparkAt[i + 2];
+          ctx.globalAlpha = sparkAt[i + 3];
+          ctx.drawImage(nodeSprite, sparkAt[i] - size / 2, sparkAt[i + 1] - size / 2, size, size);
+        }
+        ctx.globalAlpha = 1;
 
         /* ----------------------------- beacons ----------------------------- */
-        MARKET_VECTORS.forEach((market, index) => {
+        HUB_VECTORS.forEach((market, index) => {
           const nx = g[0] * market[0] + g[1] * market[1] + g[2] * market[2];
           const ny = g[3] * market[0] + g[4] * market[1] + g[5] * market[2];
           const nz = g[6] * market[0] + g[7] * market[1] + g[8] * market[2];

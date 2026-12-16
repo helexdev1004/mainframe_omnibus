@@ -3,19 +3,18 @@
 // three.js at all.
 import * as THREE from "three";
 import {
-  ARC_STEPS,
   ARC_STYLE,
   BEACON_HALF,
   CAMERA_Z,
   DOT_SIZE,
+  FLIGHT_SLOTS,
   FOV,
   HALF_FOV_TAN,
   AXIS_LEAN,
-  LINKS,
-  MARKET_VECTORS,
+  HUB_VECTORS,
   ORBITS,
-  arcPoints,
-  arcTiming,
+  ROUTES,
+  alongArc,
   beaconPhase,
   buildDots,
   buildDust,
@@ -27,6 +26,7 @@ import {
 } from "./config";
 import {
   arcFragment,
+  arcGlowFragment,
   arcVertex,
   beaconFragment,
   beaconVertex,
@@ -119,8 +119,8 @@ export function createWebGLRenderer(): GlobeRenderer {
   dots.frustumCulled = false;
   spinGroup.add(dots);
 
-  /* ---- market beacons: six tangent quads, one draw call ---- */
-  const beaconPing = MARKET_VECTORS.map(() => 0);
+  /* ---- hub beacons: one tangent quad each, one draw call ---- */
+  const beaconPing = HUB_VECTORS.map(() => 0);
   {
     const vertices: number[] = [];
     const uvs: number[] = [];
@@ -131,7 +131,7 @@ export function createWebGLRenderer(): GlobeRenderer {
     const t1 = new THREE.Vector3();
     const t2 = new THREE.Vector3();
     const corner = new THREE.Vector3();
-    MARKET_VECTORS.forEach((market, i) => {
+    HUB_VECTORS.forEach((market, i) => {
       normal.fromArray(market);
       t1.crossVectors(up, normal).normalize();
       t2.crossVectors(normal, t1);
@@ -168,69 +168,69 @@ export function createWebGLRenderer(): GlobeRenderer {
     spinGroup.add(beacons);
   }
 
-  /* ---- arcs between hub cities ----
-     A white line over a dark outline (see ARC_STYLE). Unlike everything
-     else here they use normal blending, not additive, and are ordered after
-     the dots, so they sit on top of the scene instead of melting into it.
-     Each is all eight tubes merged into one draw call.                      */
+  /* ---- flights between hub cities ----
+     A gold line over a dark casing (see ARC_STYLE). Unlike everything else
+     here they use normal blending, not additive, and are ordered after the
+     dots, so they sit on top of the scene instead of melting into it. Every
+     route has its tube built once, all merged into one draw call; each shows
+     only the stretch its flight has drawn (uFlight), and an idle route none. */
+  const flightState = ROUTES.map(() => new THREE.Vector4(0, 0, 0, 0));
   const arcGeometry = (radius: number) => {
     const vertices: number[] = [];
+    const normals: number[] = [];
     const uvs: number[] = [];
     const info: number[] = [];
     const index: number[] = [];
-    LINKS.forEach(([a, b], i) => {
-      const points = arcPoints(MARKET_VECTORS[a], MARKET_VECTORS[b], ARC_STEPS).map(
-        (point) => new THREE.Vector3(...point),
-      );
-      const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 48, radius, 6, false);
+    ROUTES.forEach((route, i) => {
+      const curve = new THREE.CatmullRomCurve3(route.points.map((p) => new THREE.Vector3(...p)));
+      const tube = new THREE.TubeGeometry(curve, 64, radius, 6, false);
       const base = vertices.length / 3;
-      const tubePositions = tube.attributes.position.array;
-      const tubeUvs = tube.attributes.uv.array;
-      const { offset, speed } = arcTiming(i);
-      for (let v = 0; v < tubePositions.length / 3; v++) {
-        vertices.push(tubePositions[v * 3], tubePositions[v * 3 + 1], tubePositions[v * 3 + 2]);
-        uvs.push(tubeUvs[v * 2], tubeUvs[v * 2 + 1]);
-        info.push(offset, speed);
-      }
+      vertices.push(...tube.attributes.position.array);
+      normals.push(...tube.attributes.normal.array);
+      uvs.push(...tube.attributes.uv.array);
+      for (let v = 0; v < tube.attributes.position.count; v++) info.push(i, route.comet);
       for (const vertex of tube.index!.array) index.push(base + vertex);
       tube.dispose();
     });
     const geometry = track(new THREE.BufferGeometry());
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geometry.setAttribute("aArc", new THREE.Float32BufferAttribute(info, 2));
     geometry.setIndex(index);
     return geometry;
   };
-
-  const arcOutlineMaterial = track(
-    new THREE.MeshBasicMaterial({
-      color: 0x0a0a0b,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-    }),
-  );
-  const arcOutline = new THREE.Mesh(arcGeometry(ARC_STYLE.outlineRadius), arcOutlineMaterial);
-  arcOutline.frustumCulled = false;
-  arcOutline.renderOrder = 1;
-  spinGroup.add(arcOutline);
-
-  const arcs = new THREE.Mesh(
-    arcGeometry(ARC_STYLE.lineRadius),
-    track(
-      new THREE.ShaderMaterial({
-        vertexShader: arcVertex,
-        fragmentShader: arcFragment,
-        transparent: true,
-        depthWrite: false,
-        uniforms: { uTime, uIntro: uIntroFx, uLine: { value: ARC_STYLE.line } },
-      }),
-    ),
-  );
-  arcs.frustumCulled = false;
-  arcs.renderOrder = 2;
-  spinGroup.add(arcs);
+  /** casing > 0: the dark casing · 0: the gold line · -1: the glow, added as light */
+  const arcMesh = (radius: number, casing: number, order: number) => {
+    const glows = casing < 0;
+    const mesh = new THREE.Mesh(
+      arcGeometry(radius),
+      track(
+        new THREE.ShaderMaterial({
+          vertexShader: arcVertex,
+          fragmentShader: glows ? arcGlowFragment : arcFragment,
+          transparent: true,
+          depthWrite: false,
+          blending: glows ? THREE.AdditiveBlending : THREE.NormalBlending,
+          uniforms: {
+            uIntro: uIntroFx,
+            uFlight: { value: flightState },
+            uRadius: { value: radius },
+            uSwell: { value: ARC_STYLE.cometSwell },
+            uLine: { value: ARC_STYLE.line },
+            uCasing: { value: Math.max(casing, 0) },
+            uGlow: { value: ARC_STYLE.glow },
+          },
+        }),
+      ),
+    );
+    mesh.frustumCulled = false;
+    mesh.renderOrder = order;
+    spinGroup.add(mesh);
+  };
+  arcMesh(ARC_STYLE.outlineRadius, ARC_STYLE.outline, 1);
+  arcMesh(ARC_STYLE.lineRadius, 0, 2);
+  arcMesh(ARC_STYLE.glowRadius, -1, 2.5);
 
   /* ---- orbit rings ---- */
   const orbits = ORBITS.map((def) => {
@@ -287,6 +287,19 @@ export function createWebGLRenderer(): GlobeRenderer {
   nodes.frustumCulled = false;
   rig.add(nodes);
 
+  // the spark at the head of each flight; it turns with the globe
+  const headPositions = new Float32Array(FLIGHT_SLOTS * 3);
+  const headSparks = new Float32Array(FLIGHT_SLOTS * 3);
+  const headGeometry = track(new THREE.BufferGeometry());
+  const headPositionAttribute = new THREE.BufferAttribute(headPositions, 3);
+  const headSparkAttribute = new THREE.BufferAttribute(headSparks, 3);
+  headGeometry.setAttribute("position", headPositionAttribute);
+  headGeometry.setAttribute("aSpark", headSparkAttribute);
+  const heads = new THREE.Points(headGeometry, sparkMaterial);
+  heads.frustumCulled = false;
+  heads.renderOrder = 4;
+  spinGroup.add(heads);
+
   const dustCloud = buildDust(240);
   const dustGeometry = track(new THREE.BufferGeometry());
   dustGeometry.setAttribute("position", new THREE.BufferAttribute(dustCloud.position, 3));
@@ -313,7 +326,19 @@ export function createWebGLRenderer(): GlobeRenderer {
       uIntroDots.value = frame.intro;
       uIntroLines.value = frame.lines;
       uIntroFx.value = frame.fx;
-      arcOutlineMaterial.opacity = ARC_STYLE.outline * frame.fx;
+
+      for (const state of flightState) state.set(0, 0, 0, 0);
+      frame.flights.forEach((flight, i) => {
+        headSparks.set([ARC_STYLE.spark, 0, 0], i * 3);
+        if (flight.route < 0) return;
+        const route = ROUTES[flight.route];
+        flightState[flight.route].set(flight.tail, flight.head, flight.reverse ? 1 : 0, flight.glow);
+        alongArc(route.points, flight.reverse ? 1 - flight.head : flight.head, point);
+        headPositions.set(point, i * 3);
+        headSparks[i * 3 + 1] = flight.head > flight.tail ? flight.glow : 0;
+      });
+      headPositionAttribute.needsUpdate = true;
+      headSparkAttribute.needsUpdate = true;
 
       spinGroup.rotation.y = frame.spin;
       tiltGroup.rotation.x = frame.tilt;

@@ -12,11 +12,14 @@ export const FOV = 30;
 export const CAMERA_Z = 6.3;
 export const HALF_FOV_TAN = Math.tan(((FOV / 2) * Math.PI) / 180);
 
-export const BASE_TILT = 0.56; // leans the north toward the viewer so Europe sits high-centre
+// Leans the north toward the viewer a little: Europe sits high, yet São Paulo
+// and Sydney still come round above the ribbons at the foot of the hero.
+export const BASE_TILT = 0.3;
 export const AXIS_LEAN = -0.16;
-// Longitude facing the camera once assembled. A little east of Europe, so
-// Europe starts left of centre and travels across the whole face.
-export const BASE_SPIN = (-38 * Math.PI) / 180;
+// Longitude facing the camera once assembled: the Atlantic, with Europe on
+// the right and the Americas on the left, so the first flights cross it.
+// The globe then turns the Americas, the Pacific and Asia into view.
+export const BASE_SPIN = (18 * Math.PI) / 180;
 export const AUTO_SPIN = 0.06; // rad/s, west → east like the real thing
 export const INTRO_SECONDS = 3.2;
 export const INTRO_SWING = 2.6; // radians the globe spins through while assembling
@@ -27,59 +30,116 @@ export const DOT_SIZE = (Math.PI / globeData.rings) * 0.6; // world-space diamet
 export const KEY_LIGHT: Vec3 = normalize([-0.42, 0.52, 0.74]); // view space
 
 /* ------------------------------------------------------------------ */
-/* Hub cities, the links between them, and the orbit rings              */
+/* Hub cities, the flights between them, and the orbit rings            */
 /*                                                                     */
-/* These six capitals only place the globe's beacons, arcs and ripples. */
-/* They are a visual sample, NOT the list of markets: that list lives   */
-/* in scripts/generate-geo.mjs and lights every market's dots.          */
+/* These cities only place the globe's beacons, flights and ripples:    */
+/* a visual sample across the four areas, NOT the list of markets.      */
+/* That list lives in scripts/generate-geo.mjs and lights every         */
+/* market's dots.                                                      */
 /* ------------------------------------------------------------------ */
-export const MARKETS = [
-  { lat: 48.86, lon: 2.35 }, // 0 Paris
-  { lat: 52.52, lon: 13.4 }, // 1 Berlin
-  { lat: 41.9, lon: 12.5 }, // 2 Rome
+export const HUBS = [
+  // Europe
+  { lat: 51.51, lon: -0.13 }, // 0 London
+  { lat: 48.86, lon: 2.35 }, // 1 Paris
+  { lat: 52.52, lon: 13.4 }, // 2 Berlin
   { lat: 40.42, lon: -3.7 }, // 3 Madrid
-  { lat: 52.23, lon: 21.01 }, // 4 Warsaw
-  { lat: 39.93, lon: 32.86 }, // 5 Ankara
+  { lat: 41.9, lon: 12.5 }, // 4 Rome
+  { lat: 52.23, lon: 21.01 }, // 5 Warsaw
+  { lat: 41.01, lon: 28.98 }, // 6 Istanbul
+  // North America
+  { lat: 43.65, lon: -79.38 }, // 7 Toronto
+  { lat: 40.71, lon: -74.01 }, // 8 New York
+  { lat: 34.05, lon: -118.24 }, // 9 Los Angeles
+  { lat: 19.43, lon: -99.13 }, // 10 Mexico City
+  // South America
+  { lat: 4.71, lon: -74.07 }, // 11 Bogotá
+  { lat: -12.05, lon: -77.04 }, // 12 Lima
+  { lat: -23.55, lon: -46.63 }, // 13 São Paulo
+  { lat: -33.45, lon: -70.67 }, // 14 Santiago
+  { lat: -34.6, lon: -58.38 }, // 15 Buenos Aires
+  // Asia-Pacific
+  { lat: 19.08, lon: 72.88 }, // 16 Mumbai
+  { lat: 13.76, lon: 100.5 }, // 17 Bangkok
+  { lat: 3.14, lon: 101.69 }, // 18 Kuala Lumpur
+  { lat: -6.21, lon: 106.85 }, // 19 Jakarta
+  { lat: 37.57, lon: 126.98 }, // 20 Seoul
+  { lat: 35.68, lon: 139.69 }, // 21 Tokyo
+  { lat: -33.87, lon: 151.21 }, // 22 Sydney
 ];
-export const MARKET_VECTORS: Vec3[] = MARKETS.map((m) => onSphere(m.lat, m.lon));
+export const HUB_VECTORS: Vec3[] = HUBS.map((hub) => onSphere(hub.lat, hub.lon));
 
-export const LINKS: [number, number][] = [
-  [0, 1], [1, 4], [0, 3], [0, 2], [2, 5], [4, 5], [3, 2], [1, 2],
-];
-export const ARC_STEPS = 24;
 /**
- * How the arcs between hub cities are drawn: a white line over a dark
- * outline, laid on top of the scene rather than added to it as light.
- * They must not be gold – on a globe of gold dots a gold line cannot be told
- * apart from the land beneath it – and the outline keeps the white legible
- * where it crosses lit land.
+ * The routes a flight can take: within each area, and between the areas,
+ * most of them out of Europe. Flights run either way along a route.
  */
-export const ARC_STYLE = {
-  /** opacity of the resting line; the travelling pulse takes it up to 1 */
-  line: 0.66,
-  /** opacity of the dark outline */
-  outline: 0.6,
-  /** tube radii for the WebGL renderer, in globe radii */
-  lineRadius: 0.0034,
-  outlineRadius: 0.0082,
-  /** stroke widths for the Canvas 2D renderer, in CSS pixels */
-  lineWidth: 1.8,
-  outlineWidth: 4.4,
-  /** how much wider the line gets at the head of the pulse (Canvas 2D) */
-  pulseWidth: 1.5,
-};
-/** Per-arc animation of the travelling pulse: phase offset and speed. */
-export const arcTiming = (index: number) => ({
-  offset: index * 0.29,
-  speed: 0.3 + (index % 3) * 0.07,
+const ROUTE_PAIRS: [number, number][] = [
+  // within Europe
+  [0, 2], [1, 3], [1, 4], [2, 5], [4, 6], [0, 3], [5, 6],
+  // Europe and the other areas
+  [0, 8], [1, 7], [3, 10], [3, 13], [1, 15], [3, 11],
+  [6, 16], [2, 17], [5, 20], [0, 21], [4, 18],
+  // within the Americas and between them
+  [8, 9], [9, 10], [7, 9], [10, 11], [8, 13], [9, 12],
+  [11, 12], [13, 15], [14, 15], [12, 14], [11, 13],
+  // within Asia-Pacific, and across the Pacific
+  [16, 17], [17, 18], [18, 19], [20, 21], [21, 22], [19, 22], [17, 21], [16, 18],
+  [9, 21],
+];
+
+export const ARC_STEPS = 48;
+
+export const ROUTES = ROUTE_PAIRS.map(([from, to]) => {
+  const angle = angleBetween(HUB_VECTORS[from], HUB_VECTORS[to]);
+  return {
+    from,
+    to,
+    angle,
+    points: arcPoints(HUB_VECTORS[from], HUB_VECTORS[to], ARC_STEPS),
+    /** length of the bright comet behind the head, as a share of the route */
+    comet: Math.min(Math.max(0.42 / angle, 0.28), 0.9),
+  };
 });
 
-export const BEACON_HALF = 0.075; // half-size of a market beacon, in globe radii
+/** How many flights are in the air at once. */
+export const FLIGHT_SLOTS = 7;
+/** Seconds a flight spends drawing on, resting at full length and drawing off. */
+export const flightTiming = (angle: number) => {
+  const grow = 1.25 + angle * 1.05;
+  return { grow, hold: 1.7, shrink: grow * 0.8 };
+};
+
+/**
+ * How a flight is drawn: a gold line over a thin dark casing, laid on top of
+ * the scene rather than added to it as light. The casing is what keeps the
+ * gold apart from the gold land it crosses; over the dark sea it vanishes.
+ * A brighter, wider comet runs behind the head, which carries a spark, and
+ * the comet is wrapped in a soft glow that is added as light.
+ */
+export const ARC_STYLE = {
+  /** opacity of the line behind the comet */
+  line: 0.92,
+  /** opacity of the dark casing */
+  outline: 0.56,
+  /** tube radii for the WebGL renderer, in globe radii */
+  lineRadius: 0.0045,
+  outlineRadius: 0.0105,
+  glowRadius: 0.022,
+  /** stroke widths for the Canvas 2D renderer, in CSS pixels */
+  lineWidth: 2.4,
+  outlineWidth: 5.6,
+  /** how much wider the line gets at the head of the comet */
+  cometSwell: 0.9,
+  /** strength of the glow around the comet */
+  glow: 0.5,
+  /** world-space diameter of the spark at the head */
+  spark: 0.16,
+};
+
+export const BEACON_HALF = 0.062; // half-size of a hub beacon, in globe radii
 export const beaconPhase = (index: number) => index * 0.37;
 
-export const RIPPLE_ORDER = [0, 4, 3, 5, 1, 2];
 export const RIPPLE_SECONDS = 4.6;
-export const RIPPLE_REACH = 1.45; // radians a ripple travels before it fades out
+export const RIPPLE_REACH = 1.3; // radians a ripple travels before it fades out
 
 export const ORBITS = [
   { radius: 1.6, roll: -0.3, pitch: 1.3, speed: 0.05, base: 0.2, nodes: [0.02, 0.4, 0.69] },
@@ -113,12 +173,29 @@ export type GlobeFrame = {
   rippleOrigin: [Vec3, Vec3];
   /** [cos(radius), 1 / width, strength] – compared in cosine space */
   ripple: [Vec3, Vec3];
-  /** flash of each market beacon, 1 → 0 */
+  /** flash of each hub beacon, 1 → 0 */
   ping: number[];
+  /** one entry per flight slot */
+  flights: Flight[];
   /** per ring: current roll and the 0–1 position of each node */
   orbits: { roll: number; heads: number[] }[];
   dustSpin: number;
   dustTip: number;
+};
+
+/**
+ * A flight along one route. `tail` and `head` bound the part that is drawn,
+ * from 0 at the city it left to 1 at the one it flies to.
+ */
+export type Flight = {
+  /** index into ROUTES, or -1 while the slot is idle */
+  route: number;
+  /** true when it flies from the route's `to` city to its `from` city */
+  reverse: boolean;
+  tail: number;
+  head: number;
+  /** brightness of the comet and the spark at its head, 0–1 */
+  glow: number;
 };
 
 export interface GlobeRenderer {
@@ -192,24 +269,62 @@ export function buildDots(includeSea: boolean): DotCloud {
   return { count, position, scatter, seed };
 }
 
-/** A great-circle hop between two surface points, lifted in the middle. */
+/** The angle between two unit vectors, in radians. */
+export function angleBetween(a: Vec3, b: Vec3) {
+  return Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+}
+
+/**
+ * A great-circle flight between two surface points, lifted in the middle:
+ * higher the further it goes, up to a ceiling so the longest ones stay close
+ * to the globe. Points are evenly spaced along the way (slerp).
+ */
 export function arcPoints(from: Vec3, to: Vec3, steps: number): Vec3[] {
-  const angle = Math.acos(
-    Math.min(1, Math.max(-1, from[0] * to[0] + from[1] * to[1] + from[2] * to[2])),
-  );
-  const lift = 0.03 + angle * 0.3;
+  const angle = angleBetween(from, to);
+  const lift = Math.min(0.025 + angle * 0.26, 0.4);
+  const sine = Math.sin(angle) || 1;
   const points: Vec3[] = [];
   for (let step = 0; step <= steps; step++) {
     const t = step / steps;
-    const on = normalize([
-      from[0] + (to[0] - from[0]) * t,
-      from[1] + (to[1] - from[1]) * t,
-      from[2] + (to[2] - from[2]) * t,
-    ]);
+    const a = Math.sin((1 - t) * angle) / sine;
+    const b = Math.sin(t * angle) / sine;
     const radius = 1.008 + Math.sin(Math.PI * t) * lift;
-    points.push([on[0] * radius, on[1] * radius, on[2] * radius]);
+    points.push([
+      (from[0] * a + to[0] * b) * radius,
+      (from[1] * a + to[1] * b) * radius,
+      (from[2] * a + to[2] * b) * radius,
+    ]);
   }
   return points;
+}
+
+/** The point `u` (0–1) of the way along a flight's polyline. */
+export function alongArc(points: Vec3[], u: number, out: Vec3 = [0, 0, 0]): Vec3 {
+  const last = points.length - 1;
+  const at = Math.min(Math.max(u, 0), 1) * last;
+  const i = Math.min(Math.floor(at), last - 1);
+  const f = at - i;
+  const p = points[i];
+  const q = points[i + 1];
+  out[0] = p[0] + (q[0] - p[0]) * f;
+  out[1] = p[1] + (q[1] - p[1]) * f;
+  out[2] = p[2] + (q[2] - p[2]) * f;
+  return out;
+}
+
+/**
+ * Where a point on the unit sphere sits in view space, ignoring the pointer
+ * parallax: z = how squarely it faces the camera (≤ 0 is the far side),
+ * y = how high it is on the globe's face (1 = top edge, -1 = bottom edge).
+ */
+export function viewOf(v: Vec3, spin: number, tilt: number) {
+  const x1 = Math.cos(spin) * v[0] + Math.sin(spin) * v[2];
+  const z1 = -Math.sin(spin) * v[0] + Math.cos(spin) * v[2];
+  const y2 = Math.sin(AXIS_LEAN) * x1 + Math.cos(AXIS_LEAN) * v[1];
+  return {
+    y: Math.cos(tilt) * y2 - Math.sin(tilt) * z1,
+    z: Math.sin(tilt) * y2 + Math.cos(tilt) * z1,
+  };
 }
 
 /**

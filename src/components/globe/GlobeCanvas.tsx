@@ -7,16 +7,20 @@ import {
   BASE_TILT,
   CAMERA_Z,
   HALF_FOV_TAN,
+  FLIGHT_SLOTS,
+  HUB_VECTORS,
   INTRO_SECONDS,
   INTRO_SWING,
-  MARKET_VECTORS,
   ORBITS,
-  RIPPLE_ORDER,
   RIPPLE_REACH,
   RIPPLE_SECONDS,
+  ROUTES,
   clamp,
+  flightTiming,
   fract,
   smoothstep,
+  viewOf,
+  type Flight,
   type GlobeFrame,
   type GlobeRenderer,
 } from "./config";
@@ -116,12 +120,16 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
     parallaxY: 0,
     offsetY: 0,
     scale: 1,
-    rippleOrigin: [MARKET_VECTORS[0], MARKET_VECTORS[3]],
+    rippleOrigin: [HUB_VECTORS[0], HUB_VECTORS[1]],
     ripple: [
       [1, 1, 0],
       [1, 1, 0],
     ],
-    ping: MARKET_VECTORS.map(() => 0),
+    ping: HUB_VECTORS.map(() => 0),
+    flights: Array.from(
+      { length: FLIGHT_SLOTS },
+      (): Flight => ({ route: -1, reverse: false, tail: 0, head: 0, glow: 0 }),
+    ),
     orbits: ORBITS.map((orbit) => ({ roll: orbit.roll, heads: [...orbit.nodes] })),
     dustSpin: 0,
     dustTip: 0,
@@ -138,8 +146,99 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
   let pointerY = 0;
   let easedX = 0;
   let easedY = 0;
-  const rippleProgress = [-0.05, -0.55]; // negative = waiting to start
-  let rippleIndex = 0;
+  const rippleProgress = [-1, -1]; // negative = idle
+
+  /* ---------------------------------------------------------------- */
+  /* Flights                                                           */
+  /*                                                                   */
+  /* A few flights are in the air at any time. Each draws on from one   */
+  /* hub to another, rests, then draws off; where it lands the beacon   */
+  /* flashes and a ripple runs out over the dots. A slot that comes     */
+  /* free picks a route both of whose ends will be in view, so the      */
+  /* flights follow the globe round instead of flying on its far side.  */
+  /* ---------------------------------------------------------------- */
+  const slots = frame.flights.map((_, index) => ({
+    clock: 0,
+    wait: 0.15 + index * 0.55, // staggered first take-offs
+    grow: 1,
+    hold: 1,
+    shrink: 1,
+  }));
+  // When each route last flew. Never yet: the longest count as least recent,
+  // so the first flights are the ones that cross between the areas.
+  const lastFlown = ROUTES.map((route) => -1e9 - route.angle * 1e6);
+  const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t));
+
+  const startRipple = (hub: number) => {
+    const free = rippleProgress.findIndex((progress) => progress < 0);
+    if (free < 0) return;
+    rippleProgress[free] = 0;
+    frame.rippleOrigin[free] = HUB_VECTORS[hub];
+  };
+
+  /** Will this hub be well in view, and above the ribbons, at this spin? */
+  const hubInView = (hub: number, spinThen: number) => {
+    const at = viewOf(HUB_VECTORS[hub], spinThen, frame.tilt);
+    return at.z > 0.15 && at.y > -0.62;
+  };
+  /**
+   * A route whose two ends stay in view from take-off until the flight has
+   * drawn off again, least recently flown first; -1 if there is none.
+   */
+  const pickRoute = () => {
+    // where the globe will be shortly after take-off and when it is over
+    const turning = clamp(spinVelocity, -0.3, 0.3);
+    const soon = frame.spin + turning;
+    const later = frame.spin + turning * 5.5;
+    let best = -1;
+    for (let r = 0; r < ROUTES.length; r++) {
+      if (frame.flights.some((flight) => flight.route === r)) continue;
+      const { from, to } = ROUTES[r];
+      const seen = [from, to].every((hub) => hubInView(hub, soon) && hubInView(hub, later));
+      if (!seen) continue;
+      if (best < 0 || lastFlown[r] < lastFlown[best]) best = r;
+    }
+    return best;
+  };
+
+  const updateFlights = (dt: number, now: number) => {
+    frame.flights.forEach((flight, index) => {
+      const slot = slots[index];
+      if (flight.route < 0) {
+        slot.wait -= dt;
+        if (slot.wait > 0) return;
+        const route = pickRoute();
+        if (route < 0) {
+          slot.wait = 0.4;
+          return;
+        }
+        lastFlown[route] = now;
+        Object.assign(slot, flightTiming(ROUTES[route].angle), { clock: 0 });
+        flight.route = route;
+        flight.reverse = Math.random() < 0.5;
+        flight.tail = flight.head = 0;
+        frame.ping[flight.reverse ? ROUTES[route].to : ROUTES[route].from] = 0.55;
+        if (reduced) slot.clock = slot.grow + slot.hold / 2; // a still: fully drawn
+      }
+
+      const route = ROUTES[flight.route];
+      const before = slot.clock;
+      if (!reduced) slot.clock += dt;
+      const { clock, grow, hold, shrink } = slot;
+      if (before < grow && clock >= grow) {
+        const landing = flight.reverse ? route.from : route.to;
+        frame.ping[landing] = 1;
+        startRipple(landing);
+      }
+      flight.head = easeInOut(Math.min(clock / grow, 1));
+      flight.tail = easeInOut(clamp((clock - grow - hold) / shrink, 0, 1));
+      flight.glow = reduced ? 0.6 : 1 - smoothstep(grow, grow + hold * 0.7, clock);
+      if (clock >= grow + hold + shrink) {
+        flight.route = -1;
+        slot.wait = 0.2 + Math.random() * 1.1;
+      }
+    });
+  };
 
   /* ---------------------------------------------------------------- */
   /* Interaction                                                       */
@@ -271,28 +370,23 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
       still.style.transform = transform;
     }
 
-    // Ripples leave one market after another once the globe has settled.
-    if (frame.intro >= 1 && !reduced) {
-      for (let i = 0; i < 2; i++) {
-        const before = rippleProgress[i];
-        let next = before + dt / RIPPLE_SECONDS;
-        if (next >= 1) next = -0.1;
-        if (before < 0 && next >= 0) {
-          const market = RIPPLE_ORDER[rippleIndex++ % RIPPLE_ORDER.length];
-          frame.rippleOrigin[i] = MARKET_VECTORS[market];
-          frame.ping[market] = 1;
-        }
-        rippleProgress[i] = next;
+    // Flights take off once the dots have nearly assembled; a ripple runs
+    // out from wherever one lands.
+    if (frame.intro > 0.6) updateFlights(dt, now);
+    for (let i = 0; i < 2; i++) {
+      let progress = rippleProgress[i];
+      if (progress >= 0) progress += dt / RIPPLE_SECONDS;
+      if (progress >= 1) progress = -1;
+      rippleProgress[i] = progress;
 
-        // Shape of the travelling band, in cosine space (no acos per dot).
-        const shape = frame.ripple[i];
-        if (next < 0) shape[2] = 0;
-        else {
-          const radius = next * RIPPLE_REACH;
-          shape[0] = Math.cos(radius);
-          shape[1] = 1 / ((0.05 + 0.07 * next) * Math.max(Math.sin(radius), 0.12));
-          shape[2] = Math.pow(1 - next, 1.4);
-        }
+      // Shape of the travelling band, in cosine space (no acos per dot).
+      const shape = frame.ripple[i];
+      if (progress < 0) shape[2] = 0;
+      else {
+        const radius = progress * RIPPLE_REACH;
+        shape[0] = Math.cos(radius);
+        shape[1] = 1 / ((0.05 + 0.07 * progress) * Math.max(Math.sin(radius), 0.12));
+        shape[2] = Math.pow(1 - progress, 1.4);
       }
     }
     const decay = Math.exp(-dt * 1.4);
