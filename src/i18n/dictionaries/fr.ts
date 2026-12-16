@@ -16,6 +16,7 @@ export const fr: Dictionary = {
       about: "À propos",
     },
     login: "Connexion",
+    access: "Demander un accès",
     cta: "Prendre rendez-vous",
     home: "mainframe — accueil",
     openMenu: "Ouvrir le menu",
@@ -30,7 +31,7 @@ export const fr: Dictionary = {
     },
     intro:
       "Obtenez de précieux insights consommateurs sur plusieurs marchés grâce à notre plateforme omnibus.",
-    explore: "Découvrir les vagues",
+    access: "Demander un accès",
     meeting: "Prendre rendez-vous",
     stats: [
       ["1 000 interviews", "par marché"],
@@ -79,6 +80,27 @@ export const fr: Dictionary = {
     chipInterviews: "1 000 interviews",
     chipInsight: "Insight clé",
   },
+  start: {
+    eyebrow: "Pour commencer",
+    title: "Votre première vague en trois étapes.",
+    steps: [
+      {
+        title: "Demandez un accès",
+        body: "Présentez-vous, vous et votre entreprise. Cela prend moins d’une minute.",
+      },
+      {
+        title: "Nous créons votre compte",
+        body: "Notre équipe vérifie vos informations et vous envoie vos identifiants par e-mail.",
+      },
+      {
+        title: "Réservez vos vagues",
+        body: "Connectez-vous, choisissez vos marchés et envoyez-nous vos questions.",
+      },
+    ],
+    cta: "Demander un accès",
+    haveAccount: "Déjà client ?",
+    login: "Connexion",
+  },
   markets: {
     eyebrow: "Marchés",
     title: "Des insights consommateurs",
@@ -114,7 +136,7 @@ export const fr: Dictionary = {
   },
   cta: {
     title: "Envie de lancer votre étude ?",
-    body: "Prenez rendez-vous avec notre équipe ou demandez un accès pour commencer à utiliser mainframe.",
+    body: "Demandez un accès pour réserver vos vagues, ou prenez d’abord rendez-vous avec notre équipe.",
     meeting: "Prendre rendez-vous",
     access: "Demander un accès",
   },

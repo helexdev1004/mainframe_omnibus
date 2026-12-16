@@ -164,6 +164,170 @@
   transform: translateY(-13px);
 }
 
+/* ==================================================================
+   Getting started (src/components/GetStarted.tsx) – a dark panel under
+   the cards: how a new client gets going, with the button for step 1.
+   Phones list the steps down the side of a line; wider screens put them
+   in a row, joined left to right. Step 1, the visitor's, is in yellow.
+   ================================================================== */
+
+.gs {
+  --gap: 28px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 40px;
+  padding: 36px 24px 34px;
+  border-radius: 32px;
+  background: linear-gradient(140deg, #1c1c1e 0%, #0d0d0e 72%);
+  box-shadow:
+    0 2px 4px rgb(17 17 17 / 0.08),
+    0 40px 80px -40px rgb(40 30 0 / 0.6);
+  scroll-margin-top: 100px;
+}
+
+.gs-glow {
+  position: absolute;
+  z-index: -1;
+  right: -12%;
+  top: -45%;
+  width: 70%;
+  height: 150%;
+  background: radial-gradient(closest-side, rgb(255 229 0 / 0.13), rgb(255 229 0 / 0));
+  pointer-events: none;
+}
+
+.gs-login {
+  font-weight: 700;
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: var(--color-sun);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  transition: color 0.3s ease;
+}
+
+.gs-login:hover {
+  color: var(--color-sun);
+}
+
+.gs-steps {
+  display: grid;
+  gap: var(--gap);
+}
+
+.gs-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 18px;
+  align-content: start;
+}
+
+.gs-number {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.28);
+  background: #141415;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.gs-step[data-first] .gs-number {
+  border-color: var(--color-sun);
+  background: var(--color-sun);
+  color: #111;
+  box-shadow: 0 0 0 6px rgb(255 229 0 / 0.14);
+}
+
+.gs-step-title {
+  margin-top: 9px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+}
+
+.gs-step-body {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 0.65);
+}
+
+/* the line to the next step: down the side on phones */
+.gs-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 52px;
+  bottom: calc(8px - var(--gap));
+  width: 2px;
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.26) 0 6px,
+    transparent 6px 12px
+  );
+}
+
+.gs-step[data-first]::after {
+  background-image: linear-gradient(180deg, var(--color-sun), rgb(255 255 255 / 0.2));
+}
+
+@media (min-width: 640px) {
+  .gs {
+    padding: 44px 40px 42px;
+  }
+}
+
+@media (min-width: 768px) {
+  .gs-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .gs-step {
+    display: block;
+  }
+
+  .gs-step-title {
+    margin-top: 20px;
+  }
+
+  /* … and across, from one number to the next, on wider screens */
+  .gs-step:not(:last-child)::after {
+    left: 56px;
+    right: calc(10px - var(--gap));
+    top: 21px;
+    bottom: auto;
+    width: auto;
+    height: 2px;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgb(255 255 255 / 0.26) 0 6px,
+      transparent 6px 12px
+    );
+  }
+
+  .gs-step[data-first]::after {
+    background-image: linear-gradient(90deg, var(--color-sun), rgb(255 255 255 / 0.2));
+  }
+}
+
+@media (min-width: 1024px) {
+  .gs {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.4fr);
+    align-items: center;
+    gap: 56px;
+    padding: 56px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hiw-panel,
   .hiw-lift-1,

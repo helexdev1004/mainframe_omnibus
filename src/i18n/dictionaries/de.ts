@@ -15,6 +15,7 @@ export const de: Dictionary = {
       about: "Über uns",
     },
     login: "Anmelden",
+    access: "Zugang anfordern",
     cta: "Termin buchen",
     home: "mainframe — Startseite",
     openMenu: "Menü öffnen",
@@ -29,7 +30,7 @@ export const de: Dictionary = {
     },
     intro:
       "Gewinnen Sie wertvolle Consumer Insights in mehreren Märkten – mit unserer Omnibus-Plattform.",
-    explore: "Wellen entdecken",
+    access: "Zugang anfordern",
     meeting: "Termin buchen",
     stats: [
       ["1.000 Interviews", "pro Markt"],
@@ -78,6 +79,27 @@ export const de: Dictionary = {
     chipInterviews: "1.000 Interviews",
     chipInsight: "Kernerkenntnis",
   },
+  start: {
+    eyebrow: "Erste Schritte",
+    title: "In drei Schritten zur ersten Welle.",
+    steps: [
+      {
+        title: "Zugang anfordern",
+        body: "Erzählen Sie uns von sich und Ihrem Unternehmen. Das dauert keine Minute.",
+      },
+      {
+        title: "Wir richten Ihr Konto ein",
+        body: "Unser Team prüft Ihre Angaben und schickt Ihnen Ihre Zugangsdaten per E-Mail.",
+      },
+      {
+        title: "Wellen buchen",
+        body: "Melden Sie sich an, wählen Sie Ihre Märkte und senden Sie uns Ihre Fragen.",
+      },
+    ],
+    cta: "Zugang anfordern",
+    haveAccount: "Bereits Kunde?",
+    login: "Anmelden",
+  },
   markets: {
     eyebrow: "Märkte",
     title: "Consumer Insights",
@@ -113,7 +135,7 @@ export const de: Dictionary = {
   },
   cta: {
     title: "Bereit für Ihre Studie?",
-    body: "Buchen Sie einen Termin mit unserem Team oder fordern Sie einen Zugang an, um mainframe zu nutzen.",
+    body: "Fordern Sie einen Zugang an, um Wellen zu buchen – oder sprechen Sie zuerst in einem Termin mit unserem Team.",
     meeting: "Termin buchen",
     access: "Zugang anfordern",
   },

@@ -15,6 +15,7 @@ export const it: Dictionary = {
       about: "Chi siamo",
     },
     login: "Accedi",
+    access: "Richiedi l’accesso",
     cta: "Prenota un incontro",
     home: "mainframe — home",
     openMenu: "Apri il menu",
@@ -29,7 +30,7 @@ export const it: Dictionary = {
     },
     intro:
       "Ottieni preziosi insight sui consumatori in più mercati con la nostra piattaforma omnibus.",
-    explore: "Scopri le rilevazioni",
+    access: "Richiedi l’accesso",
     meeting: "Prenota un incontro",
     stats: [
       ["1.000 interviste", "per mercato"],
@@ -78,6 +79,27 @@ export const it: Dictionary = {
     chipInterviews: "1.000 interviste",
     chipInsight: "Insight chiave",
   },
+  start: {
+    eyebrow: "Per iniziare",
+    title: "La tua prima rilevazione, in tre passi.",
+    steps: [
+      {
+        title: "Richiedi l’accesso",
+        body: "Raccontaci di te e della tua azienda. Ci vuole meno di un minuto.",
+      },
+      {
+        title: "Creiamo il tuo account",
+        body: "Il nostro team verifica i tuoi dati e ti invia le credenziali via email.",
+      },
+      {
+        title: "Prenota le tue rilevazioni",
+        body: "Accedi, scegli i mercati e inviaci le tue domande.",
+      },
+    ],
+    cta: "Richiedi l’accesso",
+    haveAccount: "Sei già cliente?",
+    login: "Accedi",
+  },
   markets: {
     eyebrow: "Mercati",
     title: "Insight sui consumatori",
@@ -113,7 +135,7 @@ export const it: Dictionary = {
   },
   cta: {
     title: "Vuoi lanciare la tua ricerca?",
-    body: "Prenota un incontro con il nostro team o richiedi l’accesso per iniziare a usare mainframe.",
+    body: "Richiedi l’accesso per iniziare a prenotare le rilevazioni, oppure prenota prima un incontro con il nostro team.",
     meeting: "Prenota un incontro",
     access: "Richiedi l’accesso",
   },

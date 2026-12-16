@@ -17,6 +17,7 @@ export const pl: Dictionary = {
       about: "O nas",
     },
     login: "Zaloguj się",
+    access: "Poproś o dostęp",
     cta: "Umów spotkanie",
     home: "mainframe — strona główna",
     openMenu: "Otwórz menu",
@@ -31,7 +32,7 @@ export const pl: Dictionary = {
     },
     intro:
       "Zdobądź cenne insighty konsumenckie na wielu rynkach dzięki naszej platformie omnibusowej.",
-    explore: "Zobacz fale",
+    access: "Poproś o dostęp",
     meeting: "Umów spotkanie",
     stats: [
       ["1000 wywiadów", "na rynek"],
@@ -80,6 +81,27 @@ export const pl: Dictionary = {
     chipInterviews: "1000 wywiadów",
     chipInsight: "Kluczowy insight",
   },
+  start: {
+    eyebrow: "Jak zacząć",
+    title: "Pierwsza fala w trzech krokach.",
+    steps: [
+      {
+        title: "Poproś o dostęp",
+        body: "Opowiedz nam o sobie i swojej firmie. To zajmie mniej niż minutę.",
+      },
+      {
+        title: "Zakładamy Ci konto",
+        body: "Nasz zespół sprawdza Twoje dane i wysyła Ci dane logowania e-mailem.",
+      },
+      {
+        title: "Rezerwuj fale",
+        body: "Zaloguj się, wybierz rynki i wyślij nam swoje pytania.",
+      },
+    ],
+    cta: "Poproś o dostęp",
+    haveAccount: "Masz już konto?",
+    login: "Zaloguj się",
+  },
   markets: {
     eyebrow: "Rynki",
     title: "Insighty konsumenckie",
@@ -115,7 +137,7 @@ export const pl: Dictionary = {
   },
   cta: {
     title: "Chcesz zrealizować swoje badanie?",
-    body: "Umów spotkanie z naszym zespołem lub poproś o dostęp, aby zacząć korzystać z mainframe.",
+    body: "Poproś o dostęp, aby rezerwować fale, albo najpierw umów spotkanie z naszym zespołem.",
     meeting: "Umów spotkanie",
     access: "Poproś o dostęp",
   },

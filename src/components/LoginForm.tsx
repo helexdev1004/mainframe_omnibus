@@ -29,6 +29,7 @@ export default function LoginForm({
   errors,
   portalHref,
   passwordHref,
+  registerHref,
 }: {
   t: Copy;
   /** messages for what the platform can answer */
@@ -37,6 +38,8 @@ export default function LoginForm({
   portalHref: string;
   /** the "forgot password" page in this language */
   passwordHref: string;
+  /** the "Request access" page in this language */
+  registerHref: string;
 }) {
   const id = useId();
   const [email, setEmail] = useState("");
@@ -226,6 +229,14 @@ export default function LoginForm({
           {t.submit}
           {!busy && <ArrowRight size={18} />}
         </button>
+
+        {/* new clients often come here first, looking for a way in */}
+        <p className="mt-5 text-center text-[14.5px] text-stone">
+          {t.noAccount}{" "}
+          <a href={registerHref} className="auth-text-link">
+            {t.requestAccess}
+          </a>
+        </p>
       </form>
     </div>
   );

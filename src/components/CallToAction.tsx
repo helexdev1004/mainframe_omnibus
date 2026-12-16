@@ -67,13 +67,14 @@ export default function CallToAction({
             </p>
           </Reveal>
 
+          {/* requesting access comes first: it is how a client starts */}
           <Reveal delay={0.12} className="flex flex-wrap gap-4 lg:gap-6">
-            <a href={meetingHref} className="btn btn-ink h-[58px] px-8 text-[16.5px]">
-              {t.meeting}
+            <a href={registerHref} className="btn btn-ink h-[58px] px-8 text-[16.5px]">
+              {t.access}
               <ArrowRight size={18} />
             </a>
-            <a href={registerHref} className="btn btn-outline-ink h-[58px] px-8 text-[16.5px]">
-              {t.access}
+            <a href={meetingHref} className="btn btn-outline-ink h-[58px] px-8 text-[16.5px]">
+              {t.meeting}
             </a>
           </Reveal>
         </div>

@@ -15,6 +15,7 @@ export const es: Dictionary = {
       about: "Nosotros",
     },
     login: "Iniciar sesión",
+    access: "Solicitar acceso",
     cta: "Reservar reunión",
     home: "mainframe — inicio",
     openMenu: "Abrir menú",
@@ -29,7 +30,7 @@ export const es: Dictionary = {
     },
     intro:
       "Obtén valiosos insights del consumidor en múltiples mercados con nuestra plataforma ómnibus.",
-    explore: "Ver oleadas",
+    access: "Solicitar acceso",
     meeting: "Reservar reunión",
     stats: [
       ["1000 entrevistas", "por mercado"],
@@ -78,6 +79,27 @@ export const es: Dictionary = {
     chipInterviews: "1000 entrevistas",
     chipInsight: "Insight clave",
   },
+  start: {
+    eyebrow: "Primeros pasos",
+    title: "Tu primera oleada, en tres pasos.",
+    steps: [
+      {
+        title: "Solicita acceso",
+        body: "Cuéntanos sobre ti y tu empresa. Lleva menos de un minuto.",
+      },
+      {
+        title: "Creamos tu cuenta",
+        body: "Nuestro equipo revisa tus datos y te envía tus credenciales por correo electrónico.",
+      },
+      {
+        title: "Reserva tus oleadas",
+        body: "Inicia sesión, elige tus mercados y envíanos tus preguntas.",
+      },
+    ],
+    cta: "Solicitar acceso",
+    haveAccount: "¿Ya eres cliente?",
+    login: "Iniciar sesión",
+  },
   markets: {
     eyebrow: "Mercados",
     title: "Insights del consumidor",
@@ -113,7 +135,7 @@ export const es: Dictionary = {
   },
   cta: {
     title: "¿Todo listo para lanzar tu investigación?",
-    body: "Reserva una reunión con nuestro equipo o solicita acceso para empezar a usar mainframe.",
+    body: "Solicita acceso para empezar a reservar oleadas, o reserva antes una reunión con nuestro equipo.",
     meeting: "Reservar reunión",
     access: "Solicitar acceso",
   },

@@ -19,6 +19,8 @@ export const en = {
       about: "About",
     },
     login: "Log in",
+    // the first step for a new client, beside "Log in"
+    access: "Request access",
     cta: "Book a meeting",
     home: "mainframe — home",
     openMenu: "Open menu",
@@ -33,7 +35,7 @@ export const en = {
     },
     intro:
       "Gain valuable consumer insights across multiple markets through our omnibus platform.",
-    explore: "Explore waves",
+    access: "Request access",
     meeting: "Book a meeting",
     stats: [
       ["1,000 interviews", "per market"],
@@ -83,6 +85,28 @@ export const en = {
     chipInterviews: "1,000 interviews",
     chipInsight: "Key insight",
   },
+  // How a new client gets going, under "How it works". Step 1 is theirs.
+  start: {
+    eyebrow: "Getting started",
+    title: "Your first wave, in three steps.",
+    steps: [
+      {
+        title: "Request access",
+        body: "Tell us about you and your company. It takes less than a minute.",
+      },
+      {
+        title: "We set up your account",
+        body: "Our team checks your details and emails you your login.",
+      },
+      {
+        title: "Book your waves",
+        body: "Log in, choose your markets and send us your questions.",
+      },
+    ],
+    cta: "Request access",
+    haveAccount: "Already a client?",
+    login: "Log in",
+  },
   markets: {
     eyebrow: "Markets",
     title: "Consumer insights",
@@ -118,7 +142,7 @@ export const en = {
   },
   cta: {
     title: "Ready to run your research?",
-    body: "Book a meeting with our team or request access to start using mainframe.",
+    body: "Request access to start booking waves, or book a meeting to talk to our team first.",
     meeting: "Book a meeting",
     access: "Request access",
   },

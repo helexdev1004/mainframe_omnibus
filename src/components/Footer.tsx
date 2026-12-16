@@ -25,6 +25,11 @@ export default function Footer({
     { label: header.nav.markets, href: `${home}#markets` },
     { label: header.nav.about, href: `${home}#about` },
   ];
+  // the account pages, in yellow under the sections
+  const account = [
+    { label: header.access, href: pageHref(locale, "register"), page: "register" },
+    { label: header.login, href: pageHref(locale, "login"), page: "login" },
+  ];
 
   return (
     <footer className="bg-ink text-white">
@@ -40,16 +45,31 @@ export default function Footer({
             </p>
           </div>
 
-          <nav className="flex flex-wrap gap-x-8 gap-y-3 lg:ml-auto lg:justify-end">
-            {links.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="whitespace-nowrap text-[14.5px] font-semibold text-white/85 transition-colors duration-300 hover:text-sun"
-              >
-                {link.label}
-              </a>
-            ))}
+          {/* two rows: the homepage's sections, then the account pages */}
+          <nav className="flex flex-col gap-3 lg:ml-auto lg:items-end">
+            <div className="flex flex-wrap gap-x-8 gap-y-3 lg:justify-end">
+              {links.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="whitespace-nowrap text-[14.5px] font-semibold text-white/85 transition-colors duration-300 hover:text-sun"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-x-8 gap-y-3 lg:justify-end">
+              {account.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  aria-current={page === link.page ? "page" : undefined}
+                  className="whitespace-nowrap text-[14.5px] font-semibold text-sun transition-colors duration-300 hover:text-white aria-[current]:text-white"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
           </nav>
 
           <div className="shrink-0">

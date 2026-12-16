@@ -15,6 +15,7 @@ export const tr: Dictionary = {
       about: "Hakkımızda",
     },
     login: "Giriş yap",
+    access: "Erişim talep edin",
     cta: "Toplantı planlayın",
     home: "mainframe — ana sayfa",
     openMenu: "Menüyü aç",
@@ -29,7 +30,7 @@ export const tr: Dictionary = {
     },
     intro:
       "Omnibus platformumuzla birçok pazarda değerli tüketici içgörüleri elde edin.",
-    explore: "Dalgaları keşfedin",
+    access: "Erişim talep edin",
     meeting: "Toplantı planlayın",
     stats: [
       ["1.000 görüşme", "pazar başına"],
@@ -78,6 +79,27 @@ export const tr: Dictionary = {
     chipInterviews: "1.000 görüşme",
     chipInsight: "Temel içgörü",
   },
+  start: {
+    eyebrow: "Başlarken",
+    title: "Üç adımda ilk dalganız.",
+    steps: [
+      {
+        title: "Erişim talep edin",
+        body: "Bize kendinizden ve şirketinizden bahsedin. Bir dakikadan kısa sürer.",
+      },
+      {
+        title: "Hesabınızı oluşturalım",
+        body: "Ekibimiz bilgilerinizi kontrol eder ve giriş bilgilerinizi e-postayla gönderir.",
+      },
+      {
+        title: "Dalgalarınızı ayırtın",
+        body: "Giriş yapın, pazarlarınızı seçin ve sorularınızı bize gönderin.",
+      },
+    ],
+    cta: "Erişim talep edin",
+    haveAccount: "Zaten müşterimiz misiniz?",
+    login: "Giriş yap",
+  },
   markets: {
     eyebrow: "Pazarlar",
     title: "Kilit pazarlarda",
@@ -113,7 +135,7 @@ export const tr: Dictionary = {
   },
   cta: {
     title: "Araştırmanızı başlatmaya hazır mısınız?",
-    body: "mainframe’i kullanmaya başlamak için ekibimizle bir toplantı planlayın veya erişim talep edin.",
+    body: "Dalga ayırtmaya başlamak için erişim talep edin ya da önce ekibimizle bir toplantı planlayın.",
     meeting: "Toplantı planlayın",
     access: "Erişim talep edin",
   },

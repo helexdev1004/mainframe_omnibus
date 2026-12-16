@@ -35,6 +35,7 @@ export default function HomePage({ locale }: { locale: Locale }) {
           names={names}
           next={nextWave ? { country: nextWave.country, when: nextWave.when } : null}
           meetingHref={pageHref(locale, "meeting")}
+          registerHref={pageHref(locale, "register")}
         />
         <UpcomingWaves
           locale={locale}
@@ -54,7 +55,12 @@ export default function HomePage({ locale }: { locale: Locale }) {
             register: pageHref(locale, "register"),
           }}
         />
-        <HowItWorks t={t.how} />
+        <HowItWorks
+          t={t.how}
+          start={t.start}
+          registerHref={pageHref(locale, "register")}
+          loginHref={pageHref(locale, "login")}
+        />
         <Markets t={t.markets} markets={getMarkets(locale)} />
         <WhyMainframe t={t.why} />
         <CallToAction

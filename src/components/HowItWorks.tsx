@@ -1,4 +1,5 @@
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import GetStarted from "./GetStarted";
 import { ArrowRight } from "./Icons";
 import { Box, Plane, Slab, project } from "./iso";
 import Reveal from "./Reveal";
@@ -273,7 +274,18 @@ function InsightsArt({ label }: { label: string }) {
   );
 }
 
-export default function HowItWorks({ t }: { t: Dictionary["how"] }) {
+export default function HowItWorks({
+  t,
+  start,
+  registerHref,
+  loginHref,
+}: {
+  t: Dictionary["how"];
+  /** "Getting started", shown under the steps */
+  start: Dictionary["start"];
+  registerHref: string;
+  loginHref: string;
+}) {
   // one illustration per step, in the order of t.steps
   const artwork = [
     <QuestionsArt key="questions" />,
@@ -319,6 +331,8 @@ export default function HowItWorks({ t }: { t: Dictionary["how"] }) {
             </li>
           ))}
         </ol>
+
+        <GetStarted t={start} registerHref={registerHref} loginHref={loginHref} />
       </div>
     </section>
   );

@@ -27,10 +27,13 @@ export default function Hero({
   names,
   next,
   meetingHref,
+  registerHref,
 }: {
   t: Dictionary["hero"];
   /** the "Book a meeting" page in this language */
   meetingHref: string;
+  /** the "Request access" page in this language: a new client's first step */
+  registerHref: string;
   locale: string;
   /** market names in this language, by market code */
   names: Record<string, string>;
@@ -78,8 +81,8 @@ export default function Hero({
           </p>
 
           <div className="fade-up mt-9 flex flex-wrap items-center gap-4" style={delay(0.72)}>
-            <a href="#waves" className="btn btn-sun h-[54px] px-7 text-[16px]">
-              {t.explore}
+            <a href={registerHref} className="btn btn-sun h-[54px] px-7 text-[16px]">
+              {t.access}
               <ArrowRight size={18} />
             </a>
             <a href={meetingHref} className="btn btn-ghost h-[54px] px-7 text-[16px]">

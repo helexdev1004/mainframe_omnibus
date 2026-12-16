@@ -17,6 +17,11 @@ import LanguagePill, { LanguageChips } from "./LanguageSwitcher";
  * · 1280px and up – the full menu in the bar
  * · below that     – a menu button; the bar keeps language, log in and the CTA
  * · small phones   – logo and menu button only; everything else is in the menu
+ *
+ * "Log in" and "Request access" sit together, the way "Log in" and "Sign up"
+ * do elsewhere: for a new client, requesting access is the first step, and
+ * the bar's yellow button. Once someone is logged in it becomes "Book a
+ * meeting", which otherwise lives in the menu (and on the homepage).
  */
 export default function Header({
   locale,
@@ -41,6 +46,9 @@ export default function Header({
     : note.role === "admin"
       ? { label: account.admin, href: `${BASE_PATH}/admin/` }
       : { label: account.portal, href: pageHref(locale, "portal") };
+  const meeting = { label: t.cta, href: pageHref(locale, "meeting"), page: "meeting" };
+  const access = { label: t.access, href: pageHref(locale, "register"), page: "register" };
+  const primary = note ? meeting : access;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -113,11 +121,11 @@ export default function Header({
             {entry.label}
           </a>
           <a
-            href={pageHref(locale, "meeting")}
-            aria-current={page === "meeting" ? "page" : undefined}
+            href={primary.href}
+            aria-current={page === primary.page ? "page" : undefined}
             className="btn btn-sun h-9 px-4 text-[13.5px] max-[439px]:hidden sm:h-10 sm:px-5 sm:text-[14.5px]"
           >
-            {t.cta}
+            {primary.label}
           </a>
           <button
             type="button"
@@ -154,14 +162,25 @@ export default function Header({
             </nav>
 
             <div className="mx-auto mt-6 flex max-w-[1240px] flex-col gap-6">
+              {/* what the bar has no room for: its yellow button on small
+                  phones, the other of the two buttons, and log in */}
               <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
                 <a
-                  href={pageHref(locale, "meeting")}
-                  onClick={() => setOpen(false)}
+                  href={primary.href}
+                  aria-current={page === primary.page ? "page" : undefined}
                   className="btn btn-sun h-11 px-6 text-[15px] min-[440px]:hidden"
                 >
-                  {t.cta}
+                  {primary.label}
                 </a>
+                {!note && (
+                  <a
+                    href={meeting.href}
+                    aria-current={page === "meeting" ? "page" : undefined}
+                    className="btn btn-ghost h-11 px-6 text-[15px]"
+                  >
+                    {meeting.label}
+                  </a>
+                )}
                 <a
                   href={entry.href}
                   aria-current={page === "login" ? "page" : undefined}

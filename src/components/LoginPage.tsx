@@ -42,6 +42,7 @@ export default function LoginPage({ locale }: { locale: Locale }) {
         errors={dictionary.errors}
         portalHref={pageHref(locale, "portal")}
         passwordHref={pageHref(locale, "password")}
+        registerHref={pageHref(locale, "register")}
       />
     </AuthLayout>
   );
