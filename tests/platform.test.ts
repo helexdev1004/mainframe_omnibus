@@ -412,7 +412,17 @@ for (const [name, open] of Object.entries(databases)) {
       await call(admin, "POST /admin/requests/approve", { id: request.id, groupId: request.suggestions[0].group.id });
       await fails("notFound", call(admin, "POST /admin/requests/approve", { id: request.id, groupId: request.suggestions[0].group.id }));
 
-      // the account cannot be used until its owner chooses a password from the link
+      // asking again before activating brings a fresh activation link (not
+      // "you can log in": there is no password yet), and no new request
+      await call(null, "POST /public/access-requests", applicant);
+      const { data: after } = await call<AdminRequests>(admin, "GET /admin/requests");
+      assert.equal(
+        after.requests.filter((item) => item.email === request.email && item.status === "pending").length,
+        0,
+      );
+
+      // the account cannot be used until its owner chooses a password from the
+      // link (the latest one: each new link replaces the one before)
       const invite = await lastEmail(request.email);
       assert.equal(invite.subject, german.invite.subject);
       const token = /password\/\?token=([\w-]+)/.exec(invite.body)?.[1] ?? "";

@@ -53,7 +53,10 @@ export async function requestAccess(ctx: Ctx, input: Input) {
     // cannot be used to find out who has an account: the email tells them.
     const user = await one<UserRow>(sql, `select * from users where email = ?`, [email]);
     if (user) {
-      if (user.status !== "disabled") {
+      // someone approved but not yet activated has no password to log in
+      // with: they get a fresh activation link instead
+      if (user.status === "invited") await sendInvite(sql, ctx, user);
+      else if (user.status !== "disabled") {
         await mailClient(sql, ctx, user, "existingAccount", {
           link: siteLink(ctx, user.locale, "login/"),
         });
