@@ -380,6 +380,15 @@ export const platformTr: PlatformDictionary = {
   emails: {
     greeting: "Merhaba {name},",
     signature: "mainframe ekibi",
+    buttons: {
+      existingAccount: "Giriş yapın",
+      invite: "Hesabınızı etkinleştirin",
+      reset: "Yeni şifre belirleyin",
+      booked: "Rezervasyonunuzu açın",
+      meetingCancelled: "Başka bir zaman seçin",
+      teamBooked: "Dalgayı açın",
+    },
+    copyLink: "Düğme çalışmazsa bu bağlantıyı tarayıcınıza kopyalayın:",
     requestReceived: {
       subject: "Erişim talebinizi aldık",
       body: [

@@ -4,6 +4,7 @@ import type { PlatformDictionary } from "@/i18n/dictionaries/en.platform";
 import { isSampleAddress } from "../demo/accounts";
 import type { Ctx } from "./context";
 import { newId } from "./crypto";
+import { emailHtml } from "./emailHtml";
 import { getSettings } from "./settings";
 import type { Sql } from "./sql";
 
@@ -15,10 +16,14 @@ export type ClientTemplate = {
   [K in keyof Templates]: Templates[K] extends { subject: string } ? K : never;
 }[keyof Templates];
 
+/**
+ * Records an email; the plain text is what the admin's Emails page shows,
+ * and the designed HTML version (emailHtml.ts) goes out beside it.
+ */
 async function record(
   sql: Sql,
   ctx: Ctx,
-  email: { to: string; subject: string; body: string; kind: string },
+  email: { to: string; subject: string; body: string; kind: string; html?: string },
 ) {
   const id = newId();
   await sql.run(
@@ -26,7 +31,7 @@ async function record(
      values (?, ?, ?, ?, ?, ?, 'logged')`,
     [id, ctx.now.toISOString(), email.to, email.subject, email.body, email.kind],
   );
-  ctx.outbox.push({ id, to: email.to, subject: email.subject, text: email.body });
+  ctx.outbox.push({ id, to: email.to, subject: email.subject, text: email.body, html: email.html });
 }
 
 /**
@@ -67,20 +72,36 @@ export async function mailClient(
   /** paragraphs added after the template's own, e.g. a personal note */
   extra: string[] = [],
 ) {
-  const copy = getDictionary(isLocale(to.locale) ? to.locale : "en").emails;
-  const body = [
-    fill(copy.greeting, { name: to.first_name }),
-    ...copy[template].body.map((paragraph) => fill(paragraph, values)),
-    ...extra,
-    copy.signature,
-  ].join("\n\n");
+  const lang = isLocale(to.locale) ? to.locale : "en";
+  const dictionary = getDictionary(lang);
+  const copy = dictionary.emails;
+  const greeting = fill(copy.greeting, { name: to.first_name });
+  const paragraphs = [...copy[template].body.map((paragraph) => fill(paragraph, values)), ...extra];
+  const subject = fill(copy[template].subject, values);
   await record(sql, ctx, {
     to: to.email,
-    subject: fill(copy[template].subject, values),
-    body,
+    subject,
+    body: [greeting, ...paragraphs, copy.signature].join("\n\n"),
     kind: template,
+    html: emailHtml({
+      lang,
+      subject,
+      greeting,
+      paragraphs,
+      signature: copy.signature,
+      button: (copy.buttons as Partial<Record<ClientTemplate, string>>)[template],
+      copyLink: copy.copyLink,
+      tagline: dictionary.footer.tagline,
+      siteUrl: ctx.siteUrl,
+    }),
   });
 }
+
+// The labels of the buttons in the team's emails (English), by kind; an
+// email not listed here takes its label from the line before its link.
+const TEAM_BUTTONS: Record<string, string> = {
+  "team.request": "Review the request",
+};
 
 /** An email to the mainframe team (English), about something that needs them. */
 export async function mailTeam(
@@ -101,6 +122,17 @@ export async function mailTeam(
     );
     recipients = admins.map((admin) => admin.email);
   }
-  const body = [...paragraphs, "mainframe omnibus platform"].join("\n\n");
-  for (const to of recipients) await record(sql, ctx, { to, subject, body, kind });
+  const signature = "mainframe omnibus platform";
+  const body = [...paragraphs, signature].join("\n\n");
+  const html = emailHtml({
+    lang: "en",
+    subject,
+    paragraphs,
+    signature,
+    button: TEAM_BUTTONS[kind],
+    copyLink: "If the button does not work, copy this link into your browser:",
+    tagline: "Hello! Omnibus – the team's notifications",
+    siteUrl: ctx.siteUrl,
+  });
+  for (const to of recipients) await record(sql, ctx, { to, subject, body, kind, html });
 }

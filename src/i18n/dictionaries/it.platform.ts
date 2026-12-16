@@ -383,6 +383,15 @@ export const platformIt: PlatformDictionary = {
   emails: {
     greeting: "Ciao {name},",
     signature: "Il team di mainframe",
+    buttons: {
+      existingAccount: "Accedi",
+      invite: "Attiva il tuo account",
+      reset: "Scegli una nuova password",
+      booked: "Apri la tua prenotazione",
+      meetingCancelled: "Scegli un altro orario",
+      teamBooked: "Apri la rilevazione",
+    },
+    copyLink: "Se il pulsante non funziona, copia questo link nel browser:",
     requestReceived: {
       subject: "Abbiamo ricevuto la tua richiesta di accesso",
       body: [

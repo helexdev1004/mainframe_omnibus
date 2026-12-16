@@ -380,6 +380,15 @@ export const platformPl: PlatformDictionary = {
   emails: {
     greeting: "Cześć {name},",
     signature: "Zespół mainframe",
+    buttons: {
+      existingAccount: "Zaloguj się",
+      invite: "Aktywuj konto",
+      reset: "Wybierz nowe hasło",
+      booked: "Otwórz rezerwację",
+      meetingCancelled: "Wybierz inny termin",
+      teamBooked: "Otwórz falę",
+    },
+    copyLink: "Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:",
     requestReceived: {
       subject: "Otrzymaliśmy Twoją prośbę o dostęp",
       body: [

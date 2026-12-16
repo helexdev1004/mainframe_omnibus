@@ -408,6 +408,16 @@ export const platformEn = {
   emails: {
     greeting: "Hello {name},",
     signature: "The mainframe team",
+    // the designed (HTML) emails: each email's link is a button with this label
+    buttons: {
+      existingAccount: "Log in",
+      invite: "Activate your account",
+      reset: "Choose a new password",
+      booked: "Open your booking",
+      meetingCancelled: "Choose another time",
+      teamBooked: "Open the wave",
+    },
+    copyLink: "If the button does not work, copy this link into your browser:",
     requestReceived: {
       subject: "We received your access request",
       body: [

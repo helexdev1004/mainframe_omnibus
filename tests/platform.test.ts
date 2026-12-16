@@ -14,6 +14,7 @@ import { getDictionary } from "../src/i18n";
 import type { Ctx } from "../src/platform/core/context";
 import { addDays, phaseOf, todayIn } from "../src/platform/core/dates";
 import { breakdown, DEFAULT_TERMS, priceOfQuestion, totalFor } from "../src/platform/core/pricing";
+import { emailHtml } from "../src/platform/core/emailHtml";
 import { flushMail, mailClient } from "../src/platform/core/mail";
 import * as meetings from "../src/platform/core/meetings";
 import { isFromCal } from "../src/platform/server/cal";
@@ -92,6 +93,35 @@ describe("pricing", () => {
     assert.equal(money(47_000, "en"), "470.00 €");
     assert.equal(money(123_456_00, "en"), "123,456.00 €");
     assert.match(money(47_000, "de"), /^470,00\s€$/);
+  });
+});
+
+describe("the designed emails", () => {
+  const html = emailHtml({
+    lang: "en",
+    subject: "New access request: <b>Eve</b> & Co",
+    paragraphs: [
+      "Eve <script>alert(1)</script> has requested access.",
+      "Company: Eve & Co\nEmail: eve@example.test",
+      "Review the request and assign a client group: https://example.test/admin/?tab=requests&x=1",
+    ],
+    signature: "mainframe omnibus platform",
+    button: "Review the request",
+    copyLink: "If the button does not work, copy this link into your browser:",
+    tagline: "tagline",
+    siteUrl: "https://example.test/",
+  });
+
+  test("a paragraph ending in a link becomes its sentence and a button", () => {
+    assert.match(html, /Review the request and assign a client group\.<\/p>/);
+    assert.match(html, /<a href="https:\/\/example\.test\/admin\/\?tab=requests&amp;x=1"[^>]*>Review the request&nbsp;&rarr;<\/a>/);
+  });
+
+  test("lines of facts become a table, and what people typed cannot add markup", () => {
+    assert.match(html, />Company<\/td>\s*<td[^>]*>Eve &amp; Co<\/td>/);
+    assert.ok(!html.includes("<script>") && !html.includes("<b>Eve"));
+    assert.match(html, /&lt;b&gt;Eve&lt;\/b&gt; &amp; Co/);
+    assert.match(html, /src="https:\/\/example\.test\/email\/ribbon\.jpg"/);
   });
 });
 
@@ -222,10 +252,12 @@ for (const [name, open] of Object.entries(databases)) {
 
     test("the sample people are never emailed, even where emails are sent", async () => {
       const sent: string[] = [];
+      const designed: string[] = [];
       const ctx: Ctx = {
         ...base(),
         deliver: async (email) => {
           sent.push(email.to);
+          designed.push(email.html ?? "");
           return { status: "sent" };
         },
       };
@@ -234,6 +266,8 @@ for (const [name, open] of Object.entries(databases)) {
       await mailClient(sql, ctx, { ...person, email: "outside@example.test" }, "requestReceived");
       await flushMail(ctx);
       assert.deepEqual(sent, ["outside@example.test"]);
+      // what goes out is the designed email, with the plain text beside it
+      assert.match(designed[0], /^<!doctype html>[\s\S]*We received your access request[\s\S]*Hello Someone,/);
       const status = async (to: string) =>
         (await sql.all<{ status: string }>(`select status from emails where to_addr = ? order by rowid desc limit 1`, [to]))[0]
           .status;

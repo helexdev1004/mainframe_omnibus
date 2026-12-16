@@ -55,6 +55,7 @@ const deliver: Deliver | null = process.env.RESEND_API_KEY
           ...(process.env.EMAIL_REPLY_TO && { reply_to: process.env.EMAIL_REPLY_TO }),
           subject: email.subject,
           text: email.text,
+          ...(email.html && { html: email.html }),
         }),
       });
       if (response.ok) return { status: "sent" };

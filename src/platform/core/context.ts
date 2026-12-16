@@ -11,6 +11,8 @@ export type Deliver = (email: {
   to: string;
   subject: string;
   text: string;
+  /** the designed version (emailHtml.ts); the text is its plain fallback */
+  html?: string;
 }) => Promise<{ status: "sent" | "failed"; error?: string }>;
 
 export type Ctx = {
@@ -29,7 +31,7 @@ export type Ctx = {
   /** sends an email for real; null when emails are only recorded */
   deliver: Deliver | null;
   /** emails recorded by this request, sent once its work is saved (see mail.ts) */
-  outbox: { id: string; to: string; subject: string; text: string }[];
+  outbox: { id: string; to: string; subject: string; text: string; html?: string }[];
   /** a handler sets this to start (secret) or end (null) the visitor's session */
   out: { session?: { secret: string; persistent: boolean } | null };
 };
