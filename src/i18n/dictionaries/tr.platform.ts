@@ -388,6 +388,9 @@ export const platformTr: PlatformDictionary = {
       meetingCancelled: "Başka bir zaman seçin",
       teamBooked: "Dalgayı açın",
       cancelledByTeam: "Dalgayı açın",
+      teamCancelled: "Dalgayı açın",
+      waveCancelled: "Dalgayı açın",
+      waveChanged: "Dalgayı açın",
     },
     copyLink: "Düğme çalışmazsa bu bağlantıyı tarayıcınıza kopyalayın:",
     requestReceived: {
@@ -472,6 +475,29 @@ export const platformTr: PlatformDictionary = {
         "{note}",
         "Dalgayı portalınızda görün: {link}",
         "Sorularınız için bu e-postayı yanıtlamanız yeterli.",
+      ],
+    },
+    teamCancelled: {
+      subject: "Rezervasyon iptal edildi: {country}, {month}",
+      body: [
+        "Ekibinizin omnibus dalgası rezervasyonu iptal edildi. İptal eden: {actor}. Pazar: {country}. Bu rezervasyondaki sorular geri çekildi.",
+        "Dalga açık olduğu sürece ekibiniz yeniden rezervasyon yapabilir: {link}",
+      ],
+    },
+    waveCancelled: {
+      subject: "Dalga iptal edildi: {country}, {month}",
+      body: [
+        "Omnibus dalgası iptal edildi. Pazar: {country}. Bu nedenle ekibinizin rezervasyonu gerçekleşmeyecek.",
+        "Dalgayı portalınızda görün: {link}",
+        "Sorularınız için bu e-postayı yanıtlamanız yeterli.",
+      ],
+    },
+    waveChanged: {
+      subject: "Yeni tarihler: {country}, {month}",
+      body: [
+        "Ekibinizin rezerve ettiği omnibus dalgasının tarihleri değişti. Pazar: {country}.",
+        "Soru son tarihi: {due}\nSaha çalışması: {fieldwork}\nSonuçlar: {delivery}",
+        "Dalgayı portalınızda görün: {link}",
       ],
     },
   },

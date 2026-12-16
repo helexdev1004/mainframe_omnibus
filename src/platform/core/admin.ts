@@ -1,6 +1,6 @@
 import { isLocale } from "@/i18n/config";
 import { isVat, normaliseVat } from "@/lib/validation";
-import { monthYear } from "../format";
+import { longDate, monthYear } from "../format";
 import { sendInvite, sendReset } from "./accounts";
 import {
   ApiError,
@@ -16,7 +16,7 @@ import {
 } from "./context";
 import { newId } from "./crypto";
 import { addDays, datesOutOfOrder, todayIn } from "./dates";
-import { mailClient } from "./mail";
+import { mailClient, type ClientTemplate } from "./mail";
 import { isMarket, marketLanguages, marketNameIn } from "./markets";
 import { cancelBookingRow, readQuestion } from "./portal";
 import { priceOfQuestion } from "./pricing";
@@ -690,13 +690,68 @@ export async function updateWave(ctx: Ctx, input: Input) {
   const wave = readWave(input, check);
   const languages = readLanguages(input, check, existing.languages.split(","));
   check.done();
-  await ctx.sql.run(`update waves set ${WAVE_COLUMNS}, languages = ? where id = ?`, [
-    // a changed wave always has a base price (readWave requires one here)
-    ...waveValues({ ...wave, basePriceCents: wave.basePriceCents ?? existing.base_price_cents }),
-    languages.join(","),
-    existing.id,
-  ]);
-  return { ok: true };
+  let emailed = 0;
+  await ctx.sql.tx(async (sql) => {
+    await sql.run(`update waves set ${WAVE_COLUMNS}, languages = ? where id = ?`, [
+      // a changed wave always has a base price (readWave requires one here)
+      ...waveValues({ ...wave, basePriceCents: wave.basePriceCents ?? existing.base_price_cents }),
+      languages.join(","),
+      existing.id,
+    ]);
+
+    // The teams that booked the wave are told when it is called off, or
+    // when its dates move (they plan around them).
+    const changed: WaveRow = {
+      ...existing,
+      status: wave.status,
+      questions_due: wave.questionsDue,
+      fieldwork_start: wave.fieldworkStart,
+      fieldwork_end: wave.fieldworkEnd,
+      delivery_date: wave.deliveryDate,
+    };
+    const datesMoved =
+      wave.questionsDue !== existing.questions_due ||
+      wave.fieldworkStart !== existing.fieldwork_start ||
+      wave.fieldworkEnd !== existing.fieldwork_end ||
+      wave.deliveryDate !== existing.delivery_date;
+    if (wave.status === "cancelled" && existing.status !== "cancelled") {
+      emailed = await mailBookedTeams(sql, ctx, changed, "waveCancelled", () => ({}));
+    } else if (wave.status !== "cancelled" && datesMoved) {
+      emailed = await mailBookedTeams(sql, ctx, changed, "waveChanged", (locale) => ({
+        due: longDate(wave.questionsDue, locale),
+        fieldwork: `${longDate(wave.fieldworkStart, locale)} – ${longDate(wave.fieldworkEnd, locale)}`,
+        delivery: longDate(wave.deliveryDate, locale),
+      }));
+    }
+  });
+  return { ok: true, emailed };
+}
+
+/**
+ * Emails everyone in the groups that have an active booking of a wave, in
+ * their language; returns how many people were written to.
+ */
+async function mailBookedTeams(
+  sql: Sql,
+  ctx: Ctx,
+  wave: WaveRow,
+  template: ClientTemplate,
+  extra: (locale: string) => Record<string, string>,
+) {
+  const members = await sql.all<UserRow>(
+    `select distinct u.* from users u join bookings b on b.group_id = u.group_id
+      where b.wave_id = ? and b.status = 'active' and u.status = 'active'`,
+    [wave.id],
+  );
+  for (const member of members) {
+    await mailClient(sql, ctx, member, template, {
+      country: marketNameIn(wave.market, member.locale),
+      month: monthYear(wave.fieldwork_start, member.locale),
+      link: `${siteLink(ctx, member.locale, "portal/")}?view=wave&id=${wave.id}`,
+      ...extra(member.locale),
+    });
+  }
+  return members.length;
 }
 
 /** A wave that was ever booked is kept (cancel it instead), so nothing booked disappears. */

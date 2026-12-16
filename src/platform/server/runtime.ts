@@ -40,9 +40,13 @@ function databaseUrl() {
   return `file:${join(folder, "dev.db").replace(/\\/g, "/")}`;
 }
 
+// RESEND_API_URL is only for tests: it points the server at a stand-in for
+// Resend, so a test can see exactly what would be sent.
+const RESEND_URL = (process.env.RESEND_API_URL ?? "https://api.resend.com").replace(/\/+$/, "");
+
 const deliver: Deliver | null = process.env.RESEND_API_KEY
   ? async (email) => {
-      const response = await fetch("https://api.resend.com/emails", {
+      const response = await fetch(`${RESEND_URL}/emails`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${process.env.RESEND_API_KEY}`,

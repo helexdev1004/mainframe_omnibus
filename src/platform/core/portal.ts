@@ -417,6 +417,21 @@ export async function cancelBooking(ctx: Ctx, input: Input) {
         `Open the wave: ${ctx.siteUrl}/admin/?tab=waves&id=${row.id}`,
       ],
     );
+
+    // the whole team shares the booking: everyone is told (the one who
+    // cancelled, as a confirmation)
+    const team = await sql.all<UserRow>(
+      `select * from users where group_id = ? and status = 'active'`,
+      [user.group_id],
+    );
+    for (const member of team) {
+      await mailClient(sql, ctx, member, "teamCancelled", {
+        actor: fullName(user),
+        country: marketNameIn(row.market, member.locale),
+        month: monthYear(row.fieldwork_start, member.locale),
+        link: `${siteLink(ctx, member.locale, "portal/")}?view=wave&id=${row.id}`,
+      });
+    }
   });
   return waveFor(ctx.sql, ctx, user, row.id);
 }

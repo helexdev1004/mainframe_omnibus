@@ -383,6 +383,9 @@ export const platformDe: PlatformDictionary = {
       meetingCancelled: "Neuen Termin wählen",
       teamBooked: "Welle öffnen",
       cancelledByTeam: "Welle öffnen",
+      teamCancelled: "Welle öffnen",
+      waveCancelled: "Welle öffnen",
+      waveChanged: "Welle öffnen",
     },
     copyLink: "Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:",
     requestReceived: {
@@ -467,6 +470,29 @@ export const platformDe: PlatformDictionary = {
         "{note}",
         "Die Welle in Ihrem Portal: {link}",
         "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+      ],
+    },
+    teamCancelled: {
+      subject: "Buchung storniert: {country}, {month}",
+      body: [
+        "{actor} hat die Buchung Ihres Teams für die Omnibus-Welle im Markt {country} storniert. Die Fragen wurden zurückgezogen.",
+        "Solange die Welle offen ist, kann Ihr Team sie erneut buchen: {link}",
+      ],
+    },
+    waveCancelled: {
+      subject: "Welle abgesagt: {country}, {month}",
+      body: [
+        "Die Omnibus-Welle im Markt {country} wurde abgesagt. Die Buchung Ihres Teams findet daher nicht statt.",
+        "Die Welle in Ihrem Portal: {link}",
+        "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+      ],
+    },
+    waveChanged: {
+      subject: "Neue Termine: {country}, {month}",
+      body: [
+        "Die Termine der Omnibus-Welle im Markt {country}, die Ihr Team gebucht hat, haben sich geändert.",
+        "Fragen bis: {due}\nFeldarbeit: {fieldwork}\nErgebnisse: {delivery}",
+        "Die Welle in Ihrem Portal: {link}",
       ],
     },
   },

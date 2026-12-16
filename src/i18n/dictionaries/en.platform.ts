@@ -417,6 +417,9 @@ export const platformEn = {
       meetingCancelled: "Choose another time",
       teamBooked: "Open the wave",
       cancelledByTeam: "Open the wave",
+      teamCancelled: "Open the wave",
+      waveCancelled: "Open the wave",
+      waveChanged: "Open the wave",
     },
     copyLink: "If the button does not work, copy this link into your browser:",
     requestReceived: {
@@ -502,6 +505,32 @@ export const platformEn = {
         "{note}",
         "See the wave in your portal: {link}",
         "If you have any questions about this, simply reply to this email.",
+      ],
+    },
+    // someone in the team cancelled its booking; everyone in the team is told
+    teamCancelled: {
+      subject: "Booking cancelled: {country}, {month}",
+      body: [
+        "{actor} cancelled your team’s booking of the omnibus wave in {country}. Its questions have been withdrawn.",
+        "Your team can book the wave again while it is open: {link}",
+      ],
+    },
+    // the mainframe team called a booked wave off
+    waveCancelled: {
+      subject: "Wave cancelled: {country}, {month}",
+      body: [
+        "The omnibus wave in {country} has been cancelled, so your team’s booking will not go ahead.",
+        "See the wave in your portal: {link}",
+        "If you have any questions about this, simply reply to this email.",
+      ],
+    },
+    // the dates of a booked wave moved
+    waveChanged: {
+      subject: "New dates: {country}, {month}",
+      body: [
+        "The dates of the omnibus wave in {country} that your team booked have changed.",
+        "Questions due: {due}\nFieldwork: {fieldwork}\nResults: {delivery}",
+        "See the wave in your portal: {link}",
       ],
     },
   },

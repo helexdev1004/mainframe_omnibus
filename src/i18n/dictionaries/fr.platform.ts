@@ -393,6 +393,9 @@ export const platformFr: PlatformDictionary = {
       meetingCancelled: "Choisir un autre créneau",
       teamBooked: "Ouvrir la vague",
       cancelledByTeam: "Ouvrir la vague",
+      teamCancelled: "Ouvrir la vague",
+      waveCancelled: "Ouvrir la vague",
+      waveChanged: "Ouvrir la vague",
     },
     copyLink: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
     requestReceived: {
@@ -477,6 +480,29 @@ export const platformFr: PlatformDictionary = {
         "{note}",
         "Voir la vague dans votre espace : {link}",
         "Pour toute question, répondez simplement à cet e-mail.",
+      ],
+    },
+    teamCancelled: {
+      subject: "Réservation annulée : {country}, {month}",
+      body: [
+        "{actor} a annulé la réservation de votre équipe pour la vague omnibus ({country}). Ses questions ont été retirées.",
+        "Votre équipe peut réserver à nouveau la vague tant qu’elle est ouverte : {link}",
+      ],
+    },
+    waveCancelled: {
+      subject: "Vague annulée : {country}, {month}",
+      body: [
+        "La vague omnibus ({country}) a été annulée : la réservation de votre équipe n’aura donc pas lieu.",
+        "Voir la vague dans votre espace : {link}",
+        "Pour toute question, répondez simplement à cet e-mail.",
+      ],
+    },
+    waveChanged: {
+      subject: "Nouvelles dates : {country}, {month}",
+      body: [
+        "Les dates de la vague omnibus ({country}) réservée par votre équipe ont changé.",
+        "Questions avant le : {due}\nTerrain : {fieldwork}\nRésultats : {delivery}",
+        "Voir la vague dans votre espace : {link}",
       ],
     },
   },

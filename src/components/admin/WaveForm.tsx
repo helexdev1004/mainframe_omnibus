@@ -148,8 +148,17 @@ export default function WaveForm({
     setFields({});
     try {
       if (wave) {
-        await api("POST /admin/waves/update", { id: wave.id, ...body, languages: form.languages });
-        onSaved("The wave is saved.");
+        // cancelling a booked wave, or moving its dates, emails the teams that booked it
+        const { emailed } = await api<{ emailed: number }>("POST /admin/waves/update", {
+          id: wave.id,
+          ...body,
+          languages: form.languages,
+        });
+        onSaved(
+          emailed
+            ? `The wave is saved. ${emailed} ${emailed === 1 ? "person" : "people"} who booked it ${emailed === 1 ? "was" : "were"} emailed.`
+            : "The wave is saved.",
+        );
       } else {
         const { ids } = await api<{ ids: string[] }>("POST /admin/waves/create", { markets: form.markets, ...body });
         onSaved(`Waves created: ${ids.length}`);
@@ -221,7 +230,11 @@ export default function WaveForm({
           label="Status"
           value={form.status}
           onChange={(event) => set("status", event.target.value as WaveStatus)}
-          hint="Only published waves are shown to clients and can be booked."
+          hint={
+            wave
+              ? "Only published waves are shown to clients and can be booked. If this wave is booked, the clients who booked it are emailed when you cancel it or change its dates."
+              : "Only published waves are shown to clients and can be booked."
+          }
         >
           <option value="published">Published</option>
           <option value="draft">Draft</option>

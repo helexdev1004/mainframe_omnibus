@@ -10,7 +10,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import initSqlJs from "sql.js";
-import { getDictionary } from "../src/i18n";
+import { fill, getDictionary } from "../src/i18n";
+import { LOCALES } from "../src/i18n/config";
 import type { Ctx } from "../src/platform/core/context";
 import { addDays, phaseOf, todayIn } from "../src/platform/core/dates";
 import { breakdown, DEFAULT_TERMS, priceOfQuestion, totalFor } from "../src/platform/core/pricing";
@@ -117,6 +118,32 @@ describe("the designed emails", () => {
     assert.match(html, /<a href="https:\/\/example\.test\/admin\/\?tab=requests&amp;x=1"[^>]*>Review the request&nbsp;&rarr;<\/a>/);
   });
 
+  test("every client email, in every language, fills all its blanks and has a button for its link", () => {
+    const values = {
+      name: "Anna", company: "Acme", link: "https://example.test/x", days: "7", country: "Germany",
+      month: "January 2027", count: "3", price: "470.00 €", date: "18 January 2027", when: "18 January 2027, 10:00",
+      how: "We will call you.", actor: "Marc Dubois", note: "", due: "4 May 2027",
+      fieldwork: "10 May 2027 – 19 May 2027", delivery: "26 May 2027",
+    };
+    for (const locale of LOCALES) {
+      const copy = getDictionary(locale).emails;
+      const buttons = copy.buttons as Record<string, string>;
+      for (const [name, template] of Object.entries(copy)) {
+        if (!template || typeof template !== "object" || !("subject" in template)) continue;
+        const where = `${locale} ${name}`;
+        const subject = fill(template.subject, values);
+        const paragraphs = template.body.map((paragraph) => fill(paragraph, values)).filter((text) => text.trim());
+        assert.doesNotMatch([subject, ...paragraphs].join("\n"), /\{\w+\}/, where);
+        const html = emailHtml({ lang: locale, subject, paragraphs, signature: copy.signature, button: buttons[name], copyLink: copy.copyLink, tagline: "t", siteUrl: "https://example.test" });
+        assert.doesNotMatch(html, /\{\w+\}/, where);
+        if (template.body.some((paragraph) => paragraph.includes("{link}"))) {
+          assert.ok(buttons[name], `${where}: a button label`);
+          assert.ok(html.includes(`${buttons[name].replace(/&/g, "&amp;")}&nbsp;&rarr;`), `${where}: the button`);
+        }
+      }
+    }
+  });
+
   test("lines of facts become a table, and what people typed cannot add markup", () => {
     assert.match(html, />Company<\/td>\s*<td[^>]*>Eve &amp; Co<\/td>/);
     assert.ok(!html.includes("<script>") && !html.includes("<b>Eve"));
@@ -214,8 +241,8 @@ for (const [name, open] of Object.entries(databases)) {
       return session.secret;
     };
     const lastEmail = async (to: string) => {
-      const [email] = await sql.all<{ subject: string; body: string }>(
-        `select subject, body from emails where to_addr = ? order by rowid desc limit 1`,
+      const [email] = await sql.all<{ subject: string; body: string; kind: string }>(
+        `select subject, body, kind from emails where to_addr = ? order by rowid desc limit 1`,
         [to],
       );
       return email;
@@ -409,6 +436,8 @@ for (const [name, open] of Object.entries(databases)) {
       await everyone();
       const { data: cancelled } = await call<PortalWave>(sofia, "POST /portal/booking/cancel", { waveId: free.id });
       assert.equal(cancelled.booking, null);
+      // the whole team is told (Sofia too, as a confirmation)
+      assert.equal((await lastEmail("sofia.rossi@heliomobility.it")).kind, "teamCancelled");
       // and the wave can be booked again afterwards
       const { data: again } = await call<PortalWave>(sofia, "POST /portal/book", { waveId: free.id, languageConfirmed: true, questions: [question] });
       assert.equal(again.booking?.questions.length, 1);
@@ -545,6 +574,20 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(detail.wave.basePriceCents, 99_000);
       assert.equal(detail.bookings[0].totalCents, 50_000);
       assert.equal(detail.bookings[0].group.name, "Northwind Foods");
+      // a price change tells nobody; moved dates and a called-off wave tell the team
+      const annaEmail = "anna.keller@northwind-foods.de";
+      assert.notEqual((await lastEmail(annaEmail)).kind, "waveChanged");
+      const moved = { ...dates, questionsDue: "2027-05-04" };
+      const { data: update } = await call<{ emailed: number }>(admin, "POST /admin/waves/update", { id: created.ids[1], ...terms, ...moved, status: "published", basePriceCents: 99_000 });
+      assert.ok(update.emailed >= 1);
+      const newDates = await lastEmail(annaEmail);
+      assert.equal(newDates.kind, "waveChanged");
+      assert.match(newDates.body, /Questions due: 4 May 2027\nFieldwork: 10 May 2027 – 19 May 2027\nResults: 26 May 2027/);
+      await call(admin, "POST /admin/waves/update", { id: created.ids[1], ...terms, ...moved, status: "cancelled", basePriceCents: 99_000 });
+      assert.equal((await lastEmail(annaEmail)).kind, "waveCancelled");
+      // published again, with the same dates: nobody is written to
+      await call(admin, "POST /admin/waves/update", { id: created.ids[1], ...terms, ...moved, status: "published", basePriceCents: 99_000 });
+      assert.equal((await lastEmail(annaEmail)).kind, "waveCancelled");
 
       // a booked wave cannot be deleted; an unbooked one can
       await fails("waveBooked", call(admin, "POST /admin/waves/delete", { id: created.ids[1] }));

@@ -391,6 +391,9 @@ export const platformIt: PlatformDictionary = {
       meetingCancelled: "Scegli un altro orario",
       teamBooked: "Apri la rilevazione",
       cancelledByTeam: "Apri la rilevazione",
+      teamCancelled: "Apri la rilevazione",
+      waveCancelled: "Apri la rilevazione",
+      waveChanged: "Apri la rilevazione",
     },
     copyLink: "Se il pulsante non funziona, copia questo link nel browser:",
     requestReceived: {
@@ -475,6 +478,29 @@ export const platformIt: PlatformDictionary = {
         "{note}",
         "Vedi la rilevazione nel tuo portale: {link}",
         "Per qualsiasi domanda, rispondi semplicemente a questa email.",
+      ],
+    },
+    teamCancelled: {
+      subject: "Prenotazione annullata: {country}, {month}",
+      body: [
+        "{actor} ha annullato la prenotazione del tuo team per la rilevazione omnibus ({country}). Le sue domande sono state ritirate.",
+        "Il tuo team può prenotare di nuovo la rilevazione finché è aperta: {link}",
+      ],
+    },
+    waveCancelled: {
+      subject: "Rilevazione annullata: {country}, {month}",
+      body: [
+        "La rilevazione omnibus ({country}) è stata annullata: la prenotazione del tuo team quindi non avrà luogo.",
+        "Vedi la rilevazione nel tuo portale: {link}",
+        "Per qualsiasi domanda, rispondi semplicemente a questa email.",
+      ],
+    },
+    waveChanged: {
+      subject: "Nuove date: {country}, {month}",
+      body: [
+        "Le date della rilevazione omnibus ({country}) prenotata dal tuo team sono cambiate.",
+        "Domande entro: {due}\nFieldwork: {fieldwork}\nRisultati: {delivery}",
+        "Vedi la rilevazione nel tuo portale: {link}",
       ],
     },
   },

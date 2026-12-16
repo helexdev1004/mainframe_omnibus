@@ -388,6 +388,9 @@ export const platformPl: PlatformDictionary = {
       meetingCancelled: "Wybierz inny termin",
       teamBooked: "Otwórz falę",
       cancelledByTeam: "Otwórz falę",
+      teamCancelled: "Otwórz falę",
+      waveCancelled: "Otwórz falę",
+      waveChanged: "Otwórz falę",
     },
     copyLink: "Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:",
     requestReceived: {
@@ -472,6 +475,29 @@ export const platformPl: PlatformDictionary = {
         "{note}",
         "Fala w Twoim portalu: {link}",
         "Jeśli masz pytania, po prostu odpowiedz na tę wiadomość.",
+      ],
+    },
+    teamCancelled: {
+      subject: "Rezerwacja anulowana: {country}, {month}",
+      body: [
+        "Rezerwacja fali omnibusa dla Twojego zespołu została anulowana. Anulował(a): {actor}. Rynek: {country}. Pytania zostały wycofane.",
+        "Twój zespół może ponownie zarezerwować falę, dopóki jest otwarta: {link}",
+      ],
+    },
+    waveCancelled: {
+      subject: "Fala odwołana: {country}, {month}",
+      body: [
+        "Fala omnibusa została odwołana. Rynek: {country}. Rezerwacja Twojego zespołu nie zostanie zrealizowana.",
+        "Fala w Twoim portalu: {link}",
+        "Jeśli masz pytania, po prostu odpowiedz na tę wiadomość.",
+      ],
+    },
+    waveChanged: {
+      subject: "Nowe terminy: {country}, {month}",
+      body: [
+        "Terminy fali omnibusa zarezerwowanej przez Twój zespół uległy zmianie. Rynek: {country}.",
+        "Pytania do: {due}\nBadanie terenowe: {fieldwork}\nWyniki: {delivery}",
+        "Fala w Twoim portalu: {link}",
       ],
     },
   },

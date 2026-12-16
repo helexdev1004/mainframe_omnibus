@@ -383,6 +383,9 @@ export const platformEs: PlatformDictionary = {
       meetingCancelled: "Elegir otra hora",
       teamBooked: "Abrir la oleada",
       cancelledByTeam: "Abrir la oleada",
+      teamCancelled: "Abrir la oleada",
+      waveCancelled: "Abrir la oleada",
+      waveChanged: "Abrir la oleada",
     },
     copyLink: "Si el botón no funciona, copia este enlace en tu navegador:",
     requestReceived: {
@@ -467,6 +470,29 @@ export const platformEs: PlatformDictionary = {
         "{note}",
         "Consulta la oleada en tu portal: {link}",
         "Si tienes alguna duda, simplemente responde a este correo.",
+      ],
+    },
+    teamCancelled: {
+      subject: "Reserva cancelada: {country}, {month}",
+      body: [
+        "{actor} ha cancelado la reserva de tu equipo de la oleada ómnibus en {country}. Sus preguntas se han retirado.",
+        "Tu equipo puede volver a reservar la oleada mientras esté abierta: {link}",
+      ],
+    },
+    waveCancelled: {
+      subject: "Oleada cancelada: {country}, {month}",
+      body: [
+        "La oleada ómnibus en {country} se ha cancelado, por lo que la reserva de tu equipo no se llevará a cabo.",
+        "Consulta la oleada en tu portal: {link}",
+        "Si tienes alguna duda, simplemente responde a este correo.",
+      ],
+    },
+    waveChanged: {
+      subject: "Nuevas fechas: {country}, {month}",
+      body: [
+        "Las fechas de la oleada ómnibus en {country} que reservó tu equipo han cambiado.",
+        "Preguntas hasta: {due}\nTrabajo de campo: {fieldwork}\nResultados: {delivery}",
+        "Consulta la oleada en tu portal: {link}",
       ],
     },
   },
