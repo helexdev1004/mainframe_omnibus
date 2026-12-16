@@ -115,6 +115,8 @@ export const pl: Dictionary = {
       northAmerica: "Ameryka Północna",
       southAmerica: "Ameryka Południowa",
       asiaPacific: "Azja i Pacyfik",
+      pause: "Wstrzymaj przegląd regionów",
+      play: "Wznów przegląd regionów",
     },
   },
   why: {

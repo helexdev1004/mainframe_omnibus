@@ -196,7 +196,7 @@ Animations that finish (`.reveal`, `.fade-up`) leave no transform or `will-chang
 
 The markets the omnibus runs in are listed once, at the top of `scripts/generate-geo.mjs`, grouped in four areas: Europe (29 markets), North America (Canada, United States, Mexico), South America (Brazil, Argentina, Colombia, Peru, Chile) and Asia & APAC (Australia, India, Japan, South Korea, Malaysia, Vietnam, Thailand, Indonesia). That list produces everything market-related in `src/data`:
 - the highlighted dots on the globe;
-- one dot map per area (`regions.json`), which the Markets section switches between, with each area's markets listed beside it;
+- one dot map per area (`regions.json`), which the Markets section switches between, with each area's markets listed beside it. The section tours the areas by itself – a few markets in each, then the next area (timings at the top of `src/components/Markets.tsx`) – and holds while someone points at the list, or with its pause button;
 - the market list (`markets.json`), with each market's area;
 - the country shapes on the wave cards;
 - the markets an admin can create waves in.

@@ -113,6 +113,8 @@ export const es: Dictionary = {
       northAmerica: "Norteamérica",
       southAmerica: "Sudamérica",
       asiaPacific: "Asia-Pacífico",
+      pause: "Pausar el recorrido por las regiones",
+      play: "Reanudar el recorrido por las regiones",
     },
   },
   why: {

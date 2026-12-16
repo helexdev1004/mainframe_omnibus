@@ -113,6 +113,8 @@ export const tr: Dictionary = {
       northAmerica: "Kuzey Amerika",
       southAmerica: "Güney Amerika",
       asiaPacific: "Asya-Pasifik",
+      pause: "Bölge turunu duraklatın",
+      play: "Bölge turunu sürdürün",
     },
   },
   why: {

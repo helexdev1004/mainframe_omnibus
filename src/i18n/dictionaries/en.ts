@@ -120,6 +120,9 @@ export const en = {
       northAmerica: "North America",
       southAmerica: "South America",
       asiaPacific: "Asia & APAC",
+      // the section tours the areas by itself; this button stops and resumes it
+      pause: "Pause the tour of the areas",
+      play: "Resume the tour of the areas",
     },
   },
   why: {

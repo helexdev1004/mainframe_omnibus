@@ -490,6 +490,113 @@
     color: #141414;
   }
 
+  /* The tour (Markets.tsx): in the current area's button, a thin bar fills
+     until the next area comes; Markets.tsx sets its scale. */
+  .markets-area {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .markets-area-bar {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 5px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgb(20 20 20 / 0.45);
+    transform: scaleX(0);
+    transform-origin: left;
+    opacity: 0;
+  }
+
+  .markets-area[aria-selected="true"] .markets-area-bar {
+    opacity: 1;
+  }
+
+  .markets-play {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.2);
+    color: rgb(255 255 255 / 0.8);
+    transition:
+      border-color 0.25s,
+      color 0.25s;
+  }
+
+  .markets-play:hover {
+    border-color: var(--color-sun);
+    color: var(--color-sun);
+  }
+
+  .markets-play:focus-visible {
+    border-radius: 50%;
+  }
+
+  /* The maps of two areas cross-fade in the same place. */
+  .markets-map {
+    grid-area: 1 / 1;
+  }
+
+  .markets-map[data-state="in"] {
+    animation: markets-map-in 0.9s var(--ease-out-expo) backwards;
+  }
+
+  .markets-map[data-state="out"] {
+    animation: markets-map-out 0.65s ease forwards;
+    pointer-events: none;
+  }
+
+  /* Every area's list in the same grid cell: only the current one shows,
+     its markets coming in one after another. */
+  .markets-list {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 8px;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.3s ease,
+      visibility 0s linear 0.3s;
+  }
+
+  .markets-list[data-shown] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s ease 0.1s;
+  }
+
+  .markets-list[data-shown] > li {
+    animation: markets-chip-in 0.55s var(--ease-out-expo) backwards;
+    animation-delay: calc(0.08s + var(--i, 0) * 16ms);
+  }
+
+  @keyframes markets-map-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+
+  @keyframes markets-map-out {
+    to {
+      opacity: 0;
+      transform: scale(1.02);
+    }
+  }
+
+  @keyframes markets-chip-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
   .markets-list-label::after {
     content: "";
     flex: 1;
@@ -510,6 +617,15 @@
     transition: none;
     opacity: 1;
     transform: none;
+  }
+
+  .markets-map,
+  .markets-list[data-shown] > li {
+    animation: none;
+  }
+
+  .markets-map[data-state="out"] {
+    display: none;
   }
 
   html[data-gfx="full"] .wave-layer,

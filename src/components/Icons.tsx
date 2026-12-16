@@ -57,6 +57,14 @@ export const Play = (p: IconProps) => (
   </Icon>
 );
 
+/** Two solid bars. */
+export const Pause = (p: IconProps) => (
+  <Icon fill="currentColor" stroke="none" {...p}>
+    <rect x="6" y="5" width="4" height="14" rx="1.2" />
+    <rect x="14" y="5" width="4" height="14" rx="1.2" />
+  </Icon>
+);
+
 export const People = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="12" cy="8.2" r="3" />
