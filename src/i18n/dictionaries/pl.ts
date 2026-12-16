@@ -38,6 +38,12 @@ export const pl: Dictionary = {
       ["Próba", "reprezentatywna"],
     ],
     drag: "Przeciągnij globus, aby odkrywać",
+    video: {
+      watch: "Obejrzyj prezentację",
+      detail: "3 minuty · po angielsku",
+      title: "Film o Hello! Omnibus",
+      close: "Zamknij film",
+    },
   },
   waves: {
     title: "Nadchodzące fale omnibusa",

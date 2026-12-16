@@ -2,6 +2,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 import GlobeCanvas from "./globe/GlobeCanvas";
 import HeroWaves from "./HeroWaves";
 import { ArrowRight, DragArrows, People, Rosette } from "./Icons";
+import IntroVideo from "./IntroVideo";
 import NextWaveBadge from "./NextWaveBadge";
 
 const delay = (seconds: number) => ({ "--d": `${seconds}s` }) as React.CSSProperties;
@@ -84,6 +85,7 @@ export default function Hero({
             <a href={meetingHref} className="btn btn-ghost h-[54px] px-7 text-[16px]">
               {t.meeting}
             </a>
+            <IntroVideo t={t.video} />
           </div>
 
           <dl

@@ -36,6 +36,12 @@ export const tr: Dictionary = {
       ["Ulusal", "temsiliyet"],
     ],
     drag: "Keşfetmek için küreyi sürükleyin",
+    video: {
+      watch: "Tanıtımı izleyin",
+      detail: "3 dakika · İngilizce",
+      title: "Hello! Omnibus tanıtım videosu",
+      close: "Videoyu kapatın",
+    },
   },
   waves: {
     title: "Yaklaşan omnibus dalgaları",

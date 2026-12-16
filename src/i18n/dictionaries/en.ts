@@ -40,6 +40,13 @@ export const en = {
       ["Nationally", "representative"],
     ],
     drag: "Drag the globe to explore",
+    // The intro video is in English: other languages say so in `detail`.
+    video: {
+      watch: "Watch the intro",
+      detail: "3-minute video",
+      title: "Hello! Omnibus intro video",
+      close: "Close the video",
+    },
   },
   waves: {
     title: "Upcoming omnibus waves",

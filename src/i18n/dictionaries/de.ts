@@ -36,6 +36,12 @@ export const de: Dictionary = {
       ["National", "repräsentativ"],
     ],
     drag: "Globus ziehen und erkunden",
+    video: {
+      watch: "Intro ansehen",
+      detail: "3 Minuten · auf Englisch",
+      title: "Einführungsvideo zu Hello! Omnibus",
+      close: "Video schließen",
+    },
   },
   waves: {
     title: "Kommende Omnibus-Wellen",

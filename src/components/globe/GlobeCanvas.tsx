@@ -24,6 +24,7 @@ import {
   type GlobeFrame,
   type GlobeRenderer,
 } from "./config";
+import { OVERLAY_EVENT } from "../overlay";
 import { bakePlate } from "./plate";
 import { createCanvasRenderer } from "./renderCanvas2d";
 
@@ -407,8 +408,9 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
     }
   };
 
+  let covered = false; // by a popup (see overlay.ts)
   const start = () => {
-    if (running || !inView || document.hidden || disposed) return;
+    if (running || !inView || covered || document.hidden || disposed) return;
     running = true;
     previous = performance.now();
     frameId = requestAnimationFrame(tick);
@@ -426,6 +428,12 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
   viewObserver.observe(wrap);
   const onVisibility = () => (document.hidden ? stop() : start());
   document.addEventListener("visibilitychange", onVisibility);
+  const onOverlay = (event: Event) => {
+    covered = (event as CustomEvent<boolean>).detail;
+    if (covered) stop();
+    else start();
+  };
+  window.addEventListener(OVERLAY_EVENT, onOverlay);
 
   // Pick the renderer. three.js is only downloaded when a GPU will use it.
   if (hardware) {
@@ -451,6 +459,7 @@ function createGlobe(wrap: HTMLDivElement, onReady: () => void) {
     viewObserver.disconnect();
     resizeObserver.disconnect();
     document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener(OVERLAY_EVENT, onOverlay);
     window.removeEventListener("pointermove", onWindowPointer);
     wrap.removeEventListener("pointerdown", onPointerDown);
     wrap.removeEventListener("pointermove", onPointerMove);

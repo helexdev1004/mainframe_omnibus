@@ -37,6 +37,12 @@ export const fr: Dictionary = {
       ["Représentativité", "nationale"],
     ],
     drag: "Faites pivoter le globe",
+    video: {
+      watch: "Voir la présentation",
+      detail: "3 minutes · en anglais",
+      title: "Vidéo de présentation de Hello! Omnibus",
+      close: "Fermer la vidéo",
+    },
   },
   waves: {
     title: "Prochaines vagues omnibus",

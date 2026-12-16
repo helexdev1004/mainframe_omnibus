@@ -50,6 +50,13 @@ export const Close = (p: IconProps) => (
   </Icon>
 );
 
+/** A solid play triangle, nudged right so it looks centred in a circle. */
+export const Play = (p: IconProps) => (
+  <Icon fill="currentColor" stroke="none" {...p}>
+    <path d="M8.5 5.3v13.4a1 1 0 0 0 1.53.85l10.3-6.7a1 1 0 0 0 0-1.7l-10.3-6.7a1 1 0 0 0-1.53.85z" />
+  </Icon>
+);
+
 export const People = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="12" cy="8.2" r="3" />

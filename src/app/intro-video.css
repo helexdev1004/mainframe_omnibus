@@ -1,0 +1,285 @@
+/* ------------------------------------------------------------------ */
+/* The intro video: the button in the hero and its popup               */
+/* (src/components/IntroVideo.tsx)                                     */
+/* ------------------------------------------------------------------ */
+
+/* The button: a round still from the video with a play badge, a slow pulse
+   around it, and two lines of text. As tall as the hero's buttons. */
+.intro-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  padding-right: 6px;
+  border-radius: 999px;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.intro-trigger:focus-visible {
+  border-radius: 999px;
+  outline-offset: 4px;
+}
+
+.intro-trigger-thumb {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+}
+
+.intro-trigger-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow:
+    0 0 0 2px var(--color-sun),
+    0 10px 28px -8px rgb(0 0 0 / 0.7);
+  transition: transform 0.5s var(--ease-out-expo);
+}
+
+/* the pulse: a yellow ring that widens and fades, every few seconds */
+.intro-trigger-thumb::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--color-sun);
+  opacity: 0;
+  animation: intro-pulse 2.8s var(--ease-out-expo) 1.6s infinite;
+  pointer-events: none;
+}
+
+.intro-trigger-play {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-sun);
+  color: #111;
+  box-shadow:
+    0 0 0 3px #111,
+    0 4px 12px rgb(0 0 0 / 0.45);
+  transition:
+    transform 0.5s var(--ease-out-expo),
+    background-color 0.3s ease;
+}
+
+.intro-trigger:hover .intro-trigger-thumb img {
+  transform: scale(1.05);
+}
+
+.intro-trigger:hover .intro-trigger-play {
+  transform: scale(1.14);
+  background: #fff04d;
+}
+
+.intro-trigger-text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.25;
+}
+
+.intro-trigger-label {
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.3s ease;
+}
+
+.intro-trigger:hover .intro-trigger-label {
+  text-decoration-color: var(--color-sun);
+}
+
+.intro-trigger-detail {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.6);
+}
+
+@keyframes intro-pulse {
+  0% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+/* The popup: the whole viewport, dark, with the video in the middle at its
+   own shape (portrait 9:16) and as tall as the screen allows. A click
+   anywhere beside the video closes it, as do the button and Escape. */
+.intro-modal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  overflow: hidden;
+}
+
+.intro-modal[open] {
+  display: grid;
+  place-items: center;
+  animation: intro-fade 0.3s ease;
+}
+
+.intro-modal::backdrop {
+  background: rgb(6 6 7 / 0.9);
+}
+
+html[data-gfx="full"] .intro-modal::backdrop {
+  background: rgb(6 6 7 / 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+.intro-modal[open]::backdrop {
+  animation: intro-fade 0.3s ease;
+}
+
+/* the page behind stays put while the popup is open */
+html:has(.intro-modal[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.intro-modal-frame {
+  position: relative;
+  height: min(88svh, 880px, calc((100vw - 32px) * 16 / 9));
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #000;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.1),
+    0 40px 120px -24px rgb(0 0 0 / 0.9),
+    0 0 90px -30px rgb(255 229 0 / 0.35);
+  animation: intro-rise 0.55s var(--ease-out-expo);
+}
+
+/* the still underneath, with a spinner, until the player has loaded */
+.intro-modal-frame > img {
+  object-fit: cover;
+}
+
+.intro-modal-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  border: 3px solid rgb(255 255 255 / 0.22);
+  border-top-color: var(--color-sun);
+  animation: intro-spin 0.9s linear infinite;
+  transition: opacity 0.3s ease;
+}
+
+.intro-modal-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.intro-modal-frame[data-loaded] iframe {
+  opacity: 1;
+}
+
+.intro-modal-frame[data-loaded] .intro-modal-spinner {
+  opacity: 0;
+}
+
+.intro-modal-close {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.intro-modal-close:hover {
+  border-color: var(--color-sun);
+  background: var(--color-sun);
+  color: #111;
+}
+
+.intro-modal-close:focus-visible {
+  border-radius: 50%;
+}
+
+@media (min-width: 1024px) {
+  .intro-modal-close {
+    top: 28px;
+    right: 32px;
+  }
+}
+
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+
+@keyframes intro-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-trigger-thumb::before,
+  .intro-modal[open],
+  .intro-modal[open]::backdrop,
+  .intro-modal-frame {
+    animation: none;
+  }
+
+  .intro-modal-spinner {
+    animation-duration: 2.4s;
+  }
+}

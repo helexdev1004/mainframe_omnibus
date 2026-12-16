@@ -180,6 +180,12 @@ The glass sphere and its glow never change as the globe turns, so `plate.ts` ren
 
 `config.ts` holds what both renderers share: camera, hub cities and routes, the look of a flight (`ARC_STYLE`), orbit rings and timings. The maths in `shaders.ts` and `renderCanvas2d.ts` mirror each other, so a visual change needs making in both.
 
+## The intro video
+
+"Watch the intro" in the hero opens the intro video in a popup (`src/components/IntroVideo.tsx`, styles in `src/app/intro-video.css`). The video is hosted on Cloudinary (cloud `uyz19emc`, public ID `website_intro_optimized`) and plays in Cloudinary's embedded player, in the site's colours and without its logo. Nothing of it loads with the page: the player is added when the popup opens and removed when it closes, and the globe pauses meanwhile.
+
+The round thumbnail and the poster are stills from the video, kept in `public/video/`. To use another video, change the public ID in `IntroVideo.tsx`, replace those two stills (same names and sizes: 176×176 and 540×960 WebP), and update the length and language note in the dictionaries (`hero.video`).
+
 ## Keeping it sharp
 
 Text is never placed on a rotated or perspective-transformed element: browsers rasterise such elements and resample them, which leaves text soft, most visibly on machines without a GPU. The 3D artwork in "How it works" is therefore vector SVG, drawn with the small isometric kit in `src/components/iso.tsx`, and the country shapes in "Upcoming waves" are SVG dots built from `src/data/market-shapes.json`.
