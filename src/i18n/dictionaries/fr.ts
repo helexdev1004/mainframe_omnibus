@@ -61,28 +61,7 @@ export const fr: Dictionary = {
   },
   how: {
     eyebrow: "Comment ça marche",
-    title: "De la question à l’insight, en quelques étapes simples.",
-    step: "Étape",
-    steps: [
-      {
-        title: "Rédigez vos questions",
-        body: "Dites-nous ce que vous souhaitez apprendre des consommateurs.",
-      },
-      {
-        title: "Nous réalisons le terrain",
-        body: "Nous intégrons vos questions à notre omnibus, avec 1 000 interviews par marché.",
-      },
-      {
-        title: "Obtenez des insights actionnables",
-        body: "Recevez rapidement des résultats fiables et représentatifs au niveau national.",
-      },
-    ],
-    chipInterviews: "1 000 interviews",
-    chipInsight: "Insight clé",
-  },
-  start: {
-    eyebrow: "Pour commencer",
-    title: "Votre première vague en trois étapes.",
+    title: "De la demande à l’insight, en six étapes.",
     steps: [
       {
         title: "Demandez un accès",
@@ -94,7 +73,19 @@ export const fr: Dictionary = {
       },
       {
         title: "Réservez vos vagues",
-        body: "Connectez-vous, choisissez vos marchés et envoyez-nous vos questions.",
+        body: "Connectez-vous et choisissez les marchés et les mois qu’il vous faut.",
+      },
+      {
+        title: "Envoyez vos questions",
+        body: "Saisissez-les dans votre espace avant la date limite de la vague.",
+      },
+      {
+        title: "Nous réalisons le terrain",
+        body: "Nous intégrons vos questions à notre omnibus, avec 1 000 interviews par marché.",
+      },
+      {
+        title: "Obtenez des insights actionnables",
+        body: "Recevez rapidement des résultats fiables et représentatifs au niveau national.",
       },
     ],
     cta: "Demander un accès",

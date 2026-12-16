@@ -57,7 +57,6 @@ export default function HomePage({ locale }: { locale: Locale }) {
         />
         <HowItWorks
           t={t.how}
-          start={t.start}
           registerHref={pageHref(locale, "register")}
           loginHref={pageHref(locale, "login")}
         />

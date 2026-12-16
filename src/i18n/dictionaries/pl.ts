@@ -62,28 +62,7 @@ export const pl: Dictionary = {
   },
   how: {
     eyebrow: "Jak to działa",
-    title: "Od pytania do insightu w kilku prostych krokach.",
-    step: "Krok",
-    steps: [
-      {
-        title: "Napisz swoje pytania",
-        body: "Powiedz nam, czego chcesz się dowiedzieć od konsumentów.",
-      },
-      {
-        title: "My realizujemy badanie",
-        body: "Zadajemy Twoje pytania w naszym omnibusie – 1000 wywiadów na każdym rynku.",
-      },
-      {
-        title: "Otrzymaj praktyczne insighty",
-        body: "Szybko otrzymujesz wiarygodne, reprezentatywne wyniki.",
-      },
-    ],
-    chipInterviews: "1000 wywiadów",
-    chipInsight: "Kluczowy insight",
-  },
-  start: {
-    eyebrow: "Jak zacząć",
-    title: "Pierwsza fala w trzech krokach.",
+    title: "Od prośby o dostęp do insightu w sześciu krokach.",
     steps: [
       {
         title: "Poproś o dostęp",
@@ -95,7 +74,19 @@ export const pl: Dictionary = {
       },
       {
         title: "Rezerwuj fale",
-        body: "Zaloguj się, wybierz rynki i wyślij nam swoje pytania.",
+        body: "Zaloguj się i wybierz rynki oraz miesiące, których potrzebujesz.",
+      },
+      {
+        title: "Wyślij pytania",
+        body: "Dodaj je w swoim portalu przed terminem danej fali.",
+      },
+      {
+        title: "My realizujemy badanie",
+        body: "Zadajemy Twoje pytania w naszym omnibusie – 1000 wywiadów na każdym rynku.",
+      },
+      {
+        title: "Otrzymaj praktyczne insighty",
+        body: "Szybko otrzymujesz wiarygodne, reprezentatywne wyniki.",
       },
     ],
     cta: "Poproś o dostęp",

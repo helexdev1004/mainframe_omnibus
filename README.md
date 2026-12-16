@@ -138,7 +138,7 @@ To add a language: add it to `LOCALES` and `LANGUAGES` in `config.ts`, add both 
 Things that keep long translations fitting:
 
 - The hero headline is written line by line in each dictionary; on desktop its size follows the longest line (`headlineFit` in `Hero.tsx`), so keep lines short.
-- Labels inside the "How it works" illustrations are sized to their text (`labelWidth` in `HowItWorks.tsx`).
+- "How it works" has six steps: one row from 1280px, two rows of three on tablets, a list on phones; keep the step titles short.
 - The header shows the full menu from 1280px; below that it uses the menu button.
 - Lists of waves lay themselves out by the width they are given (container queries in `platform.css`), not by the window's.
 
@@ -188,7 +188,7 @@ The round thumbnail and the poster are stills from the video, kept in `public/vi
 
 ## Keeping it sharp
 
-Text is never placed on a rotated or perspective-transformed element: browsers rasterise such elements and resample them, which leaves text soft, most visibly on machines without a GPU. The 3D artwork in "How it works" is therefore vector SVG, drawn with the small isometric kit in `src/components/iso.tsx`, and the country shapes in "Upcoming waves" are SVG dots built from `src/data/market-shapes.json`.
+Text is never placed on a rotated or perspective-transformed element: browsers rasterise such elements and resample them, which leaves text soft, most visibly on machines without a GPU. The country shapes in "Upcoming waves" are therefore SVG dots built from `src/data/market-shapes.json`.
 
 Animations that finish (`.reveal`, `.fade-up`) leave no transform or `will-change` behind, for the same reason. Form states (errors, focus) apply without transitions.
 

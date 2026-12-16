@@ -60,28 +60,7 @@ export const it: Dictionary = {
   },
   how: {
     eyebrow: "Come funziona",
-    title: "Dalla domanda all’insight, in pochi semplici passi.",
-    step: "Passo",
-    steps: [
-      {
-        title: "Scrivi le tue domande",
-        body: "Dicci cosa vuoi sapere dai consumatori.",
-      },
-      {
-        title: "Al fieldwork pensiamo noi",
-        body: "Inseriamo le tue domande nel nostro omnibus, con 1.000 interviste per mercato.",
-      },
-      {
-        title: "Ottieni insight concreti",
-        body: "Ricevi in tempi rapidi risultati affidabili e rappresentativi a livello nazionale.",
-      },
-    ],
-    chipInterviews: "1.000 interviste",
-    chipInsight: "Insight chiave",
-  },
-  start: {
-    eyebrow: "Per iniziare",
-    title: "La tua prima rilevazione, in tre passi.",
+    title: "Dalla richiesta all’insight, in sei passi.",
     steps: [
       {
         title: "Richiedi l’accesso",
@@ -93,7 +72,19 @@ export const it: Dictionary = {
       },
       {
         title: "Prenota le tue rilevazioni",
-        body: "Accedi, scegli i mercati e inviaci le tue domande.",
+        body: "Accedi e scegli i mercati e i mesi che ti servono.",
+      },
+      {
+        title: "Invia le tue domande",
+        body: "Inseriscile nel tuo portale prima della scadenza della rilevazione.",
+      },
+      {
+        title: "Al fieldwork pensiamo noi",
+        body: "Inseriamo le tue domande nel nostro omnibus, con 1.000 interviste per mercato.",
+      },
+      {
+        title: "Ottieni insight concreti",
+        body: "Ricevi in tempi rapidi risultati affidabili e rappresentativi a livello nazionale.",
       },
     ],
     cta: "Richiedi l’accesso",

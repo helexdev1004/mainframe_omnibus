@@ -64,31 +64,11 @@ export const en = {
     more: "More markets in {month}",
     moreHint: "See every wave this month",
   },
+  // How it works: the whole way from a first request for access to the
+  // results. Step 1 is the visitor's own; the button beside the heading does it.
   how: {
     eyebrow: "How it works",
-    title: "From question to insight, in a few simple steps.",
-    step: "Step",
-    steps: [
-      {
-        title: "Write your questions",
-        body: "Tell us what you want to learn from consumers.",
-      },
-      {
-        title: "We do the fieldwork",
-        body: "We run your questions in our omnibus, with 1,000 interviews per market.",
-      },
-      {
-        title: "Get actionable insights",
-        body: "Receive reliable, nationally representative results, fast.",
-      },
-    ],
-    chipInterviews: "1,000 interviews",
-    chipInsight: "Key insight",
-  },
-  // How a new client gets going, under "How it works". Step 1 is theirs.
-  start: {
-    eyebrow: "Getting started",
-    title: "Your first wave, in three steps.",
+    title: "From request to insight, in six steps.",
     steps: [
       {
         title: "Request access",
@@ -100,7 +80,19 @@ export const en = {
       },
       {
         title: "Book your waves",
-        body: "Log in, choose your markets and send us your questions.",
+        body: "Log in and choose the markets and months you need.",
+      },
+      {
+        title: "Send your questions",
+        body: "Add them in your portal before the wave’s deadline.",
+      },
+      {
+        title: "We do the fieldwork",
+        body: "We run your questions in our omnibus, with 1,000 interviews per market.",
+      },
+      {
+        title: "Get actionable insights",
+        body: "Receive reliable, nationally representative results, fast.",
       },
     ],
     cta: "Request access",

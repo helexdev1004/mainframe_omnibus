@@ -60,28 +60,7 @@ export const es: Dictionary = {
   },
   how: {
     eyebrow: "Cómo funciona",
-    title: "De la pregunta al insight, en unos sencillos pasos.",
-    step: "Paso",
-    steps: [
-      {
-        title: "Escribe tus preguntas",
-        body: "Cuéntanos qué quieres saber de los consumidores.",
-      },
-      {
-        title: "Hacemos el trabajo de campo",
-        body: "Incluimos tus preguntas en nuestro ómnibus, con 1000 entrevistas por mercado.",
-      },
-      {
-        title: "Obtén insights accionables",
-        body: "Recibe rápidamente resultados fiables y representativos a nivel nacional.",
-      },
-    ],
-    chipInterviews: "1000 entrevistas",
-    chipInsight: "Insight clave",
-  },
-  start: {
-    eyebrow: "Primeros pasos",
-    title: "Tu primera oleada, en tres pasos.",
+    title: "De la solicitud al insight, en seis pasos.",
     steps: [
       {
         title: "Solicita acceso",
@@ -93,7 +72,19 @@ export const es: Dictionary = {
       },
       {
         title: "Reserva tus oleadas",
-        body: "Inicia sesión, elige tus mercados y envíanos tus preguntas.",
+        body: "Inicia sesión y elige los mercados y los meses que necesitas.",
+      },
+      {
+        title: "Envía tus preguntas",
+        body: "Añádelas en tu portal antes de la fecha límite de la oleada.",
+      },
+      {
+        title: "Hacemos el trabajo de campo",
+        body: "Incluimos tus preguntas en nuestro ómnibus, con 1000 entrevistas por mercado.",
+      },
+      {
+        title: "Obtén insights accionables",
+        body: "Recibe rápidamente resultados fiables y representativos a nivel nacional.",
       },
     ],
     cta: "Solicitar acceso",

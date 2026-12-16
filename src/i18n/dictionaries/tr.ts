@@ -60,28 +60,7 @@ export const tr: Dictionary = {
   },
   how: {
     eyebrow: "Nasıl çalışır",
-    title: "Sorudan içgörüye, birkaç basit adımda.",
-    step: "Adım",
-    steps: [
-      {
-        title: "Sorularınızı yazın",
-        body: "Tüketicilerden ne öğrenmek istediğinizi bize söyleyin.",
-      },
-      {
-        title: "Saha çalışmasını biz yapalım",
-        body: "Sorularınızı omnibusumuzda, pazar başına 1.000 görüşmeyle yürütüyoruz.",
-      },
-      {
-        title: "Uygulanabilir içgörüler edinin",
-        body: "Güvenilir, ulusal temsili sonuçları hızla alın.",
-      },
-    ],
-    chipInterviews: "1.000 görüşme",
-    chipInsight: "Temel içgörü",
-  },
-  start: {
-    eyebrow: "Başlarken",
-    title: "Üç adımda ilk dalganız.",
+    title: "Talepten içgörüye, altı adımda.",
     steps: [
       {
         title: "Erişim talep edin",
@@ -93,7 +72,19 @@ export const tr: Dictionary = {
       },
       {
         title: "Dalgalarınızı ayırtın",
-        body: "Giriş yapın, pazarlarınızı seçin ve sorularınızı bize gönderin.",
+        body: "Giriş yapın ve ihtiyacınız olan pazarları ve ayları seçin.",
+      },
+      {
+        title: "Sorularınızı gönderin",
+        body: "Dalganın son tarihinden önce portalınıza ekleyin.",
+      },
+      {
+        title: "Saha çalışmasını biz yapalım",
+        body: "Sorularınızı omnibusumuzda, pazar başına 1.000 görüşmeyle yürütüyoruz.",
+      },
+      {
+        title: "Uygulanabilir içgörüler edinin",
+        body: "Güvenilir, ulusal temsili sonuçları hızla alın.",
       },
     ],
     cta: "Erişim talep edin",

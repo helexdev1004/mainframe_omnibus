@@ -1,12 +1,11 @@
 /* ==================================================================
-   How it works – a tour of three steps (src/components/StepTour.tsx):
-   the steps listed beside one large stage, where the current step's
-   isometric illustration shows and the others wait, faded out.
+   How it works (src/components/HowItWorks.tsx) – one dark panel: the
+   heading with the button for step 1, then the six steps from requesting
+   access to receiving the results, joined by a line.
 
-   Sharpness is the rule here. Text is never rotated, scaled or put in
-   perspective (that makes browsers resample it and go soft), and the 3D
-   artwork is vector SVG (src/components/iso.tsx), so it stays crisp while
-   its layers float.
+   Phones list the steps down the side of the line; tablets put them in
+   two rows of three; wide screens in one row. Step 1, the visitor's own,
+   is in yellow, and so is the stretch of line that leaves it.
    ================================================================== */
 
 .hiw {
@@ -26,260 +25,22 @@
   pointer-events: none;
 }
 
-/* ---- the tour: steps beside the stage; on phones the stage comes first ---- */
-.tour {
-  display: grid;
-  gap: 28px;
-}
-
-@media (min-width: 1024px) {
-  .tour {
-    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-    align-items: center;
-    gap: 64px;
-  }
-}
-
-.tour-steps {
-  display: grid;
-  gap: 4px;
-  order: 2;
-}
-
-@media (min-width: 1024px) {
-  .tour-steps {
-    order: 0;
-  }
-}
-
-.tour-step {
-  position: relative;
-  display: grid;
-  width: 100%;
-  padding: 18px 8px 18px 30px;
-  border-radius: 16px;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.4s ease;
-}
-
-.tour-step:hover {
-  background: rgb(255 255 255 / 0.55);
-}
-
-.tour-step[aria-current] {
-  background: #fff;
-  box-shadow:
-    0 1px 2px rgb(17 17 17 / 0.05),
-    0 18px 40px -26px rgb(70 58 0 / 0.38);
-}
-
-.tour-step:focus-visible {
-  border-radius: 16px;
-}
-
-/* the rail beside each step; the current one fills as the tour runs */
-.tour-rail {
-  position: absolute;
-  left: 12px;
-  top: 20px;
-  bottom: 20px;
-  width: 3px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: rgb(17 17 17 / 0.1);
-}
-
-.tour-rail-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: 3px;
-  background: var(--color-sun);
-  box-shadow: 0 0 10px rgb(255 229 0 / 0.6);
-  transform: scaleY(0);
-  transform-origin: top;
-  opacity: 0;
-}
-
-.tour-step[aria-current] .tour-rail-fill {
-  opacity: 1;
-}
-
-.tour-title {
-  margin-top: 6px;
-  font-size: clamp(19px, 1.7vw, 23px);
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  color: rgb(20 20 20 / 0.5);
-  transition: color 0.4s ease;
-}
-
-.tour-step:hover .tour-title,
-.tour-step[aria-current] .tour-title {
-  color: #141414;
-}
-
-/* the description opens under the current step only */
-.tour-body {
-  display: grid;
-  grid-template-rows: 0fr;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--color-stone);
-  opacity: 0;
-  transition:
-    grid-template-rows 0.55s var(--ease-out-expo),
-    opacity 0.4s ease;
-}
-
-.tour-body > span {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.tour-step[aria-current] .tour-body {
-  grid-template-rows: 1fr;
-  margin-top: 8px;
-  opacity: 1;
-}
-
-/* ---- the stage: the illustrations one over another ---- */
-.tour-stage {
-  position: relative;
-  display: grid;
-  height: clamp(280px, 62vw, 400px);
-  overflow: hidden;
-  border-radius: 28px;
-  background: radial-gradient(120% 100% at 18% 0%, #fff6ad 0%, #fdf3c4 34%, #f3efe2 100%);
-  box-shadow:
-    inset 0 0 0 1px rgb(17 17 17 / 0.05),
-    0 2px 4px rgb(17 17 17 / 0.04),
-    0 40px 70px -40px rgb(70 58 0 / 0.45);
-}
-
-@media (min-width: 1024px) {
-  .tour-stage {
-    height: clamp(400px, 36vw, 500px);
-    border-radius: 32px;
-  }
-}
-
-.tour-art {
-  position: relative;
-  grid-area: 1 / 1;
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 0.6s ease,
-    transform 0.8s var(--ease-out-expo);
-}
-
-.tour-art[data-active] {
-  opacity: 1;
-  transform: none;
-  transition-delay: 0.12s;
-}
-
-.tour-numeral {
-  position: absolute;
-  left: 26px;
-  top: 6px;
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 500;
-  font-size: clamp(110px, 12vw, 170px);
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: rgb(204 160 0 / 0.24);
-  user-select: none;
-}
-
-.hiw-art {
-  position: absolute;
-  inset: 6% 4%;
-  width: 92%;
-  height: 88%;
-}
-
-.hiw-chip-text {
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  font-weight: 700;
-}
-
-.hiw-tag-text {
-  font-family: var(--font-sans);
-  font-size: 8.5px;
-  font-weight: 800;
-}
-
-.hiw-step {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #8a8674;
-}
-
-.hiw-step::before {
-  content: "";
-  width: 18px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--color-sun);
-}
-
-/* ---- the illustration on show floats: its layers rise and settle, each
-   a little more than the one beneath (vector, so it stays sharp) ---- */
-.tour-art[data-active] .hiw-lift-1 {
-  animation: tour-float 5s ease-in-out infinite;
-  --lift: -4px;
-}
-
-.tour-art[data-active] .hiw-lift-2 {
-  animation: tour-float 5s ease-in-out 0.25s infinite;
-  --lift: -9px;
-}
-
-.tour-art[data-active] .hiw-lift-3 {
-  animation: tour-float 5s ease-in-out 0.5s infinite;
-  --lift: -13px;
-}
-
-@keyframes tour-float {
-  50% {
-    transform: translateY(var(--lift));
-  }
-}
-
-/* ==================================================================
-   Getting started (src/components/GetStarted.tsx) – a dark panel under
-   the cards: how a new client gets going, with the button for step 1.
-   Phones list the steps down the side of a line; wider screens put them
-   in a row, joined left to right. Step 1, the visitor's, is in yellow.
-   ================================================================== */
-
-.gs {
+.journey {
   --gap: 28px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: grid;
   gap: 40px;
-  padding: 36px 24px 34px;
+  padding: 36px 24px 36px;
   border-radius: 32px;
   background: linear-gradient(140deg, #1c1c1e 0%, #0d0d0e 72%);
   box-shadow:
     0 2px 4px rgb(17 17 17 / 0.08),
     0 40px 80px -40px rgb(40 30 0 / 0.6);
-  scroll-margin-top: 100px;
 }
 
-.gs-glow {
+.journey-glow {
   position: absolute;
   z-index: -1;
   right: -12%;
@@ -290,7 +51,12 @@
   pointer-events: none;
 }
 
-.gs-login {
+.journey-head {
+  display: grid;
+  gap: 28px;
+}
+
+.journey-login {
   font-weight: 700;
   color: #fff;
   text-decoration: underline;
@@ -300,16 +66,18 @@
   transition: color 0.3s ease;
 }
 
-.gs-login:hover {
+.journey-login:hover {
   color: var(--color-sun);
 }
 
-.gs-steps {
+.journey-steps {
   display: grid;
   gap: var(--gap);
+  padding-top: 36px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
 }
 
-.gs-step {
+.journey-step {
   position: relative;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
@@ -317,7 +85,7 @@
   align-content: start;
 }
 
-.gs-number {
+.journey-number {
   grid-row: span 2;
   display: grid;
   place-items: center;
@@ -331,14 +99,14 @@
   font-weight: 800;
 }
 
-.gs-step[data-first] .gs-number {
+.journey-step[data-first] .journey-number {
   border-color: var(--color-sun);
   background: var(--color-sun);
   color: #111;
   box-shadow: 0 0 0 6px rgb(255 229 0 / 0.14);
 }
 
-.gs-step-title {
+.journey-title {
   margin-top: 9px;
   font-size: 18px;
   font-weight: 700;
@@ -346,7 +114,7 @@
   color: #fff;
 }
 
-.gs-step-body {
+.journey-body {
   margin-top: 6px;
   font-size: 15px;
   line-height: 1.5;
@@ -354,7 +122,7 @@
 }
 
 /* the line to the next step: down the side on phones */
-.gs-step:not(:last-child)::after {
+.journey-step:not(:last-child)::after {
   content: "";
   position: absolute;
   left: 21px;
@@ -368,31 +136,32 @@
   );
 }
 
-.gs-step[data-first]::after {
+.journey-step[data-first]::after {
   background-image: linear-gradient(180deg, var(--color-sun), rgb(255 255 255 / 0.2));
 }
 
 @media (min-width: 640px) {
-  .gs {
-    padding: 44px 40px 42px;
+  .journey {
+    padding: 44px 40px 44px;
   }
 }
 
+/* tablets: two rows of three, each row joined across */
 @media (min-width: 768px) {
-  .gs-steps {
+  .journey-steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 40px;
   }
 
-  .gs-step {
+  .journey-step {
     display: block;
   }
 
-  .gs-step-title {
+  .journey-title {
     margin-top: 20px;
   }
 
-  /* … and across, from one number to the next, on wider screens */
-  .gs-step:not(:last-child)::after {
+  .journey-step:not(:last-child)::after {
     left: 56px;
     right: calc(10px - var(--gap));
     top: 21px;
@@ -406,27 +175,51 @@
     );
   }
 
-  .gs-step[data-first]::after {
+  .journey-step[data-first]::after {
     background-image: linear-gradient(90deg, var(--color-sun), rgb(255 255 255 / 0.2));
+  }
+
+  .journey-step:nth-child(3n)::after {
+    display: none;
   }
 }
 
 @media (min-width: 1024px) {
-  .gs {
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.4fr);
-    align-items: center;
-    gap: 56px;
+  .journey {
+    gap: 48px;
     padding: 56px;
+  }
+
+  .journey-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 48px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tour-art,
-  .tour-body,
-  .tour-art[data-active] .hiw-lift-1,
-  .tour-art[data-active] .hiw-lift-2,
-  .tour-art[data-active] .hiw-lift-3 {
-    transition: none;
-    animation: none;
+/* wide screens: all six in one row */
+@media (min-width: 1280px) {
+  .journey {
+    --gap: 22px;
+  }
+
+  .journey-steps {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .journey-step:nth-child(3n)::after {
+    display: block;
+  }
+
+  .journey-step:last-child::after {
+    display: none;
+  }
+
+  .journey-title {
+    font-size: 17px;
+  }
+
+  .journey-body {
+    font-size: 14.5px;
   }
 }

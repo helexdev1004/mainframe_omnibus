@@ -60,28 +60,7 @@ export const de: Dictionary = {
   },
   how: {
     eyebrow: "So funktioniert’s",
-    title: "Von der Frage zur Erkenntnis – in wenigen einfachen Schritten.",
-    step: "Schritt",
-    steps: [
-      {
-        title: "Formulieren Sie Ihre Fragen",
-        body: "Sagen Sie uns, was Sie über Konsumenten erfahren möchten.",
-      },
-      {
-        title: "Wir machen die Feldarbeit",
-        body: "Wir stellen Ihre Fragen in unserem Omnibus – mit 1.000 Interviews pro Markt.",
-      },
-      {
-        title: "Erhalten Sie umsetzbare Insights",
-        body: "Sie erhalten schnell verlässliche, national repräsentative Ergebnisse.",
-      },
-    ],
-    chipInterviews: "1.000 Interviews",
-    chipInsight: "Kernerkenntnis",
-  },
-  start: {
-    eyebrow: "Erste Schritte",
-    title: "In drei Schritten zur ersten Welle.",
+    title: "Von der Anfrage zur Erkenntnis – in sechs Schritten.",
     steps: [
       {
         title: "Zugang anfordern",
@@ -93,7 +72,19 @@ export const de: Dictionary = {
       },
       {
         title: "Wellen buchen",
-        body: "Melden Sie sich an, wählen Sie Ihre Märkte und senden Sie uns Ihre Fragen.",
+        body: "Melden Sie sich an und wählen Sie die Märkte und Monate, die Sie brauchen.",
+      },
+      {
+        title: "Fragen einreichen",
+        body: "Tragen Sie sie vor dem Stichtag der Welle in Ihrem Portal ein.",
+      },
+      {
+        title: "Wir machen die Feldarbeit",
+        body: "Wir stellen Ihre Fragen in unserem Omnibus – mit 1.000 Interviews pro Markt.",
+      },
+      {
+        title: "Erhalten Sie umsetzbare Insights",
+        body: "Sie erhalten schnell verlässliche, national repräsentative Ergebnisse.",
       },
     ],
     cta: "Zugang anfordern",
