@@ -2061,12 +2061,80 @@
   padding-bottom: 8px;
 }
 
-.pf-mail {
+/* above the list: select all shown, delete the selected */
+.pf-mails-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 6px 0 12px;
+  border-bottom: 1px solid rgb(17 17 17 / 0.08);
+}
+
+.pf-mails-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* one email: its checkbox, then the email itself */
+.pf-mail-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
   border-top: 1px solid rgb(17 17 17 / 0.08);
 }
 
-.pf-mail:first-child {
+.pf-mails-bar + .pf-mail-item {
   border-top: 0;
+}
+
+.pf-mail-item[data-selected] {
+  background: linear-gradient(90deg, rgb(255 229 0 / 0.14), transparent 70%);
+  box-shadow: inset 3px 0 0 var(--color-sun);
+  margin-inline: -26px;
+  padding-inline: 26px;
+}
+
+@media (max-width: 639.98px) {
+  .pf-mail-item[data-selected] {
+    margin-inline: -20px;
+    padding-inline: 20px;
+  }
+}
+
+.pf-mail-pick {
+  width: 18px;
+  height: 18px;
+  margin-top: 22px;
+  accent-color: #141414;
+  cursor: pointer;
+}
+
+.pf-mails-all .pf-mail-pick {
+  margin-top: 0;
+}
+
+.pf-mail-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  justify-self: stretch;
+}
+
+.pf-text-btn.pf-text-danger {
+  color: #a3211a;
+  text-decoration-color: rgb(163 33 26 / 0.35);
+}
+
+.pf-text-btn.pf-text-danger:hover {
+  text-decoration-color: #a3211a;
 }
 
 .pf-mail summary {

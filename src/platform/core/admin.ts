@@ -1013,6 +1013,26 @@ export async function listEmails(sql: Sql, max: number): Promise<AdminEmail[]> {
   }));
 }
 
+/**
+ * Deletes emails from the admin's list (and from the database). What was
+ * sent stays in the recipients' inboxes. At most 500 at a time.
+ */
+export async function deleteEmails(ctx: Ctx, input: Input): Promise<{ deleted: number }> {
+  await requireAdmin(ctx);
+  const ids = Array.isArray(input.ids)
+    ? [...new Set(input.ids.filter((id): id is string => typeof id === "string" && id.length <= 64))]
+    : [];
+  if (!ids.length || ids.length > 500) throw new ApiError(422, "invalid");
+  let deleted = 0;
+  await ctx.sql.tx(async (sql) => {
+    for (let start = 0; start < ids.length; start += 100) {
+      const chunk = ids.slice(start, start + 100);
+      deleted += await sql.run(`delete from emails where id in (${chunk.map(() => "?").join(", ")})`, chunk);
+    }
+  });
+  return { deleted };
+}
+
 /** One email's designed version, as it was sent. */
 export async function emailDesign(ctx: Ctx, input: Input): Promise<{ html: string }> {
   await requireAdmin(ctx);

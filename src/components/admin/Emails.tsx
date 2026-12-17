@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { api } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
 import type { AdminEmail } from "@/platform/core/types";
 import { IS_DEMO } from "@/platform/mode";
-import { ChevronDown, Envelope, People } from "../Icons";
-import { LoadProblem, Loading, Note } from "../platform/ui";
-import { errorMessage, Head, moment, type AdminView } from "./common";
+import { ChevronDown, Envelope, People, Trash } from "../Icons";
+import { Dialog, LoadProblem, Loading, Note } from "../platform/ui";
+import { errorMessage, Failure, Head, moment, type AdminView } from "./common";
 
 const STATUS = {
   sent: { label: "Sent", tone: "good" },
@@ -68,65 +69,97 @@ function Designed({ id, subject }: { id: string; subject: string }) {
   );
 }
 
-function EmailRow({ email }: { email: AdminEmail }) {
+function EmailRow({
+  email,
+  selected,
+  onSelect,
+  onDelete,
+}: {
+  email: AdminEmail;
+  selected: boolean;
+  onSelect: (selected: boolean) => void;
+  onDelete: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const [plain, setPlain] = useState(!email.designed);
   const team = forTeam(email);
   return (
-    <details className="pf-mail" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>
-        <span className="pf-mail-icon" data-team={team || undefined}>
-          {team ? <People size={17} /> : <Envelope size={17} />}
-        </span>
-        <span className="min-w-0">
-          <span className="pf-mail-subject">{email.subject}</span>
-          <span className="pf-mail-meta">
-            To {email.to} · {moment(email.at)}
-            {email.error && ` · ${email.error}`}
+    <div className="pf-mail-item" data-selected={selected || undefined}>
+      <input
+        type="checkbox"
+        className="pf-mail-pick"
+        aria-label={`Select the email “${email.subject}” to ${email.to}`}
+        checked={selected}
+        onChange={(event) => onSelect(event.target.checked)}
+      />
+      <details className="pf-mail" onToggle={(event) => setOpen(event.currentTarget.open)}>
+        <summary>
+          <span className="pf-mail-icon" data-team={team || undefined}>
+            {team ? <People size={17} /> : <Envelope size={17} />}
           </span>
-        </span>
-        <span className="pf-mail-side">
-          {!IS_DEMO && (
-            <span className="pf-chip" data-tone={STATUS[email.status].tone}>
-              {STATUS[email.status].label}
+          <span className="min-w-0">
+            <span className="pf-mail-subject">{email.subject}</span>
+            <span className="pf-mail-meta">
+              To {email.to} · {moment(email.at)}
+              {email.error && ` · ${email.error}`}
             </span>
-          )}
-          <ChevronDown size={18} className="pf-mail-chevron" />
-        </span>
-      </summary>
-      {open && (
-        <div className="pf-mail-open">
-          {email.designed && (
-            <div className="pf-switch pf-switch-sm" role="group" aria-label="Show the email">
-              <button type="button" aria-pressed={!plain} onClick={() => setPlain(false)}>
-                As sent
-              </button>
-              <button type="button" aria-pressed={plain} onClick={() => setPlain(true)}>
-                Plain text
+          </span>
+          <span className="pf-mail-side">
+            {!IS_DEMO && (
+              <span className="pf-chip" data-tone={STATUS[email.status].tone}>
+                {STATUS[email.status].label}
+              </span>
+            )}
+            <ChevronDown size={18} className="pf-mail-chevron" />
+          </span>
+        </summary>
+        {open && (
+          <div className="pf-mail-open">
+            <div className="pf-mail-tools">
+              {email.designed && (
+                <div className="pf-switch pf-switch-sm" role="group" aria-label="Show the email">
+                  <button type="button" aria-pressed={!plain} onClick={() => setPlain(false)}>
+                    As sent
+                  </button>
+                  <button type="button" aria-pressed={plain} onClick={() => setPlain(true)}>
+                    Plain text
+                  </button>
+                </div>
+              )}
+              <button type="button" className="pf-text-btn pf-text-danger ml-auto" onClick={onDelete}>
+                Delete this email
               </button>
             </div>
-          )}
-          {plain ? (
-            <div className="pf-mail-body">
-              <Linked text={email.body} />
-            </div>
-          ) : (
-            <Designed id={email.id} subject={email.subject} />
-          )}
-        </div>
-      )}
-    </details>
+            {plain ? (
+              <div className="pf-mail-body">
+                <Linked text={email.body} />
+              </div>
+            ) : (
+              <Designed id={email.id} subject={email.subject} />
+            )}
+          </div>
+        )}
+      </details>
+    </div>
   );
 }
+
+/** "3 emails", "1 email" */
+const emailCount = (count: number) => `${count} ${count === 1 ? "email" : "emails"}`;
 
 /**
  * Every email the platform sent, or would have sent. When the platform runs
  * in the browser nothing is sent, so the emails show without a status.
  */
-export default function Emails(_: AdminView) {
+export default function Emails({ toast }: AdminView) {
   const state = useLoad<{ emails: AdminEmail[]; delivering: boolean }>("GET /admin/emails");
   const [audience, setAudience] = useState<Audience>("all");
   const [search, setSearch] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  // the emails a delete is waiting to be confirmed for
+  const [deleting, setDeleting] = useState<AdminEmail[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
 
   if (!state.data) {
     return state.error ? (
@@ -144,6 +177,37 @@ export default function Emails(_: AdminView) {
       (!words || `${email.subject} ${email.to}`.toLowerCase().includes(words)),
   );
   const failed = emails.filter((email) => email.status === "failed").length;
+  // only what is shown can be selected: a filter never hides a selected email
+  const chosen = shown.filter((email) => selected.has(email.id));
+  const allChosen = shown.length > 0 && chosen.length === shown.length;
+
+  const pick = (id: string, on: boolean) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const remove = async () => {
+    if (!deleting) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      const ids = new Set(deleting.map((email) => email.id));
+      const { deleted } = await api<{ deleted: number }>("POST /admin/emails/delete", { ids: [...ids] });
+      // they leave the list at once; the reload then fetches what is left
+      state.setData({ delivering, emails: emails.filter((email) => !ids.has(email.id)) });
+      setDeleting(null);
+      setSelected(new Set());
+      toast(`${emailCount(deleted)} deleted.`);
+      void state.reload();
+    } catch (error) {
+      setFailure(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <>
@@ -190,8 +254,45 @@ export default function Emails(_: AdminView) {
           </div>
           {shown.length ? (
             <div className="pf-card pf-mails">
+              <div className="pf-mails-bar">
+                <label className="pf-mails-all">
+                  <input
+                    type="checkbox"
+                    className="pf-mail-pick"
+                    checked={allChosen}
+                    ref={(box) => {
+                      if (box) box.indeterminate = chosen.length > 0 && !allChosen;
+                    }}
+                    onChange={(event) =>
+                      setSelected(event.target.checked ? new Set(shown.map((email) => email.id)) : new Set())
+                    }
+                  />
+                  {chosen.length ? `Selected: ${chosen.length}` : "Select all shown"}
+                </label>
+                <button
+                  type="button"
+                  className="btn pf-btn-danger pf-btn-sm"
+                  disabled={!chosen.length}
+                  onClick={() => {
+                    setFailure(null);
+                    setDeleting(chosen);
+                  }}
+                >
+                  <Trash size={15} />
+                  {chosen.length ? `Delete ${emailCount(chosen.length)}` : "Delete"}
+                </button>
+              </div>
               {shown.map((email) => (
-                <EmailRow key={email.id} email={email} />
+                <EmailRow
+                  key={email.id}
+                  email={email}
+                  selected={selected.has(email.id)}
+                  onSelect={(on) => pick(email.id, on)}
+                  onDelete={() => {
+                    setFailure(null);
+                    setDeleting([email]);
+                  }}
+                />
               ))}
             </div>
           ) : (
@@ -201,6 +302,33 @@ export default function Emails(_: AdminView) {
       ) : (
         <p className="pf-empty">No emails yet.</p>
       )}
+
+      <Dialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={deleting?.length === 1 ? "Delete this email?" : `Delete ${emailCount(deleting?.length ?? 0)}?`}
+        closeLabel="Close"
+      >
+        {deleting?.length === 1 && (
+          <p className="font-semibold">
+            {deleting[0].subject}
+            <span className="pf-small pf-muted block font-normal">To {deleting[0].to}</span>
+          </p>
+        )}
+        <p className="pf-muted mt-3">
+          {deleting?.length === 1 ? "It is" : "They are"} removed from this list for good. Emails already sent stay in
+          the recipients&rsquo; inboxes, and nothing else changes: requests, accounts and bookings stay as they are.
+        </p>
+        <Failure message={failure} />
+        <div className="pf-dialog-actions">
+          <button type="button" className="btn pf-btn-danger pf-btn" disabled={busy} onClick={remove}>
+            {deleting?.length === 1 ? "Delete email" : `Delete ${emailCount(deleting?.length ?? 0)}`}
+          </button>
+          <button type="button" className="btn pf-btn-plain pf-btn" onClick={() => setDeleting(null)}>
+            Cancel
+          </button>
+        </div>
+      </Dialog>
     </>
   );
 }

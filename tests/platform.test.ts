@@ -927,6 +927,27 @@ for (const [name, open] of Object.entries(databases)) {
       // (disabling Sofia above ended her session: she logs in again)
       const client = await signIn("sofia.rossi@heliomobility.it");
       await fails("forbidden", call(client, "GET /admin/emails/design", { id: outbox.emails[0].id }));
+
+      // an admin can clear emails from the list: only the ones chosen go
+      const [first, second] = outbox.emails;
+      await fails("forbidden", call(client, "POST /admin/emails/delete", { ids: [first.id] }));
+      await fails("invalid", call(admin, "POST /admin/emails/delete", { ids: [] }));
+      await fails("invalid", call(admin, "POST /admin/emails/delete", { ids: first.id }));
+      await fails("invalid", call(admin, "POST /admin/emails/delete", { ids: Array.from({ length: 501 }, (_, i) => `x${i}`) }));
+      const { data: gone } = await call<{ deleted: number }>(admin, "POST /admin/emails/delete", {
+        ids: [first.id, second.id, first.id, "no-such-email"],
+      });
+      assert.equal(gone.deleted, 2);
+      const { data: left } = await call<{ emails: AdminEmail[] }>(admin, "GET /admin/emails");
+      assert.equal(left.emails.length, outbox.emails.length - 2);
+      assert.ok(!left.emails.some((email) => email.id === first.id || email.id === second.id));
+      await fails("notFound", call(admin, "GET /admin/emails/design", { id: first.id }));
+      // and clear the whole list
+      const { data: all } = await call<{ deleted: number }>(admin, "POST /admin/emails/delete", {
+        ids: left.emails.map((email) => email.id),
+      });
+      assert.equal(all.deleted, left.emails.length);
+      assert.equal((await call<{ emails: AdminEmail[] }>(admin, "GET /admin/emails")).data.emails.length, 0);
     });
   });
 }

@@ -72,6 +72,7 @@ const ROUTES: Record<string, Handler> = {
   "GET /admin/bookings": admin.bookings,
   "GET /admin/emails": admin.emails,
   "GET /admin/emails/design": admin.emailDesign,
+  "POST /admin/emails/delete": admin.deleteEmails,
   "GET /admin/settings": admin.settings,
   "POST /admin/settings": admin.updateSettings,
 };
