@@ -9,6 +9,7 @@ import Field from "../Field";
 import { Check } from "../Icons";
 import { Dialog, initials, LoadProblem, Loading, Submit, TextArea } from "../platform/ui";
 import {
+  ConfirmDelete,
   errorMessage,
   Failure,
   fieldMessage,
@@ -30,11 +31,13 @@ function RequestCard({
   request,
   groups,
   onDone,
+  onDelete,
   toast,
 }: {
   request: AdminRequest;
   groups: GroupRef[];
   onDone: () => void;
+  onDelete: () => void;
   toast: (message: string) => void;
 }) {
   const id = useId();
@@ -203,6 +206,9 @@ function RequestCard({
             <button type="button" className="btn pf-btn-danger pf-btn" onClick={() => setDeclining(true)}>
               Decline
             </button>
+            <button type="button" className="pf-text-btn pf-text-danger ml-auto self-center" onClick={onDelete}>
+              Delete request
+            </button>
           </div>
         </form>
       </div>
@@ -241,6 +247,7 @@ function RequestCard({
 
 export default function Requests({ toast, refreshCounts }: AdminView) {
   const state = useLoad<AdminRequests>("GET /admin/requests");
+  const [deleting, setDeleting] = useState<AdminRequest | null>(null);
 
   if (!state.data) {
     return state.error ? (
@@ -268,7 +275,14 @@ export default function Requests({ toast, refreshCounts }: AdminView) {
       {pending.length ? (
         <div className="pf-stack">
           {pending.map((request) => (
-            <RequestCard key={request.id} request={request} groups={groups} onDone={done} toast={toast} />
+            <RequestCard
+              key={request.id}
+              request={request}
+              groups={groups}
+              onDone={done}
+              onDelete={() => setDeleting(request)}
+              toast={toast}
+            />
           ))}
         </div>
       ) : (
@@ -288,6 +302,9 @@ export default function Requests({ toast, refreshCounts }: AdminView) {
                   <th>Decision</th>
                   <th>By</th>
                   <th>When</th>
+                  <th>
+                    <span className="sr-only">Delete</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -308,6 +325,11 @@ export default function Requests({ toast, refreshCounts }: AdminView) {
                     </td>
                     <td>{request.decidedBy ?? ""}</td>
                     <td className="pf-nowrap">{request.decidedAt ? moment(request.decidedAt) : ""}</td>
+                    <td className="text-right">
+                      <button type="button" className="pf-text-btn pf-text-danger" onClick={() => setDeleting(request)}>
+                        Delete
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -315,6 +337,28 @@ export default function Requests({ toast, refreshCounts }: AdminView) {
           </div>
         </section>
       )}
+
+      <ConfirmDelete
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={`Delete the request from ${deleting ? `${deleting.firstName} ${deleting.lastName}` : ""}?`}
+        confirm="Delete request"
+        onConfirm={async () => {
+          if (!deleting) return;
+          await api("POST /admin/requests/delete", { id: deleting.id });
+          setDeleting(null);
+          toast("The request is deleted.");
+          done();
+        }}
+      >
+        <p className="pf-muted">
+          {deleting?.status === "pending"
+            ? `It goes without an answer: ${deleting.firstName} is not emailed.`
+            : deleting?.status === "approved"
+              ? `It goes from this list. ${deleting.firstName}'s account stays: delete it on the Clients page if it is a test.`
+              : "It goes from this list."}
+        </p>
+      </ConfirmDelete>
     </>
   );
 }

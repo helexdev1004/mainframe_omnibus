@@ -561,19 +561,6 @@ export async function updateGroup(ctx: Ctx, input: Input) {
   return { ok: true };
 }
 
-export async function deleteGroup(ctx: Ctx, input: Input) {
-  await requireAdmin(ctx);
-  const id = String(input.id);
-  await ctx.sql.tx(async (sql) => {
-    const used =
-      (await count(sql, `select count(*) as count from users where group_id = ?`, [id])) +
-      (await count(sql, `select count(*) as count from bookings where group_id = ?`, [id]));
-    if (used) throw new ApiError(409, "groupInUse");
-    if (!(await sql.run(`delete from client_groups where id = ?`, [id]))) throw notFound();
-  });
-  return { ok: true };
-}
-
 /* ------------------------------------------------------------------ */
 /* Waves                                                               */
 /* ------------------------------------------------------------------ */

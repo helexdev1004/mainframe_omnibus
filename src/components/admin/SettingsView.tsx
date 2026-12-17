@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { api, forgetAccount } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
-import type { Settings } from "@/platform/core/types";
+import type { DataCounts, Settings } from "@/platform/core/types";
 import { AREAS, MARKETS } from "@/platform/core/markets";
 import { BASE_PATH, IS_DEMO } from "@/platform/mode";
 import Field from "../Field";
@@ -11,6 +11,7 @@ import { LoadProblem, Loading, SelectField, Submit, TextArea } from "../platform
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 import {
+  ConfirmDelete,
   errorMessage,
   euros,
   Failure,
@@ -28,7 +29,122 @@ const SECTIONS = [
   ["free", "Free waves"],
   ["meetings", "Meetings"],
   ["notifications", "Notifications"],
+  ["clear", "Clear all data"],
 ] as const;
+
+// "Clear all data" sits below the form (it is not a setting): its own id
+const CLEAR_ID = "pf-clear-data";
+
+const COUNT_LABELS: [keyof DataCounts, string, string][] = [
+  ["clients", "client account", "client accounts"],
+  ["groups", "client group", "client groups"],
+  ["bookings", "booking", "bookings"],
+  ["questions", "question", "questions"],
+  ["requests", "access request", "access requests"],
+  ["meetings", "meeting", "meetings"],
+  ["notifications", "notification", "notifications"],
+  ["emails", "email", "emails"],
+];
+
+/**
+ * Empties the platform after testing: every client account and group,
+ * booking, request, meeting, notification and email (and the waves, if
+ * ticked). The admin accounts and the settings stay. The admin types DELETE.
+ */
+function ClearAllData({ onCleared }: { onCleared: (message: string) => void }) {
+  const counts = useLoad<DataCounts>("GET /admin/data");
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState("");
+  const [waves, setWaves] = useState(false);
+  const data = counts.data;
+  const total = data ? COUNT_LABELS.reduce((sum, [key]) => sum + data[key], 0) : 0;
+
+  return (
+    <section className="pf-card pf-danger-zone mt-10" id={CLEAR_ID} aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="pf-h2">
+        Clear all data
+      </h2>
+      <p className="pf-small pf-muted mt-1">
+        For starting fresh after testing: deletes every client account and group, every booking with its questions,
+        and every access request, meeting, notification and email. The admin accounts and these settings stay. No one
+        is emailed, and it cannot be undone.
+      </p>
+      {data && (
+        <ul className="pf-gone mt-4">
+          {COUNT_LABELS.map(([key, one, many]) => (
+            <li key={key}>
+              <strong>{data[key]}</strong> {data[key] === 1 ? one : many}
+            </li>
+          ))}
+          <li>
+            <strong>{data.waves}</strong> {data.waves === 1 ? "wave" : "waves"}{" "}
+            <span className="pf-muted">(kept, unless you tick it)</span>
+          </li>
+        </ul>
+      )}
+      <button
+        type="button"
+        className="btn pf-btn-danger pf-btn mt-5"
+        disabled={!data || (total === 0 && data.waves === 0)}
+        onClick={() => {
+          setWord("");
+          setWaves(false);
+          setOpen(true);
+        }}
+      >
+        Clear all data…
+      </button>
+
+      <ConfirmDelete
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Clear all data?"
+        confirm="Clear all data"
+        disabled={word.trim() !== "DELETE"}
+        onConfirm={async () => {
+          const result = await api<{ deleted: DataCounts }>("POST /admin/data/clear", { confirm: word.trim(), waves });
+          setOpen(false);
+          const gone = result.deleted;
+          const of = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+          onCleared(
+            `All data is cleared: ${[
+              of(gone.clients, "client account", "client accounts"),
+              of(gone.bookings, "booking", "bookings"),
+              of(gone.requests, "request", "requests"),
+              of(gone.emails, "email", "emails"),
+              ...(waves ? [of(gone.waves, "wave", "waves")] : []),
+            ].join(", ")}.`,
+          );
+          await counts.reload();
+        }}
+      >
+        <p className="pf-muted">
+          Everything listed on the page goes for good. The admin accounts and the settings stay. Use this to clear test
+          data before the platform is used for real.
+        </p>
+        <label className="pf-check mt-4">
+          <input type="checkbox" checked={waves} onChange={(event) => setWaves(event.target.checked)} />
+          Also delete the waves (the whole schedule)
+        </label>
+        <div className="mt-4">
+          <Field
+            id={`${id}-word`}
+            name="confirm"
+            label="Type DELETE to confirm"
+            autoComplete="off"
+            value={word}
+            onChange={(event) => setWord(event.target.value)}
+            // Enter here must not submit the settings form around it
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.preventDefault();
+            }}
+          />
+        </div>
+      </ConfirmDelete>
+    </section>
+  );
+}
 
 function SettingsForm({
   initial,
@@ -41,7 +157,7 @@ function SettingsForm({
   after?: React.ReactNode;
 }) {
   const id = useId();
-  const section = (key: (typeof SECTIONS)[number][0]) => `${id}-${key}`;
+  const section = (key: (typeof SECTIONS)[number][0]) => (key === "clear" ? CLEAR_ID : `${id}-${key}`);
   const [base, setBase] = useState(fromCents(initial.basePriceCents));
   const [included, setIncluded] = useState(String(initial.includedQuestions));
   const [extra, setExtra] = useState(fromCents(initial.extraPriceCents));
@@ -435,7 +551,7 @@ function StartOver() {
   );
 }
 
-export default function SettingsView({ toast }: AdminView) {
+export default function SettingsView({ toast, refreshCounts }: AdminView) {
   const state = useLoad<Settings>("GET /admin/settings");
 
   if (!state.data) {
@@ -456,7 +572,17 @@ export default function SettingsView({ toast }: AdminView) {
           state.setData(saved);
           toast("Settings saved.");
         }}
-        after={<StartOver />}
+        after={
+          <>
+            <ClearAllData
+              onCleared={(message) => {
+                toast(message);
+                refreshCounts();
+              }}
+            />
+            <StartOver />
+          </>
+        }
       />
     </>
   );

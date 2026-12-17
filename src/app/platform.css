@@ -757,6 +757,44 @@
   gap: 16px;
 }
 
+/* "Clear all data": a card edged in red */
+.pf-danger-zone {
+  border-color: rgb(163 33 26 / 0.28);
+  box-shadow:
+    inset 4px 0 0 #c2382f,
+    0 1px 2px rgb(17 17 17 / 0.04),
+    0 18px 40px -28px rgb(120 20 10 / 0.3);
+}
+
+/* what a delete takes with it: a short list of counts */
+.pf-gone {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 18px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.pf-gone li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.pf-gone li::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c2382f;
+  transform: translateY(-2px);
+}
+
+.pf-dialog .pf-gone {
+  grid-template-columns: 1fr;
+}
+
 /* the admin's settings: the form, and beside it a card that stays in view
    with the sections and the save button */
 .pf-settings {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ApiProblem } from "@/platform/client/api";
 import type { Route } from "@/platform/client/hooks";
 import { marketName } from "@/platform/core/markets";
@@ -7,6 +8,7 @@ import type { Phase, SessionUser, WaveStatus, WaveType } from "@/platform/core/t
 import { dateTime, money, shortDate } from "@/platform/format";
 import Flag from "../Flag";
 import { Alert } from "../Icons";
+import { Dialog } from "../platform/ui";
 
 // Shared by the admin dashboard's views. The dashboard is in English only.
 
@@ -65,8 +67,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   notFound: "This no longer exists. Reload the page to see what changed.",
   emailTaken: "There is already an account with this email address.",
   groupInUse: "This group still has users or bookings, so it cannot be deleted.",
-  waveBooked: "This wave has bookings, so it cannot be deleted. Set its status to Cancelled instead.",
-  ownAccount: "You cannot disable your own account or remove your own admin rights.",
+  waveBooked:
+    "This wave has bookings, so it cannot be deleted. Set its status to Cancelled, or delete its bookings first (each booking card has Delete).",
+  ownAccount: "You cannot disable or delete your own account, or remove your own admin rights.",
+  userInUse:
+    "This person made bookings or wrote questions. Delete those bookings on the wave's page first, delete their whole client group with everything in it, or disable the account instead.",
   lastQuestion: "A booking needs at least one question. Cancel the booking instead.",
   rateLimited: "Too many attempts. Please wait a few minutes.",
 };
@@ -85,6 +90,63 @@ export function Failure({ message }: { message: string | null }) {
       <Alert size={16} strokeWidth={2.2} />
       <span>{message}</span>
     </p>
+  );
+}
+
+/**
+ * "Delete …?" – asks first, runs the delete, and shows what went wrong if it
+ * failed (the dialog then stays open). `onConfirm` closes it on success.
+ */
+export function ConfirmDelete({
+  open,
+  title,
+  confirm,
+  onClose,
+  onConfirm,
+  disabled = false,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  /** the red button's label, e.g. "Delete booking" */
+  confirm: string;
+  onClose: () => void;
+  onConfirm: () => Promise<void>;
+  /** e.g. until a word is typed */
+  disabled?: boolean;
+  children?: React.ReactNode;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) setFailure(null);
+  }, [open]);
+
+  const run = async () => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      await onConfirm();
+    } catch (error) {
+      setFailure(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onClose={onClose} title={title} closeLabel="Close">
+      {children}
+      <Failure message={failure} />
+      <div className="pf-dialog-actions">
+        <button type="button" className="btn pf-btn-danger pf-btn" disabled={busy || disabled} onClick={run}>
+          {confirm}
+        </button>
+        <button type="button" className="btn pf-btn-plain pf-btn" onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    </Dialog>
   );
 }
 

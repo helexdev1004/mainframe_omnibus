@@ -335,6 +335,19 @@ export type AdminMeeting = {
   source: "site" | "cal";
 };
 
+/** How much of each there is: what "Clear all data" deletes (waves only when asked). */
+export type DataCounts = {
+  clients: number;
+  groups: number;
+  bookings: number;
+  questions: number;
+  requests: number;
+  meetings: number;
+  notifications: number;
+  emails: number;
+  waves: number;
+};
+
 export type AdminEmail = {
   id: string;
   at: string;

@@ -1,5 +1,6 @@
 import * as accounts from "./accounts";
 import * as admin from "./admin";
+import * as cleanup from "./cleanup";
 import { ApiError, isObject, type Ctx, type Input } from "./context";
 import { todayIn } from "./dates";
 import { flushMail } from "./mail";
@@ -60,7 +61,14 @@ const ROUTES: Record<string, Handler> = {
   "POST /admin/users/link": admin.sendAccessLink,
   "POST /admin/groups/create": admin.createGroupByAdmin,
   "POST /admin/groups/update": admin.updateGroup,
-  "POST /admin/groups/delete": admin.deleteGroup,
+  "POST /admin/groups/delete": cleanup.deleteGroup,
+  "POST /admin/users/delete": cleanup.deleteUser,
+  "POST /admin/bookings/delete": cleanup.deleteBooking,
+  "POST /admin/requests/delete": cleanup.deleteRequest,
+  "POST /admin/meetings/delete": cleanup.deleteMeeting,
+  "POST /admin/notifications/clear": cleanup.clearNotifications,
+  "GET /admin/data": cleanup.counts,
+  "POST /admin/data/clear": cleanup.clearAllData,
   "GET /admin/waves": admin.waves,
   "POST /admin/waves/create": admin.createWaves,
   "POST /admin/waves/update": admin.updateWave,

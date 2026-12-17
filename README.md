@@ -93,6 +93,15 @@ So 5 questions from one team in a 470.00 € market cost 470.00 + 2 × 95.00 = 6
 
 **Admin dashboard** (`/admin/`, English only): a greeting with what is waiting (requests, meeting requests, new notifications, deadlines), numbers at a glance, notifications as a timeline by day (requests, meetings, bookings, added questions, cancellations, activations), and how close each wave in the next three weeks is to its questions deadline; access requests; meeting requests; clients and groups; waves with their bookings, where admins can correct or remove questions (also after the deadline) and cancel bookings; all bookings, with spreadsheets of the questions (for fieldwork) and of the bookings (for invoicing); every email sent, each viewable as it was sent (the designed version, in a frame that runs no scripts) or as plain text, filtered by clients or team and searchable, and deletable one at a time, by selection or all at once (sent emails stay in the inboxes); settings, with a panel beside them that jumps to each section and keeps "Save settings" in view.
 
+**Deleting (test data).** Admins can delete what testing leaves behind, each after a confirmation, and nothing they delete sends an email (`src/platform/core/cleanup.ts`):
+- an access request (Requests), a meeting (Meetings), the dashboard's notifications (Clear all), emails (Emails);
+- a booking, active or cancelled, with its questions (the wave's page; to tell the client, cancel instead);
+- a person (Clients), unless they made bookings or wrote questions: delete those first, or the whole group;
+- a client group (Clients), with everything in it: its people, their logins and requests, its bookings and questions;
+- **Clear all data** (Settings): everything except the admin accounts and the settings, and the waves too if ticked; the admin types DELETE. Use it once, to start fresh before the platform is used for real.
+
+Deletes go children first and clear every reference to what they remove; the tests check after each one that no row is left pointing at something gone.
+
 **The signed-in look.** Every page of the portal and the dashboard opens with a dark masthead (`.pf-head` in `src/app/platform.css`): the title in white, faint gold flight threads and a dot grid behind it (inline SVG, so no file path is involved), the page's actions on the right. The client's overview greets them by name with three figures (waves booked, questions, waves open for booking).
 
 **Emails** to clients are in their language: acknowledgement of an access or meeting request, account ready (activation link), password reset, request declined, booking confirmed, and a note to colleagues when someone books for their team. Each email is kept with its designed version (`emails.html`; databases made before December 2026 gain the column on start, and their older emails show as plain text). The mainframe team is emailed about new access and meeting requests, bookings and cancellations (to the addresses in Settings, or to every admin).

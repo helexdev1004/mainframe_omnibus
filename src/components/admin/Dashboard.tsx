@@ -9,7 +9,7 @@ import { meetingTime, monthYear } from "@/platform/format";
 import Flag from "../Flag";
 import { ArrowRight, Calendar, Chat, Check, Close, Euro, Globe, Inbox, Layers, People, UserCheck } from "../Icons";
 import { LoadProblem, Loading } from "../platform/ui";
-import { day, errorMessage, euros, Head, Market, marketName, moment, type AdminView } from "./common";
+import { ConfirmDelete, day, errorMessage, euros, Head, Market, marketName, moment, type AdminView } from "./common";
 
 type Target = Record<string, string>;
 type IconType = typeof Inbox;
@@ -180,6 +180,7 @@ const DUE_WINDOW = 21;
 export default function Dashboard({ me, route, refreshCounts }: AdminView) {
   const state = useLoad<AdminDashboard>("GET /admin/dashboard");
   const [failure, setFailure] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
 
   if (!state.data) {
     return state.error ? (
@@ -283,11 +284,18 @@ export default function Dashboard({ me, route, refreshCounts }: AdminView) {
             <h2 id="ad-feed" className="pf-h2">
               Notifications {unread > 0 && <span className="pf-chip ml-1" data-tone="sun">New: {unread}</span>}
             </h2>
-            {unread > 0 && (
-              <button type="button" className="pf-text-btn" onClick={readAll}>
-                Mark all as read
-              </button>
-            )}
+            <span className="inline-flex gap-4">
+              {unread > 0 && (
+                <button type="button" className="pf-text-btn" onClick={readAll}>
+                  Mark all as read
+                </button>
+              )}
+              {notifications.length > 0 && (
+                <button type="button" className="pf-text-btn pf-text-danger" onClick={() => setClearing(true)}>
+                  Clear all
+                </button>
+              )}
+            </span>
           </div>
           {failure && <p className="field-error">{failure}</p>}
           {notifications.length ? (
@@ -366,6 +374,24 @@ export default function Dashboard({ me, route, refreshCounts }: AdminView) {
           )}
         </section>
       </div>
+
+      <ConfirmDelete
+        open={clearing}
+        onClose={() => setClearing(false)}
+        title="Clear all notifications?"
+        confirm="Clear notifications"
+        onConfirm={async () => {
+          await api("POST /admin/notifications/clear");
+          setClearing(false);
+          await state.reload();
+          refreshCounts();
+        }}
+      >
+        <p className="pf-muted">
+          The list empties; requests, meetings and bookings themselves stay on their pages. New notifications arrive as
+          before.
+        </p>
+      </ConfirmDelete>
     </>
   );
 }

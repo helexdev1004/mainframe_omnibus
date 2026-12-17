@@ -12,7 +12,7 @@ import { Check } from "../Icons";
 import { Mail } from "../platform/icons";
 import MonthBoard from "../platform/MonthBoard";
 import { Dialog, LoadProblem, Loading, Note } from "../platform/ui";
-import { errorMessage, Failure, Head, moment, type AdminView } from "./common";
+import { ConfirmDelete, errorMessage, Failure, Head, moment, type AdminView } from "./common";
 
 const FORMATS = { video: "Video call", phone: "Phone call" } as const;
 const ZONE = "Europe/Brussels";
@@ -33,6 +33,7 @@ function MeetingCard({
   meeting,
   onArrange,
   onCancel,
+  onDelete,
   busy,
 }: {
   meeting: AdminMeeting;
@@ -40,6 +41,7 @@ function MeetingCard({
   onArrange?: () => void;
   /** for a booked meeting */
   onCancel?: () => void;
+  onDelete: () => void;
   busy: boolean;
 }) {
   const name = `${meeting.firstName} ${meeting.lastName}`;
@@ -112,6 +114,9 @@ function MeetingCard({
                 Cancel meeting
               </button>
             )}
+            <button type="button" className="pf-text-btn pf-text-danger ml-auto self-center" onClick={onDelete}>
+              Delete
+            </button>
           </div>
         </div>
       </div>
@@ -134,6 +139,7 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<AdminMeeting | null>(null);
+  const [deleting, setDeleting] = useState<AdminMeeting | null>(null);
   const [notify, setNotify] = useState(true);
   const notifyId = useId();
 
@@ -221,6 +227,7 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
                 meeting={meeting}
                 busy={busy}
                 onArrange={() => update(meeting, "arranged", `The meeting with ${name(meeting)} is marked as arranged.`)}
+                onDelete={() => setDeleting(meeting)}
               />
             ))}
           </div>
@@ -259,6 +266,7 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
                 busy={busy}
                 // a Cal.com booking is cancelled in Cal.com
                 onCancel={meeting.source === "site" ? () => setCancelling(meeting) : undefined}
+                onDelete={() => setDeleting(meeting)}
               />
             ))
           ) : (
@@ -299,15 +307,25 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
                       {meeting.handledBy && <span className="pf-small pf-muted block mt-1">{meeting.handledBy}</span>}
                     </td>
                     <td className="pf-num">
-                      {meeting.status === "arranged" && (
+                      <span className="inline-flex gap-4">
+                        {meeting.status === "arranged" && (
+                          <button
+                            type="button"
+                            className="pf-text-btn"
+                            onClick={() => update(meeting, "pending", `${name(meeting)} is back with the requests.`)}
+                          >
+                            Move back to waiting
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="pf-text-btn"
-                          onClick={() => update(meeting, "pending", `${name(meeting)} is back with the requests.`)}
+                          className="pf-text-btn pf-text-danger"
+                          aria-label={`Delete the meeting with ${name(meeting)}`}
+                          onClick={() => setDeleting(meeting)}
                         >
-                          Move back to waiting
+                          Delete
                         </button>
-                      )}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -346,6 +364,30 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
           </button>
         </div>
       </Dialog>
+
+      <ConfirmDelete
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={`Delete the meeting with ${deleting ? name(deleting) : ""}?`}
+        confirm="Delete meeting"
+        onConfirm={async () => {
+          if (!deleting) return;
+          await api("POST /admin/meetings/delete", { id: deleting.id });
+          setDeleting(null);
+          toast(`The meeting with ${name(deleting)} is deleted.`);
+          void state.reload();
+          refreshCounts();
+        }}
+      >
+        <p className="pf-muted">
+          It goes from this list for good. No one is emailed
+          {deleting?.source === "cal"
+            ? ". It stays booked in Cal.com: cancel it there too, if it is a test."
+            : deleting?.status === "booked" && deleting.startsAt && deleting.startsAt >= now
+              ? ", and its time becomes free again in the calendar. To tell them, use Cancel meeting instead."
+              : "."}
+        </p>
+      </ConfirmDelete>
     </>
   );
 }

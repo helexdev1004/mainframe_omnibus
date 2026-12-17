@@ -10,6 +10,7 @@ import { Download } from "../platform/icons";
 import { Dialog, LoadProblem, Loading, Submit, TextArea } from "../platform/ui";
 import { WaveTimeline } from "../platform/wave";
 import {
+  ConfirmDelete,
   day,
   downloadCsv,
   errorMessage,
@@ -115,11 +116,13 @@ function BookingCard({
   onEdit,
   onRemove,
   onCancel,
+  onDelete,
 }: {
   booking: AdminBooking;
   onEdit: (question: Question) => void;
   onRemove: (question: Question) => void;
   onCancel: () => void;
+  onDelete: () => void;
 }) {
   const active = booking.status === "active";
   return (
@@ -199,14 +202,17 @@ function BookingCard({
         </ol>
       )}
 
-      {active && (
-        <>
-          <hr className="pf-rule" />
+      <hr className="pf-rule" />
+      <div className="flex flex-wrap items-center gap-3">
+        {active && (
           <button type="button" className="btn pf-btn-danger pf-btn-sm" onClick={onCancel}>
             Cancel this booking
           </button>
-        </>
-      )}
+        )}
+        <button type="button" className="pf-text-btn pf-text-danger ml-auto" onClick={onDelete}>
+          Delete booking
+        </button>
+      </div>
     </article>
   );
 }
@@ -220,6 +226,7 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
   const [removing, setRemoving] = useState<Question | null>(null);
   const [cancelling, setCancelling] = useState<AdminBooking | null>(null);
   const [cancelNote, setCancelNote] = useState("");
+  const [deletingBooking, setDeletingBooking] = useState<AdminBooking | null>(null);
   const formId = useId();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -390,6 +397,7 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
                 onEdit={setQuestion}
                 onRemove={setRemoving}
                 onCancel={() => setCancelling(booking)}
+                onDelete={() => setDeletingBooking(booking)}
               />
             ))
           ) : (
@@ -495,6 +503,32 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
           </button>
         </div>
       </Dialog>
+
+      <ConfirmDelete
+        open={deletingBooking !== null}
+        onClose={() => setDeletingBooking(null)}
+        title={`Delete the booking of ${deletingBooking?.group.name ?? ""}?`}
+        confirm="Delete booking"
+        onConfirm={async () => {
+          if (!deletingBooking) return;
+          await api("POST /admin/bookings/delete", { id: deletingBooking.id });
+          setDeletingBooking(null);
+          toast(`The booking of ${deletingBooking.group.name} is deleted.`);
+          await state.reload();
+        }}
+      >
+        <p className="pf-muted">
+          The booking goes for good, with its {deletingBooking?.questions.length ?? 0}{" "}
+          {deletingBooking?.questions.length === 1 ? "question" : "questions"}: it leaves the totals, the spreadsheets
+          and the client&rsquo;s portal. No one is emailed.
+        </p>
+        {deletingBooking?.status === "active" && (
+          <p className="pf-muted mt-3">
+            To tell {deletingBooking.group.name}, use <strong>Cancel this booking</strong> instead: they are emailed, and
+            the booking stays on record as cancelled. Delete is for test bookings.
+          </p>
+        )}
+      </ConfirmDelete>
 
       <Dialog open={deleting} onClose={() => setDeleting(false)} title="Delete this wave?" closeLabel="Close">
         <p className="pf-muted">Nobody has booked it, so nothing else is affected.</p>

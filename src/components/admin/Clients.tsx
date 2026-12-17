@@ -9,6 +9,7 @@ import Field from "../Field";
 import { Plus } from "../platform/icons";
 import { Dialog, initials, LoadProblem, Loading, SelectField, Submit, TextArea } from "../platform/ui";
 import {
+  ConfirmDelete,
   errorMessage,
   euros,
   Failure,
@@ -251,16 +252,6 @@ function GroupDialog({
         <button type="button" className="btn pf-btn-plain pf-btn" onClick={onClose}>
           Cancel
         </button>
-        {group && group.members === 0 && group.bookings === 0 && (
-          <button
-            type="button"
-            className="btn pf-btn-danger pf-btn ml-auto"
-            disabled={busy}
-            onClick={() => run(() => api("POST /admin/groups/delete", { id: group.id }), `${group.name} is deleted.`)}
-          >
-            Delete group
-          </button>
-        )}
       </div>
     </form>
   );
@@ -275,6 +266,8 @@ export default function Clients({ toast }: AdminView) {
   const [group, setGroup] = useState<AdminGroup | "new" | null>(null);
   const [search, setSearch] = useState("");
   const [failure, setFailure] = useState<string | null>(null);
+  const [deletingUser, setDeletingUser] = useState<AdminUser | null>(null);
+  const [deletingGroup, setDeletingGroup] = useState<AdminGroup | null>(null);
 
   if (!state.data) {
     return state.error ? (
@@ -359,9 +352,19 @@ export default function Clients({ toast }: AdminView) {
                   <td className="pf-num">{entry.questions}</td>
                   <td className="pf-num">{euros(entry.totalCents)}</td>
                   <td className="pf-num">
-                    <button type="button" className="pf-text-btn" onClick={() => setGroup(entry)}>
-                      Edit
-                    </button>
+                    <span className="inline-flex gap-4">
+                      <button type="button" className="pf-text-btn" onClick={() => setGroup(entry)}>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="pf-text-btn pf-text-danger"
+                        aria-label={`Delete ${entry.name}`}
+                        onClick={() => setDeletingGroup(entry)}
+                      >
+                        Delete
+                      </button>
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -433,6 +436,16 @@ export default function Clients({ toast }: AdminView) {
                       <button type="button" className="pf-text-btn" onClick={() => setUser(entry)}>
                         Edit
                       </button>
+                      {entry.id !== me && (
+                        <button
+                          type="button"
+                          className="pf-text-btn pf-text-danger"
+                          aria-label={`Delete ${entry.firstName} ${entry.lastName}`}
+                          onClick={() => setDeletingUser(entry)}
+                        >
+                          Delete
+                        </button>
+                      )}
                     </span>
                   </td>
                 </tr>
@@ -471,6 +484,60 @@ export default function Clients({ toast }: AdminView) {
           <GroupDialog group={group === "new" ? null : group} onClose={() => setGroup(null)} onSaved={saved} />
         )}
       </Dialog>
+
+      <ConfirmDelete
+        open={deletingUser !== null}
+        onClose={() => setDeletingUser(null)}
+        title={`Delete ${deletingUser ? `${deletingUser.firstName} ${deletingUser.lastName}` : ""}?`}
+        confirm="Delete account"
+        onConfirm={async () => {
+          if (!deletingUser) return;
+          await api("POST /admin/users/delete", { id: deletingUser.id });
+          setDeletingUser(null);
+          toast(`${deletingUser.firstName} ${deletingUser.lastName} is deleted.`);
+          void state.reload();
+        }}
+      >
+        <p className="pf-muted">
+          The account goes for good, and {deletingUser?.firstName} is logged out. No one is emailed. Someone who made
+          bookings or wrote questions cannot be deleted on their own: delete those bookings first, or their whole client
+          group with everything in it.
+        </p>
+      </ConfirmDelete>
+
+      <ConfirmDelete
+        open={deletingGroup !== null}
+        onClose={() => setDeletingGroup(null)}
+        title={`Delete ${deletingGroup?.name ?? ""}?`}
+        confirm={deletingGroup && deletingGroup.members + deletingGroup.bookings > 0 ? "Delete group and everything in it" : "Delete group"}
+        onConfirm={async () => {
+          if (!deletingGroup) return;
+          await api("POST /admin/groups/delete", { id: deletingGroup.id, everything: true });
+          setDeletingGroup(null);
+          toast(`${deletingGroup.name} is deleted.`);
+          void state.reload();
+        }}
+      >
+        {deletingGroup && deletingGroup.members + deletingGroup.bookings > 0 ? (
+          <>
+            <p className="pf-muted">Everything in it goes too, for good:</p>
+            <ul className="pf-gone">
+              <li>
+                <strong>{deletingGroup.members}</strong> {deletingGroup.members === 1 ? "person" : "people"}, with their
+                logins and the access requests they came from
+              </li>
+              <li>
+                <strong>{deletingGroup.bookings}</strong> {deletingGroup.bookings === 1 ? "booking" : "bookings"} with{" "}
+                <strong>{deletingGroup.questions}</strong> {deletingGroup.questions === 1 ? "question" : "questions"} (
+                {euros(deletingGroup.totalCents)})
+              </li>
+            </ul>
+            <p className="pf-muted mt-3">No one is emailed. Use this for test data; for a real client, disable the accounts instead.</p>
+          </>
+        ) : (
+          <p className="pf-muted">The group is empty: no people, no bookings.</p>
+        )}
+      </ConfirmDelete>
     </>
   );
 }

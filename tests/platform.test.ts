@@ -949,5 +949,176 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(all.deleted, left.emails.length);
       assert.equal((await call<{ emails: AdminEmail[] }>(admin, "GET /admin/emails")).data.emails.length, 0);
     });
+
+    // ---- deleting what testing leaves behind (these tests empty the database: they run last) ----
+    /** Rows that point at a row that is gone: there must never be any. */
+    const orphans = async () => {
+      const checks: [string, string][] = [
+        ["questions without their booking", `select count(*) as count from questions where booking_id not in (select id from bookings)`],
+        ["activity without its booking", `select count(*) as count from activity where booking_id not in (select id from bookings)`],
+        ["activity without its person", `select count(*) as count from activity where actor_id not in (select id from users)`],
+        ["bookings without their group", `select count(*) as count from bookings where group_id not in (select id from client_groups)`],
+        ["bookings without their wave", `select count(*) as count from bookings where wave_id not in (select id from waves)`],
+        ["bookings without who made them", `select count(*) as count from bookings where created_by not in (select id from users)`],
+        ["bookings cancelled by no one", `select count(*) as count from bookings where cancelled_by is not null and cancelled_by not in (select id from users)`],
+        ["questions without who wrote them", `select count(*) as count from questions where created_by not in (select id from users)`],
+        ["questions edited by no one", `select count(*) as count from questions where updated_by is not null and updated_by not in (select id from users)`],
+        ["people in no group", `select count(*) as count from users where group_id is not null and group_id not in (select id from client_groups)`],
+        ["sessions without a person", `select count(*) as count from sessions where user_id not in (select id from users)`],
+        ["links without a person", `select count(*) as count from tokens where user_id not in (select id from users)`],
+        ["requests linked to no one", `select count(*) as count from access_requests where (user_id is not null and user_id not in (select id from users)) or (decided_by is not null and decided_by not in (select id from users))`],
+        ["meetings handled by no one", `select count(*) as count from meeting_requests where handled_by is not null and handled_by not in (select id from users)`],
+      ];
+      const found: string[] = [];
+      for (const [name, query] of checks) {
+        const [row] = await sql.all<{ count: number }>(query);
+        if (row.count) found.push(`${name}: ${row.count}`);
+      }
+      return found;
+    };
+
+    test("an admin deletes a booking, an account, a request, a meeting and the notifications", async () => {
+      await everyone();
+      // a booking, with its questions; no one is emailed
+      const { data: before } = await call<AdminBookings>(admin, "GET /admin/bookings");
+      const helioBooking = before.bookings.find((item) => item.group.name === "Helio Mobility" && item.status === "active");
+      assert.ok(helioBooking);
+      const emailsBefore = (await sql.all<{ count: number }>(`select count(*) as count from emails`))[0].count;
+      await fails("forbidden", call(sofia, "POST /admin/bookings/delete", { id: helioBooking.id }));
+      await call(admin, "POST /admin/bookings/delete", { id: helioBooking.id });
+      await fails("notFound", call(admin, "POST /admin/bookings/delete", { id: helioBooking.id }));
+      const { data: after } = await call<AdminBookings>(admin, "GET /admin/bookings");
+      assert.equal(after.bookings.length, before.bookings.length - 1);
+      assert.equal((await sql.all<{ count: number }>(`select count(*) as count from emails`))[0].count, emailsBefore);
+      assert.deepEqual(await orphans(), []);
+
+      // an account: not one's own, not one that booked or wrote questions; one that did not, goes
+      const { data: clients } = await call<AdminClients>(admin, "GET /admin/clients");
+      const self = clients.users.find((user) => user.id === clients.me)!;
+      const anna = clients.users.find((user) => user.email === "anna.keller@northwind-foods.de")!;
+      const luca = clients.users.find((user) => user.email === "luca.bianchi@heliomobility.it")!; // invited, never booked
+      await fails("ownAccount", call(admin, "POST /admin/users/delete", { id: self.id }));
+      await fails("userInUse", call(admin, "POST /admin/users/delete", { id: anna.id }));
+      await call(admin, "POST /admin/users/delete", { id: luca.id });
+      await fails("notFound", call(admin, "POST /admin/users/delete", { id: luca.id }));
+      // once every booking she made is deleted (cancelled ones too), Sofia can go, and her session with her
+      const sofiaUser = clients.users.find((user) => user.email === "sofia.rossi@heliomobility.it")!;
+      await fails("userInUse", call(admin, "POST /admin/users/delete", { id: sofiaUser.id }));
+      for (const item of after.bookings.filter((booking) => booking.by.id === sofiaUser.id)) {
+        await call(admin, "POST /admin/bookings/delete", { id: item.id });
+      }
+      await call(admin, "POST /admin/users/delete", { id: sofiaUser.id });
+      await fails("session", call(sofia, "GET /portal/overview"));
+      assert.deepEqual(await orphans(), []);
+
+      // an access request, waiting or decided; its notification goes too, and no one is emailed
+      await call(null, "POST /public/access-requests", {
+        firstName: "Test", lastName: "Applicant", company: "Test GmbH", email: "test.applicant@example.test", vat: "DE123456789", locale: "de",
+      });
+      const { data: requests } = await call<AdminRequests>(admin, "GET /admin/requests");
+      const waiting = requests.requests.find((item) => item.email === "test.applicant@example.test")!;
+      const decided = requests.requests.find((item) => item.status !== "pending")!;
+      assert.ok(waiting && decided);
+      const sentBefore = (await sql.all<{ count: number }>(`select count(*) as count from emails`))[0].count;
+      await call(admin, "POST /admin/requests/delete", { id: waiting.id });
+      await call(admin, "POST /admin/requests/delete", { id: decided.id });
+      await fails("notFound", call(admin, "POST /admin/requests/delete", { id: waiting.id }));
+      const { data: fewer } = await call<AdminRequests>(admin, "GET /admin/requests");
+      assert.equal(fewer.requests.length, requests.requests.length - 2);
+      assert.equal((await sql.all<{ count: number }>(`select count(*) as count from emails`))[0].count, sentBefore);
+      const { data: dashboard } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
+      assert.ok(!dashboard.notifications.some((item) => item.detail.requestId === waiting.id));
+
+      // a meeting (the meetings tests above left some), with its notification
+      const { data: meetingsBefore } = await call<{ meetings: AdminMeeting[] }>(admin, "GET /admin/meetings");
+      const meeting = meetingsBefore.meetings[0];
+      assert.ok(meeting);
+      await call(admin, "POST /admin/meetings/delete", { id: meeting.id });
+      await fails("notFound", call(admin, "POST /admin/meetings/delete", { id: meeting.id }));
+      const { data: meetingsAfter } = await call<{ meetings: AdminMeeting[] }>(admin, "GET /admin/meetings");
+      assert.equal(meetingsAfter.meetings.length, meetingsBefore.meetings.length - 1);
+      const { data: board } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
+      assert.ok(!board.notifications.some((item) => item.detail.meetingId === meeting.id));
+
+      // the dashboard's notifications, all at once
+      const { data: cleared } = await call<{ deleted: number }>(admin, "POST /admin/notifications/clear");
+      assert.ok(cleared.deleted > 0);
+      assert.equal((await call<AdminDashboard>(admin, "GET /admin/dashboard")).data.notifications.length, 0);
+      assert.deepEqual(await orphans(), []);
+    });
+
+    test("a client group goes with everything in it, only when asked", async () => {
+      // (Sofia was deleted above: only the admin and Anna log in)
+      admin = await signIn("alex.morgan@mainframe.eu");
+      anna = await signIn("anna.keller@northwind-foods.de");
+      const { data: clients } = await call<AdminClients>(admin, "GET /admin/clients");
+      const northwind = clients.groups.find((group) => group.name === "Northwind Foods")!;
+      assert.ok(northwind.members > 0 && northwind.bookings > 0);
+      await fails("groupInUse", call(admin, "POST /admin/groups/delete", { id: northwind.id }));
+      const { data: gone } = await call<{ bookings: number; people: number }>(admin, "POST /admin/groups/delete", {
+        id: northwind.id,
+        everything: true,
+      });
+      assert.equal(gone.people, northwind.members);
+      const { data: after } = await call<AdminClients>(admin, "GET /admin/clients");
+      assert.ok(!after.groups.some((group) => group.id === northwind.id));
+      assert.ok(!after.users.some((user) => user.email === "anna.keller@northwind-foods.de"));
+      await fails("session", call(anna, "GET /portal/overview"));
+      const { data: bookings } = await call<AdminBookings>(admin, "GET /admin/bookings");
+      assert.ok(!bookings.bookings.some((item) => item.group.id === northwind.id));
+      assert.deepEqual(await orphans(), []);
+      // the waves it had booked can now be deleted
+      const { data: waves } = await call<{ waves: { id: string; bookings: number }[] }>(admin, "GET /admin/waves");
+      const unbooked = waves.waves.find((wave) => wave.bookings === 0);
+      if (unbooked) await call(admin, "POST /admin/waves/delete", { id: unbooked.id });
+    });
+
+    test("clear all data: everything but the admins and the settings, after typing DELETE", async () => {
+      admin = await signIn("alex.morgan@mainframe.eu");
+      const { data: settingsBefore } = await call<Settings>(admin, "GET /admin/settings");
+      // something to clear: a new request, an approved account with a booking
+      await call(null, "POST /public/access-requests", {
+        firstName: "Test", lastName: "Person", company: "Test Co", email: "test.person@example.test", vat: "DE123456789", locale: "en",
+      });
+      const { data: counts } = await call<Record<string, number>>(admin, "GET /admin/data");
+      assert.ok(counts.requests > 0 && counts.waves > 0);
+      await fails("session", call(null, "POST /admin/data/clear", { confirm: "DELETE" }));
+      await fails("session", call(null, "GET /admin/data"));
+      await fails("invalid", call(admin, "POST /admin/data/clear", { confirm: "delete" }));
+      await fails("invalid", call(admin, "POST /admin/data/clear", {}));
+
+      // without the waves
+      const { data: cleared } = await call<{ deleted: Record<string, number> }>(admin, "POST /admin/data/clear", { confirm: "DELETE" });
+      assert.equal(cleared.deleted.requests, counts.requests);
+      assert.equal(cleared.deleted.waves, 0);
+      const { data: left } = await call<Record<string, number>>(admin, "GET /admin/data");
+      assert.deepEqual(
+        { ...left, waves: 0 },
+        { clients: 0, groups: 0, bookings: 0, questions: 0, requests: 0, meetings: 0, notifications: 0, emails: 0, waves: 0 },
+      );
+      assert.equal(left.waves, counts.waves);
+      // the admin is still logged in, the settings are kept
+      const { data: me } = await call<Me>(admin, "GET /auth/me");
+      assert.equal(me.user?.role, "admin");
+      assert.deepEqual((await call<Settings>(admin, "GET /admin/settings")).data, settingsBefore);
+      assert.deepEqual(await orphans(), []);
+
+      // and with the waves
+      const { data: all } = await call<{ deleted: Record<string, number> }>(admin, "POST /admin/data/clear", { confirm: "DELETE", waves: true });
+      assert.equal(all.deleted.waves, counts.waves);
+      assert.equal((await call<Record<string, number>>(admin, "GET /admin/data")).data.waves, 0);
+      assert.equal((await call<PublicWaves>(null, "GET /public/waves")).data.waves.length, 0);
+
+      // and the platform works on from empty: a request, approved, activated, booked
+      await call(null, "POST /public/access-requests", {
+        firstName: "Fresh", lastName: "Start", company: "New Co", email: "fresh.start@example.test", vat: "GB123456789", locale: "en",
+      });
+      const { data: fresh } = await call<AdminRequests>(admin, "GET /admin/requests");
+      assert.equal(fresh.requests.length, 1);
+      await call(admin, "POST /admin/requests/approve", { id: fresh.requests[0].id, groupName: "New Co", groupVat: "" });
+      const { data: afterApprove } = await call<AdminClients>(admin, "GET /admin/clients");
+      assert.equal(afterApprove.groups.length, 1);
+      assert.deepEqual(await orphans(), []);
+    });
   });
 }
