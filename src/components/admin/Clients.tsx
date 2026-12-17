@@ -43,24 +43,36 @@ function UserDialog({
   const [groupId, setGroupId] = useState(user?.group?.id ?? groups[0]?.id ?? "");
   const [locale, setLocale] = useState(user?.locale ?? "en");
   const [disabled, setDisabled] = useState(user?.status === "disabled");
+  // a new account: an emailed link (the default), or a password typed here
+  const [direct, setDirect] = useState(false);
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
   const self = user?.id === me;
+  const typed = (user || direct) && password ? { password } : {};
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setFailure(null);
     setFields({});
-    const body = { firstName, lastName, role, groupId: role === "client" ? groupId : "", locale };
+    const body = { firstName, lastName, role, groupId: role === "client" ? groupId : "", locale, ...typed };
     try {
       if (user) {
         await api("POST /admin/users/update", { id: user.id, ...body, disabled });
-        onSaved(`${firstName} ${lastName} is saved.`);
+        onSaved(`${firstName} ${lastName} is saved${password ? ", with the new password" : ""}.`);
+      } else if (direct && !password) {
+        setFields({ password: "required" });
+        setFailure("Please check the highlighted fields.");
+        setBusy(false);
       } else {
         await api("POST /admin/users/create", { email, ...body });
-        onSaved(`The account is created and an activation link has been emailed to ${email}.`);
+        onSaved(
+          direct
+            ? `The account is created with the password you set. No email was sent.`
+            : `The account is created and an activation link has been emailed to ${email}.`,
+        );
       }
     } catch (error) {
       setFields(fieldsOf(error));
@@ -83,7 +95,7 @@ function UserDialog({
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               error={fieldMessage(fields.email)}
-              hint="They receive a link to choose their password."
+              hint={direct ? "No email is sent: give them the password yourself." : "They receive a link to choose their password."}
             />
           </div>
         )}
@@ -145,6 +157,33 @@ function UserDialog({
             </SelectField>
           </div>
         )}
+        {!user && (
+          <label className="pf-check pf-span-all">
+            <input type="checkbox" checked={direct} onChange={(event) => setDirect(event.target.checked)} />
+            Set a password now instead of emailing an activation link
+          </label>
+        )}
+        {(user || direct) && (
+          <div className="pf-span-all">
+            <Field
+              id={`${id}-password`}
+              name="password"
+              label={user ? "New password" : "Password"}
+              optional={user ? "optional" : undefined}
+              type="password"
+              autoComplete="new-password"
+              maxLength={200}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              error={fieldMessage(fields.password)}
+              hint={
+                user
+                  ? "Leave empty to keep the current password. A new one logs them out everywhere, and links emailed before stop working."
+                  : "At least 10 characters. The account is ready at once."
+              }
+            />
+          </div>
+        )}
         {user && !self && (
           <label className="pf-check pf-span-all">
             <input type="checkbox" checked={disabled} onChange={(event) => setDisabled(event.target.checked)} />
@@ -155,7 +194,7 @@ function UserDialog({
       <Failure message={failure} />
       <div className="pf-dialog-actions">
         <Submit busy={busy} className="btn btn-sun pf-btn">
-          {user ? "Save" : "Create and send link"}
+          {user ? "Save" : direct ? "Create account" : "Create and send link"}
         </Submit>
         <button type="button" className="btn pf-btn-plain pf-btn" onClick={onClose}>
           Cancel

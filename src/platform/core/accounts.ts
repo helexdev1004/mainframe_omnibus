@@ -233,7 +233,7 @@ export async function tokenInfo(ctx: Ctx, input: Input) {
   return { kind: token.kind, email: user.email, firstName: user.first_name };
 }
 
-function checkPassword(check: Check, key: string, email: string) {
+export function checkPassword(check: Check, key: string, email: string) {
   const raw = check.raw(key);
   const password = typeof raw === "string" ? raw : "";
   if (!password) check.fail(key, "required");

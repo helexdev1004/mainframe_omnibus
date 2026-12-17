@@ -950,6 +950,51 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal((await call<{ emails: AdminEmail[] }>(admin, "GET /admin/emails")).data.emails.length, 0);
     });
 
+    test("an admin can set a password directly: the account is ready, no email is sent", async () => {
+      await everyone();
+      const emails = async () => (await sql.all<{ count: number }>(`select count(*) as count from emails`))[0].count;
+      const before = await emails();
+      // too short, or the address itself, is refused as anywhere else
+      await assert.rejects(
+        call(admin, "POST /admin/users/create", { email: "new.admin@mainframe.demo", firstName: "New", lastName: "Admin", role: "admin", groupId: "", locale: "en", password: "short" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.password === "passwordShort",
+      );
+      const { data: created } = await call<{ emailed: boolean }>(admin, "POST /admin/users/create", {
+        email: "new.admin@mainframe.demo", firstName: "New", lastName: "Admin", role: "admin", groupId: "", locale: "en", password: "a-long-admin-password",
+      });
+      assert.equal(created.emailed, false);
+      assert.equal(await emails(), before);
+      const { data: me } = await call<Me>(null, "POST /auth/login", { email: "new.admin@mainframe.demo", password: "a-long-admin-password" });
+      assert.equal(me.user?.role, "admin");
+      // without a password, the activation link is emailed as before
+      const { data: invited } = await call<{ emailed: boolean }>(admin, "POST /admin/users/create", {
+        email: "invited.admin@mainframe.demo", firstName: "Invited", lastName: "Admin", role: "admin", groupId: "", locale: "en",
+      });
+      assert.equal(invited.emailed, true);
+      assert.equal((await lastEmail("invited.admin@mainframe.demo")).kind, "invite");
+
+      // a new password for an existing account: the old one stops working, so do the person's sessions and old links
+      const { data: clients } = await call<AdminClients>(admin, "GET /admin/clients");
+      const target = clients.users.find((user) => user.email === "invited.admin@mainframe.demo")!;
+      const oldLink = /token=([\w-]+)/.exec((await lastEmail("invited.admin@mainframe.demo")).body)![1];
+      await call(admin, "POST /admin/users/update", {
+        id: target.id, firstName: "Invited", lastName: "Admin", role: "admin", groupId: "", locale: "en", password: "another-long-password",
+      });
+      await fails("tokenInvalid", call(null, "POST /auth/password/set", { token: oldLink, password: "whatever-password-1" }));
+      const { data: now } = await call<Me>(null, "POST /auth/login", { email: "invited.admin@mainframe.demo", password: "another-long-password" });
+      assert.equal(now.user?.role, "admin");
+      const newAdmin = clients.users.find((user) => user.email === "new.admin@mainframe.demo")!;
+      const session = await signIn("new.admin@mainframe.demo", "a-long-admin-password");
+      await call(admin, "POST /admin/users/update", {
+        id: newAdmin.id, firstName: "New", lastName: "Admin", role: "admin", groupId: "", locale: "en", password: "changed-long-password",
+      });
+      await fails("session", call(session, "GET /admin/dashboard"));
+      await fails("credentials", call(null, "POST /auth/login", { email: "new.admin@mainframe.demo", password: "a-long-admin-password" }));
+      // leaving it empty keeps the password
+      await call(admin, "POST /admin/users/update", { id: newAdmin.id, firstName: "New", lastName: "Admin", role: "admin", groupId: "", locale: "en", password: "" });
+      assert.equal((await call<Me>(null, "POST /auth/login", { email: "new.admin@mainframe.demo", password: "changed-long-password" })).data.user?.role, "admin");
+    });
+
     // ---- deleting what testing leaves behind (these tests empty the database: they run last) ----
     /** Rows that point at a row that is gone: there must never be any. */
     const orphans = async () => {

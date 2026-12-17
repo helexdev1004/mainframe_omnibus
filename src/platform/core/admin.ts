@@ -1,7 +1,7 @@
 import { isLocale } from "@/i18n/config";
 import { isVat, normaliseVat } from "@/lib/validation";
 import { longDate, monthYear } from "../format";
-import { sendInvite, sendReset } from "./accounts";
+import { checkPassword, sendInvite, sendReset } from "./accounts";
 import {
   ApiError,
   Check,
@@ -14,7 +14,7 @@ import {
   type Input,
   type UserRow,
 } from "./context";
-import { newId } from "./crypto";
+import { hashPassword, newId } from "./crypto";
 import { addDays, datesOutOfOrder, todayIn } from "./dates";
 import { mailClient, type ClientTemplate } from "./mail";
 import { isMarket, marketLanguages, marketNameIn } from "./markets";
@@ -306,6 +306,8 @@ async function createUser(
     groupId: string | null;
     locale: string;
   },
+  /** a password's hash set by an admin: the account is ready at once, and no link is emailed */
+  passwordHash: string | null = null,
 ) {
   if (await one(sql, `select id from users where email = ?`, [user.email])) {
     throw new ApiError(409, "emailTaken");
@@ -316,20 +318,20 @@ async function createUser(
     first_name: user.firstName,
     last_name: user.lastName,
     role: user.role,
-    status: "invited",
+    status: passwordHash ? "active" : "invited",
     group_id: user.groupId,
-    password_hash: null,
+    password_hash: passwordHash,
     locale: user.locale,
     created_at: ctx.now.toISOString(),
     last_login_at: null,
   };
   await sql.run(
-    `insert into users (id, email, first_name, last_name, role, status, group_id, locale, created_at)
-     values (?, ?, ?, ?, ?, 'invited', ?, ?, ?)`,
-    [row.id, row.email, row.first_name, row.last_name, row.role, row.group_id, row.locale, row.created_at],
+    `insert into users (id, email, first_name, last_name, role, status, group_id, password_hash, locale, created_at)
+     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [row.id, row.email, row.first_name, row.last_name, row.role, row.status, row.group_id, row.password_hash, row.locale, row.created_at],
   );
-  // the account exists but cannot be used until its owner chooses a password
-  await sendInvite(sql, ctx, row);
+  // without a password the account cannot be used until its owner chooses one
+  if (!passwordHash) await sendInvite(sql, ctx, row);
   return row;
 }
 
@@ -478,18 +480,29 @@ function readUser(input: Input, check: Check) {
   };
 }
 
-/** Sets up an account by hand, without a request. */
+/** A password an admin typed for someone, if any (the same rules as everywhere). */
+async function adminPassword(ctx: Ctx, input: Input, check: Check, email: string) {
+  if (typeof input.password !== "string" || !input.password) return null;
+  const password = checkPassword(check, "password", email);
+  return check.errors.password ? null : hashPassword(password, ctx.passwordIterations);
+}
+
+/**
+ * Sets up an account by hand, without a request: with an activation link
+ * emailed, or, when the admin types a password, ready at once with no email.
+ */
 export async function createUserByAdmin(ctx: Ctx, input: Input) {
   await requireAdmin(ctx);
   const check = new Check(input);
   const email = check.email("email");
   const user = readUser(input, check);
+  const hash = await adminPassword(ctx, input, check, email);
   check.done();
   await ctx.sql.tx(async (sql) => {
     if (user.groupId && !(await groupRef(sql, user.groupId))) throw notFound();
-    await createUser(sql, ctx, { email, ...user });
+    await createUser(sql, ctx, { email, ...user }, hash);
   });
-  return { ok: true };
+  return { ok: true, emailed: !hash };
 }
 
 export async function updateUser(ctx: Ctx, input: Input) {
@@ -497,6 +510,9 @@ export async function updateUser(ctx: Ctx, input: Input) {
   const check = new Check(input);
   const next = readUser(input, check);
   const disabled = input.disabled === true;
+  // a new password, if the admin typed one (checked against the account's own address)
+  const current = await one<UserRow>(ctx.sql, `select email from users where id = ?`, [String(input.id)]);
+  const hash = current ? await adminPassword(ctx, input, check, current.email) : null;
   check.done();
 
   await ctx.sql.tx(async (sql) => {
@@ -507,12 +523,21 @@ export async function updateUser(ctx: Ctx, input: Input) {
       throw new ApiError(409, "ownAccount");
     }
     if (next.groupId && !(await groupRef(sql, next.groupId))) throw notFound();
-    const status = disabled ? "disabled" : user.password_hash ? "active" : "invited";
+    const status = disabled ? "disabled" : hash || user.password_hash ? "active" : "invited";
     await sql.run(
       `update users set first_name = ?, last_name = ?, role = ?, group_id = ?, locale = ?, status = ?
         where id = ?`,
       [next.firstName, next.lastName, next.role, next.groupId, next.locale, status, user.id],
     );
+    if (hash) {
+      await sql.run(`update users set password_hash = ? where id = ?`, [hash, user.id]);
+      // links emailed before no longer work; the person's other sessions end (not one's own)
+      await sql.run(`update tokens set used_at = ? where user_id = ? and used_at is null`, [
+        ctx.now.toISOString(),
+        user.id,
+      ]);
+      if (user.id !== admin.id) await sql.run(`delete from sessions where user_id = ?`, [user.id]);
+    }
     if (disabled) await sql.run(`delete from sessions where user_id = ?`, [user.id]);
   });
   return { ok: true };
