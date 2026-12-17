@@ -101,10 +101,17 @@ export async function overview(ctx: Ctx): Promise<PortalOverview> {
   }
   bookings.sort((a, b) => a.wave.fieldworkStart.localeCompare(b.wave.fieldworkStart));
 
+  // every wave whose fieldwork has not ended, and the team's own waves until
+  // their results are delivered (so "Results ready" stays on the calendar)
   const waves = await sql.all<WaveRow>(
-    `select * from waves where status = 'published' and fieldwork_end >= ?
-      order by fieldwork_start, market`,
-    [today],
+    `select * from waves w
+      where w.status = 'published'
+        and (w.fieldwork_end >= ?
+             or (w.delivery_date >= ? and exists (
+               select 1 from bookings b
+                where b.wave_id = w.id and b.group_id = ? and b.status = 'active')))
+      order by w.fieldwork_start, w.market`,
+    [today, today, user.group_id],
   );
 
   return {

@@ -414,6 +414,27 @@ for (const [name, open] of Object.entries(databases)) {
       await fails("forbidden", call(marc, "POST /portal/booking/cancel", { waveId: booked.wave.id }));
     });
 
+    test("a team's own wave stays on its calendar until the results are delivered", async () => {
+      await everyone();
+      const { data: now } = await call<PortalOverview>(anna, "GET /portal/overview");
+      const inField = now.bookings.find((item) => item.wave.phase === "field")?.wave;
+      assert.ok(inField, "the team's wave in field");
+      const overviewOn = async (email: string, day: string) => {
+        const at = new Date(`${day}T10:00:00Z`);
+        const { session } = await call<Me>(null, "POST /auth/login", { email, password: DEMO_PASSWORD }, at);
+        const { data } = await call<PortalOverview>(session?.secret ?? "", "GET /portal/overview", {}, at);
+        return data.waves.map((wave) => wave.id);
+      };
+      // after fieldwork, before the results: the team that booked still sees it; others do not
+      const between = addDays(inField.fieldworkEnd, 1);
+      assert.ok(between < inField.deliveryDate);
+      assert.ok((await overviewOn("marc.dubois@northwind-foods.de", between)).includes(inField.id));
+      assert.ok(!(await overviewOn("sofia.rossi@heliomobility.it", between)).includes(inField.id));
+      // on the results day it is still there; the day after, it is gone
+      assert.ok((await overviewOn("marc.dubois@northwind-foods.de", inField.deliveryDate)).includes(inField.id));
+      assert.ok(!(await overviewOn("marc.dubois@northwind-foods.de", addDays(inField.deliveryDate, 1))).includes(inField.id));
+    });
+
     test("questions must be complete, confirmed, and sent before the deadline", async () => {
       await everyone();
       const { data } = await call<PortalOverview>(sofia, "GET /portal/overview");

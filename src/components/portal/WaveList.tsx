@@ -12,7 +12,10 @@ import WaveCalendar, { useWavesView, ViewSwitch } from "../platform/WaveCalendar
 import type { ViewProps } from "./copy";
 import { totalText } from "./Overview";
 
-/** "Book a wave": every wave that has not finished, with the team's bookings marked. */
+/**
+ * "Book a wave": every wave whose fieldwork has not ended, with the team's
+ * bookings marked; the team's own waves stay until their results arrive.
+ */
 export default function WaveList(props: ViewProps) {
   const { locale, t, names, route } = props;
   const state = useLoad<PortalOverview>("GET /portal/overview");

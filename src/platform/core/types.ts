@@ -115,7 +115,10 @@ export type PortalOverview = {
   team: { name: string; vat: string; members: TeamMember[] };
   /** the team's bookings, soonest wave first */
   bookings: BookingSummary[];
-  /** published waves that have not finished */
+  /**
+   * published waves whose fieldwork has not ended, plus the team's own booked
+   * waves until their results are delivered
+   */
   waves: Wave[];
 };
 
