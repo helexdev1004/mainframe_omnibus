@@ -7,11 +7,10 @@ import { useLoad } from "@/platform/client/hooks";
 import { todayIn } from "@/platform/core/dates";
 import type { AdminMeeting, MeetingSlots } from "@/platform/core/types";
 import { meetingTime } from "@/platform/format";
-import { BASE_PATH } from "@/platform/mode";
 import { Check } from "../Icons";
 import { Mail } from "../platform/icons";
 import MonthBoard from "../platform/MonthBoard";
-import { Dialog, LoadProblem, Loading, Note } from "../platform/ui";
+import { Dialog, LoadProblem, Loading } from "../platform/ui";
 import { ConfirmDelete, errorMessage, Failure, Head, moment, type AdminView } from "./common";
 
 const FORMATS = { video: "Video call", phone: "Phone call" } as const;
@@ -152,9 +151,7 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
   }
 
   const now = new Date().toISOString();
-  const { meetings, settings, calReceived } = state.data;
-  // where Cal.com sends its bookings: this site's address (the trailing slash matters)
-  const webhookUrl = `${window.location.origin}${BASE_PATH}/api/webhooks/cal/`;
+  const { meetings, settings } = state.data;
   const pending = meetings.filter((meeting) => meeting.status === "pending");
   const upcoming = meetings
     .filter((meeting) => meeting.status === "booked" && meeting.startsAt && meeting.startsAt >= now)
@@ -190,30 +187,6 @@ export default function Meetings({ toast, refreshCounts, route }: AdminView) {
           Meeting settings
         </a>
       </Head>
-
-      {settings.link && (
-        <Note className="mb-8">
-          <p>
-            Visitors book meetings on your booking page,{" "}
-            <a href={settings.link} target="_blank" rel="noopener noreferrer" className="font-bold underline">
-              {settings.link.replace(/^https:\/\//, "")}
-            </a>
-            , shown inside the “Book a meeting” page.{" "}
-            {calReceived > 0
-              ? "Cal.com tells the platform about each booking, change and cancellation, so the meetings below match Cal.com."
-              : "Nothing has arrived from Cal.com yet. To list its bookings here, add a webhook in Cal.com (Settings → Developer → Webhooks):"}
-          </p>
-          {calReceived === 0 && (
-            <ul className="mt-2 list-disc pl-5">
-              <li>
-                Subscriber URL: <strong className="[overflow-wrap:anywhere]">{webhookUrl}</strong>
-              </li>
-              <li>Event triggers: Booking created, Booking rescheduled, Booking cancelled</li>
-              <li>Secret: the same text as CAL_WEBHOOK_SECRET in Vercel’s environment variables</li>
-            </ul>
-          )}
-        </Note>
-      )}
 
       {failure && <Failure message={failure} />}
 
