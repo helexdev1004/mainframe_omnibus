@@ -249,6 +249,8 @@ export const platformEn = {
       teamHint: "Everyone in your team sees the same bookings and can add questions to them.",
       you: "you",
       invited: "invited",
+      requests: "Your wave requests",
+      requestsHint: "Waves your team has asked for. Our team confirms the dates when it approves a request.",
       /** the figures under the greeting */
       facts: { booked: "Waves booked", questions: "Questions" },
     },
@@ -279,27 +281,40 @@ export const platformEn = {
         "Choose a market. Waves your team has already booked are marked: you can add your questions to them.",
     },
     // "Request a wave": a market the client needs has no wave scheduled.
-    // {market} and {month} are the market's and the month's names.
+    // {market} and {month} are the market's and the month's names; {date} a
+    // day ("21 January 2027"); {price} and {extra} amounts.
     request: {
       title: "Request a wave",
       body: "The market you need doesn't have a wave this month? You can request a wave.",
       button: "Request a wave",
       intro:
-        "Tell us which market and month you need. Our team will look into scheduling a wave and get back to you.",
+        "Tell us which market you need and when the wave should start. Our team reviews your request and confirms the dates.",
       market: "Market",
       chooseMarket: "Choose a market",
       other: "Another market",
       month: "Month",
+      startDate: "Preferred start date",
+      startHint: "{date} at the earliest. Our team sets the fieldwork and delivery dates when it approves the wave.",
+      // the price box: the market's standard price, shown as soon as a market is chosen
+      price: "Price",
+      priceNote: "The standard price, per team. Prices exclude VAT.",
       note: "Anything else we should know?",
       noteHint: "For example, how many questions you plan to send.",
       noteOther: "Which market? Please write its name here.",
       submit: "Send request",
-      sent: "Request sent. Our team will get back to you.",
+      sent: "Request sent. It now waits for our team's approval.",
       yours: "Your team's requests",
       line: "{market}, {month}",
+      lineFrom: "{market}, from {date}",
       by: "Requested by {name} on {date}",
-      waiting: "Waiting for our team",
+      // where a request stands
+      waiting: "Pending approval",
+      approved: "Approved",
+      declined: "Not scheduled",
       done: "Answered",
+      // on the dashboard
+      start: "Requested start: {date}",
+      quote: "{price} for the first {count} questions, then {extra} each (excl. VAT)",
     },
     wave: {
       back: "All waves",
@@ -437,6 +452,9 @@ export const platformEn = {
       email: "Enter a valid email address, like name@company.com.",
       passwordShort: "Use at least 10 characters.",
       passwordMismatch: "The two passwords do not match.",
+      date: "Enter a valid date.",
+      tooEarly: "Choose a later date.",
+      tooLate: "Choose an earlier date.",
       confirm: "Please confirm this to continue.",
     },
   },

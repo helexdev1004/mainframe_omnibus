@@ -3,43 +3,101 @@
 import { useId, useState } from "react";
 import { fill } from "@/i18n/fill";
 import { api, ApiProblem, fieldText, problemText } from "@/platform/client/api";
-import { monthStart } from "@/platform/core/dates";
-import type { WaveRequest } from "@/platform/core/types";
-import { longDate, monthYear } from "@/platform/format";
-import { Alert, ArrowRight } from "../Icons";
+import type { PortalOverview, WaveRequest } from "@/platform/core/types";
+import { longDate, money, monthYear } from "@/platform/format";
+import Flag from "../Flag";
+import { Alert, ArrowRight, Globe } from "../Icons";
 import { Plus } from "../platform/icons";
 import { Dialog, SelectField, Submit, TextArea } from "../platform/ui";
+import Field from "../Field";
 import type { ViewProps } from "./copy";
 
 /* ------------------------------------------------------------------ */
 /* "Request a wave" (Ray, December 2026): the market a client needs    */
-/* has no wave scheduled, so they ask for one. Shown at the top of     */
-/* "Book a wave", with the team's earlier requests; ?request=1 (the    */
-/* homepage's link, the weekly email's button) opens the form at once. */
+/* has no wave scheduled, so they ask for one, from a start date of    */
+/* their choice, at the standard price the form shows. The request     */
+/* waits for the team's approval, on "Book a wave" and the dashboard.  */
+/* ?request=1 (the homepage's link, the weekly email's button) opens   */
+/* the form at once.                                                   */
 /* ------------------------------------------------------------------ */
 
 /** The market is not in the list: the note names it (as in core/waveRequests.ts). */
 const OTHER = "other";
 
-/** This month and the next twelve, as "2027-03" (as in core/waveRequests.ts). */
-const monthsFrom = (today: string) => Array.from({ length: 13 }, (_, index) => monthStart(today, index).slice(0, 7));
+type Terms = PortalOverview["requestTerms"];
 
-type Props = Pick<ViewProps, "t" | "locale" | "names" | "toast"> & {
-  today: string;
+type Props = Pick<ViewProps, "t" | "locale" | "names" | "toast" | "route"> & {
+  terms: Terms;
   requests: WaveRequest[];
   /** open the form straight away */
   startOpen: boolean;
   onSent: (requests: WaveRequest[]) => void;
 };
 
-function RequestForm({ t, locale, names, today, onDone }: Omit<Props, "requests" | "startOpen" | "toast" | "onSent"> & {
-  onDone: (requests: WaveRequest[]) => void;
-}) {
+/** "Spain, from 21 January 2027" ("Spain, March 2027" for a request made before start dates). */
+export function requestName(request: WaveRequest, names: Record<string, string>, locale: string, t: ViewProps["t"]) {
+  const copy = t.portal.request;
+  const market = request.market === OTHER ? copy.other : (names[request.market] ?? request.market.toUpperCase());
+  return request.startDate
+    ? fill(copy.lineFrom, { market, date: longDate(request.startDate, locale) })
+    : fill(copy.line, { market, month: monthYear(`${request.month}-01`, locale) });
+}
+
+/** Where a request stands: waiting for approval, approved, not scheduled (or, before outcomes, answered). */
+export function RequestStatus({ request, t }: { request: WaveRequest; t: ViewProps["t"] }) {
+  const copy = t.portal.request;
+  const [label, tone] =
+    request.status === "new"
+      ? [copy.waiting, "sun"]
+      : request.outcome === "approved"
+        ? [copy.approved, "good"]
+        : request.outcome === "declined"
+          ? [copy.declined, "soft"]
+          : [copy.done, "soft"];
+  return (
+    <span className="pf-chip" data-tone={tone}>
+      {request.status === "new" && <span className="pf-dot" />}
+      {label}
+    </span>
+  );
+}
+
+/** The standard price in the chosen market, as the form shows it. */
+function PriceBox({ terms, market, names, locale, t }: Pick<Props, "terms" | "names" | "locale" | "t"> & { market: string }) {
+  const copy = t.portal.request;
+  const base = terms.marketPrices[market] ?? terms.basePriceCents;
+  return (
+    <div className="pf-request-price" aria-live="polite">
+      <p className="pf-label">
+        {copy.price}
+        {market && market !== OTHER && names[market] ? ` · ${names[market]}` : ""}
+      </p>
+      <dl>
+        <div>
+          <dt>{fill(t.portal.wave.base, { count: String(terms.includedQuestions) })}</dt>
+          <dd>{money(base, locale)}</dd>
+        </div>
+        <div>
+          <dt>{t.portal.wave.extra}</dt>
+          <dd>{money(terms.extraPriceCents, locale)}</dd>
+        </div>
+      </dl>
+      <p className="pf-small pf-muted">{copy.priceNote}</p>
+    </div>
+  );
+}
+
+function RequestForm({
+  t,
+  locale,
+  names,
+  terms,
+  onDone,
+}: Pick<Props, "t" | "locale" | "names" | "terms"> & { onDone: (requests: WaveRequest[]) => void }) {
   const id = useId();
   const copy = t.portal.request;
-  const months = monthsFrom(today);
   const [market, setMarket] = useState("");
-  const [month, setMonth] = useState(months[0]);
+  const [start, setStart] = useState("");
   const [note, setNote] = useState("");
   const [attempted, setAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,21 +108,31 @@ function RequestForm({ t, locale, names, today, onDone }: Omit<Props, "requests"
   const markets = Object.keys(names).sort((a, b) => collator.compare(names[a], names[b]));
   const other = market === OTHER;
   const marketProblem = !market ? "required" : null;
+  const startProblem = !start
+    ? "required"
+    : !/^\d{4}-\d{2}-\d{2}$/.test(start)
+      ? "date"
+      : start < terms.earliest
+        ? "tooEarly"
+        : start > terms.latest
+          ? "tooLate"
+          : null;
   const noteProblem = other && note.trim().length < 2 ? (note.trim() ? "tooShort" : "required") : null;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setAttempted(true);
     setFailure(null);
-    if (marketProblem || noteProblem) {
-      document.getElementById(`${id}-${marketProblem ? "market" : "note"}`)?.focus();
+    const first = marketProblem ? "market" : startProblem ? "start" : noteProblem ? "note" : null;
+    if (first) {
+      document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
     setBusy(true);
     try {
       const result = await api<{ waveRequests: WaveRequest[] }>("POST /portal/wave-requests", {
         market,
-        month,
+        startDate: start,
         note: note.trim(),
       });
       onDone(result.waveRequests);
@@ -76,7 +144,7 @@ function RequestForm({ t, locale, names, today, onDone }: Omit<Props, "requests"
   };
 
   const error = (local: string | null, key: string) =>
-    attempted && local ? t.errors.field[local as "required"] : fieldText(t.errors, fields[key]);
+    attempted && local ? fieldText(t.errors, local) : fieldText(t.errors, fields[key]);
 
   return (
     <form noValidate onSubmit={submit} className="grid gap-4">
@@ -99,20 +167,20 @@ function RequestForm({ t, locale, names, today, onDone }: Omit<Props, "requests"
           ))}
           <option value={OTHER}>{copy.other}</option>
         </SelectField>
-        <SelectField
-          id={`${id}-month`}
-          label={copy.month}
-          value={month}
-          onChange={(event) => setMonth(event.target.value)}
-          error={error(null, "month")}
-        >
-          {months.map((key) => (
-            <option key={key} value={key}>
-              {monthYear(`${key}-01`, locale)}
-            </option>
-          ))}
-        </SelectField>
+        <Field
+          id={`${id}-start`}
+          name="startDate"
+          type="date"
+          label={copy.startDate}
+          min={terms.earliest}
+          max={terms.latest}
+          value={start}
+          onChange={(event) => setStart(event.target.value)}
+          error={error(startProblem, "startDate")}
+          hint={fill(copy.startHint, { date: longDate(terms.earliest, locale) })}
+        />
       </div>
+      <PriceBox terms={terms} market={market} names={names} locale={locale} t={t} />
       <TextArea
         id={`${id}-note`}
         label={other ? copy.noteOther : copy.note}
@@ -139,7 +207,74 @@ function RequestForm({ t, locale, names, today, onDone }: Omit<Props, "requests"
   );
 }
 
-export default function RequestWave({ t, locale, names, toast, today, requests, startOpen, onSent }: Props) {
+/** The team's requests as cards, on the dashboard: where each stands, its price, and the wave once approved. */
+export function RequestCards({
+  requests,
+  names,
+  locale,
+  t,
+  route,
+}: Pick<ViewProps, "names" | "locale" | "t" | "route"> & { requests: WaveRequest[] }) {
+  const copy = t.portal.request;
+  const [before, after = ""] = copy.start.split("{date}");
+  return (
+    <div className="pf-grid pf-grid-2">
+      {requests.map((request) => {
+        const other = request.market === OTHER;
+        return (
+          <article key={request.id} className="pf-card pf-request-card flex flex-col gap-3">
+            <div className="flex flex-wrap items-start gap-x-3.5 gap-y-2">
+              <span className="wave-coin" aria-hidden={other || undefined}>
+                {other ? <Globe size={22} /> : <Flag code={request.market} size={40} />}
+              </span>
+              <div className="min-w-[8rem] flex-1">
+                <h3 className="pf-wave-name">{other ? copy.other : (names[request.market] ?? request.market)}</h3>
+                <p className="pf-wave-sub">
+                  {request.startDate ? (
+                    // the date stays on one line: "Requested start: / 29 December 2026"
+                    <>
+                      {before}
+                      <span className="whitespace-nowrap">{longDate(request.startDate, locale)}</span>
+                      {after}
+                    </>
+                  ) : (
+                    monthYear(`${request.month}-01`, locale)
+                  )}
+                </p>
+              </div>
+              <span className="ml-auto">
+                <RequestStatus request={request} t={t} />
+              </span>
+            </div>
+            {other && request.note && <p className="pf-small whitespace-pre-line">{request.note}</p>}
+            {request.quote && (
+              <p className="pf-small font-semibold">
+                {fill(copy.quote, {
+                  price: money(request.quote.basePriceCents, locale),
+                  count: String(request.quote.includedQuestions),
+                  extra: money(request.quote.extraPriceCents, locale),
+                })}
+              </p>
+            )}
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
+              <p className="pf-small pf-muted">
+                {fill(copy.by, { name: request.by.name, date: longDate(request.createdAt.slice(0, 10), locale) })}
+              </p>
+              {request.outcome === "approved" && request.wave && (
+                <a {...route.link({ view: "wave", id: request.wave.id })} className="btn btn-sun pf-btn-sm ml-auto">
+                  {t.portal.card.book}
+                  <ArrowRight size={15} />
+                </a>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function RequestWave({ t, locale, names, toast, route, terms, requests, startOpen, onSent }: Props) {
   const id = useId();
   const copy = t.portal.request;
   const [open, setOpen] = useState(startOpen);
@@ -168,19 +303,17 @@ export default function RequestWave({ t, locale, names, toast, today, requests, 
           <ul>
             {requests.map((request) => (
               <li key={request.id}>
-                <span className="pf-request-what">
-                  {fill(copy.line, {
-                    market:
-                      request.market === OTHER ? copy.other : (names[request.market] ?? request.market.toUpperCase()),
-                    month: monthYear(`${request.month}-01`, locale),
-                  })}
-                </span>
-                <span className="pf-chip" data-tone={request.status === "new" ? "sun" : "soft"}>
-                  {request.status === "new" ? copy.waiting : copy.done}
-                </span>
+                <span className="pf-request-what">{requestName(request, names, locale, t)}</span>
+                <RequestStatus request={request} t={t} />
                 <span className="pf-small pf-muted">
                   {fill(copy.by, { name: request.by.name, date: longDate(request.createdAt.slice(0, 10), locale) })}
                 </span>
+                {request.outcome === "approved" && request.wave && (
+                  <a {...route.link({ view: "wave", id: request.wave.id })} className="pf-link pf-small">
+                    {t.portal.card.book}
+                    <ArrowRight size={13} />
+                  </a>
+                )}
               </li>
             ))}
           </ul>
@@ -192,7 +325,7 @@ export default function RequestWave({ t, locale, names, toast, today, requests, 
           t={t}
           locale={locale}
           names={names}
-          today={today}
+          terms={terms}
           onDone={(next) => {
             setOpen(false);
             onSent(next);

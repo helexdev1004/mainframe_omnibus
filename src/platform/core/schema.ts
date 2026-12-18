@@ -209,7 +209,13 @@ const TABLES = [
     status text not null check (status in ('new', 'done')),
     created_at text not null,
     handled_at text,
-    handled_by text references users (id)
+    handled_by text references users (id),
+    start_date text,
+    base_price_cents integer,
+    included_questions integer,
+    extra_price_cents integer,
+    outcome text not null default '',
+    wave_id text
   )`,
 
   `create table if not exists rate_limits (
@@ -244,6 +250,21 @@ export async function migrate(sql: Sql) {
   const userColumns = await sql.all<{ name: string }>(`select name from pragma_table_info('users')`);
   if (!userColumns.some((column) => column.name === "weekly_email")) {
     await sql.run(`alter table users add column weekly_email integer not null default 1`);
+  }
+  // December 18, 2026: a requested wave has a start date and a price, and is
+  // approved (with its wave) or declined
+  const requestColumns = await sql.all<{ name: string }>(`select name from pragma_table_info('wave_requests')`);
+  for (const [name, type] of [
+    ["start_date", "text"],
+    ["base_price_cents", "integer"],
+    ["included_questions", "integer"],
+    ["extra_price_cents", "integer"],
+    ["outcome", "text not null default ''"],
+    ["wave_id", "text"],
+  ]) {
+    if (!requestColumns.some((column) => column.name === name)) {
+      await sql.run(`alter table wave_requests add column ${name} ${type}`);
+    }
   }
   // one meeting per time in the platform's own calendar; Cal.com keeps its
   // own calendar free of double bookings, and its meetings must never be

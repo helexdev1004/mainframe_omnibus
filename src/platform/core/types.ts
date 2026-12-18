@@ -115,15 +115,30 @@ export type BookingSummary = {
   extraPriceCents: number;
 };
 
-/** A team's request for a wave in a market (and month) that has none. */
+/** The price a wave request is quoted: the standard terms in its market. */
+export type RequestQuote = { basePriceCents: number; includedQuestions: number; extraPriceCents: number };
+
+/**
+ * A team's request for a wave in a market that has none. It waits for the
+ * team's approval ("new"); once handled ("done") it was approved (a wave was
+ * scheduled), or declined. Requests answered before December 18, 2026 have
+ * no outcome, start date or price.
+ */
 export type WaveRequest = {
   id: string;
   /** market code, or "other" (the note then says which) */
   market: string;
-  /** "2027-03" */
+  /** "2027-03": the month of the start date (or, before start dates, the month asked for) */
   month: string;
+  /** the start the client would like, "2027-01-21" */
+  startDate: string | null;
   note: string;
   status: "new" | "done";
+  outcome: "approved" | "declined" | null;
+  /** the price shown when it was requested */
+  quote: RequestQuote | null;
+  /** the wave that answers it, once approved */
+  wave: { id: string; fieldworkStart: string } | null;
   by: Person;
   createdAt: string;
 };
@@ -141,6 +156,17 @@ export type PortalOverview = {
   waves: Wave[];
   /** the team's requests for waves, newest first */
   waveRequests: WaveRequest[];
+  /** what a requested wave costs (the standard prices), and the start dates it can ask for */
+  requestTerms: {
+    basePriceCents: number;
+    /** base prices that differ, by market */
+    marketPrices: Record<string, number>;
+    includedQuestions: number;
+    extraPriceCents: number;
+    /** the earliest start: two working days from today */
+    earliest: string;
+    latest: string;
+  };
 };
 
 export type PortalWave = {
@@ -160,9 +186,19 @@ export type NotificationKind =
   | "meeting.new"
   | "booking.new"
   | "questions.added"
+  | "questions.updated"
+  | "questions.removed"
   | "booking.cancelled"
   | "user.activated"
   | "waveRequest.new";
+
+/**
+ * How the team is emailed about what comes in (the dashboard's
+ * notifications): once an hour between 9:00 and 18:00 Brussels time, listing
+ * the unread ones, on weekdays or every day; each one straight away (only
+ * requests, bookings, cancellations and meetings); or not at all.
+ */
+export type TeamEmails = "weekdays" | "everyDay" | "instant" | "off";
 
 export type AdminNotification = {
   id: string;
@@ -184,8 +220,10 @@ export type Settings = {
    */
   marketPrices: Record<string, number>;
   sampleSize: number;
-  /** who is emailed about requests and bookings; empty = every admin */
+  /** who gets the team's notification emails; empty = every admin */
   notifyEmails: string;
+  /** when they get them (teamDigest.ts) */
+  teamEmails: TeamEmails;
   /**
    * the team's own inbox, sent a blind copy of every email to a client
    * (except those holding a link that signs in); empty = no copies
@@ -273,7 +311,7 @@ export type AdminWaveRequest = WaveRequest & {
   handledAt: string | null;
   handledBy: string | null;
   /** for a waiting request: a wave in its market open for booking (in its month if possible), if any */
-  wave: { id: string; fieldworkStart: string } | null;
+  openWave: { id: string; fieldworkStart: string } | null;
 };
 
 export type AdminRequests = {
@@ -281,6 +319,9 @@ export type AdminRequests = {
   groups: GroupRef[];
   /** clients' requests for waves in markets that have none, newest first */
   waveRequests: AdminWaveRequest[];
+  /** for creating the wave that answers a request */
+  today: string;
+  defaults: Settings;
 };
 
 export type AdminUser = {
@@ -405,6 +446,19 @@ export type WeeklyStatus = {
   recipients: number;
   /** waves it would list now: this month's and next month's still open for booking */
   waves: number;
+};
+
+/** Where the team's hourly notification email stands (admin Settings). */
+export type TeamDigestStatus = {
+  mode: TeamEmails;
+  /** when it last went (UTC), and how many new notifications it had */
+  lastSentAt: string | null;
+  lastCount: number;
+  /** notifications not read yet, and how many of them came in since the last one */
+  unread: number;
+  fresh: number;
+  /** who gets it */
+  recipients: string[];
 };
 
 export type AdminEmail = {

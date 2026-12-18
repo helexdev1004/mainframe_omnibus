@@ -22,6 +22,8 @@ import { isFromCal } from "../src/platform/server/cal";
 import { handle } from "../src/platform/core/router";
 import { migrate } from "../src/platform/core/schema";
 import { weeklyDue } from "../src/platform/core/weekly";
+import { digestSlot } from "../src/platform/core/teamDigest";
+import { addWorkingDays } from "../src/platform/core/dates";
 import { DEMO_PASSWORD, demoSchedule, ensureSettings, extendDemoSchedule, seedDemo } from "../src/platform/core/seed";
 import type { Sql } from "../src/platform/core/sql";
 import type {
@@ -38,6 +40,7 @@ import type {
   PortalOverview,
   PortalWave,
   PublicWaves,
+  TeamDigestStatus,
   WeeklyStatus,
 } from "../src/platform/core/types";
 import { SAMPLE_PEOPLE } from "../src/platform/demo/accounts";
@@ -96,6 +99,17 @@ describe("pricing", () => {
     assert.equal(money(47_000, "en"), "470.00 €");
     assert.equal(money(123_456_00, "en"), "123,456.00 €");
     assert.match(money(47_000, "de"), /^470,00\s€$/);
+  });
+});
+
+describe("working days", () => {
+  test("two working days after a request skip the weekend", () => {
+    // 2026-12-14 is a Monday
+    assert.equal(addWorkingDays("2026-12-14", 2), "2026-12-16");
+    assert.equal(addWorkingDays("2026-12-17", 2), "2026-12-21"); // Thursday → Monday
+    assert.equal(addWorkingDays("2026-12-18", 2), "2026-12-22"); // Friday → Tuesday
+    assert.equal(addWorkingDays("2026-12-19", 2), "2026-12-22"); // Saturday → Tuesday
+    assert.equal(addWorkingDays("2026-12-20", 2), "2026-12-22"); // Sunday → Tuesday
   });
 });
 
@@ -247,6 +261,25 @@ describe("a database made before the designed emails", () => {
     await migrate(sql);
     assert.deepEqual(await sql.all(`select weekly_email from users`), [{ weekly_email: 1 }]);
   });
+
+  test("wave requests gain a start date, a price and an outcome; earlier ones keep their month", async () => {
+    const sql = sqlJs(new (await initSqlJs()).Database());
+    await sql.run(`create table wave_requests (
+      id text primary key, group_id text not null, user_id text not null, market text not null,
+      month text not null, note text not null default '', status text not null check (status in ('new', 'done')),
+      created_at text not null, handled_at text, handled_by text
+    )`);
+    await sql.run(
+      `insert into wave_requests (id, group_id, user_id, market, month, status, created_at)
+       values ('r', 'g', 'u', 'es', '2027-03', 'done', '2026-12-17')`,
+    );
+    await migrate(sql);
+    await migrate(sql);
+    assert.deepEqual(
+      await sql.all(`select month, start_date, base_price_cents, outcome, wave_id from wave_requests`),
+      [{ month: "2027-03", start_date: null, base_price_cents: null, outcome: "", wave_id: null }],
+    );
+  });
 });
 
 for (const [name, open] of Object.entries(databases)) {
@@ -298,6 +331,9 @@ for (const [name, open] of Object.entries(databases)) {
 
     await migrate(sql);
     await ensureSettings(sql);
+    // these tests check each email to the team as it is made: the team is
+    // emailed straight away (the hourly email has a test of its own)
+    await sql.run(`update settings set value = 'instant' where key = 'teamEmails'`);
     await seedDemo(base());
 
     let admin = "";
@@ -1101,68 +1137,108 @@ for (const [name, open] of Object.entries(databases)) {
       await sql.run(`delete from emails where to_addr like 'batch.%'`);
     });
 
-    test("a client requests a wave in a market that has none; an admin answers it", async () => {
+    test("a client requests a wave from a start date, at the standard price; it waits for approval", async () => {
       await everyone();
       const { data: overview } = await call<PortalOverview>(anna, "GET /portal/overview");
       assert.deepEqual(overview.waveRequests, []);
-      const month = overview.today.slice(0, 7);
+      // NOW is Sunday 13 December 2026: two working days later is Tuesday 15 December
+      const terms = overview.requestTerms;
+      assert.deepEqual([terms.earliest, terms.latest], ["2026-12-15", "2027-12-31"]);
+      assert.deepEqual(
+        [terms.basePriceCents, terms.marketPrices.ee, terms.includedQuestions, terms.extraPriceCents],
+        [47_000, 80_500, 3, 9_500],
+      );
 
-      // the market must be one of the list, or "other" with its name in the note
+      // the market must be one of the list, or "other" with its name in the note;
+      // the start a real day, two working days away at the soonest
+      type Failure = Error & { fields?: Record<string, string> };
       await assert.rejects(
-        call(anna, "POST /portal/wave-requests", { market: "xx", month: "1999-01" }),
-        (error: Error & { fields?: Record<string, string> }) =>
-          error.message === "invalid" && error.fields?.market === "option" && error.fields?.month === "option",
+        call(anna, "POST /portal/wave-requests", { market: "xx", startDate: "2027-02-30" }),
+        (error: Failure) => error.message === "invalid" && error.fields?.market === "option" && error.fields?.startDate === "date",
+      );
+      await assert.rejects(call(anna, "POST /portal/wave-requests", { market: "pt" }), (error: Failure) => error.fields?.startDate === "required");
+      await assert.rejects(
+        call(anna, "POST /portal/wave-requests", { market: "pt", startDate: "2026-12-14" }),
+        (error: Failure) => error.fields?.startDate === "tooEarly",
       );
       await assert.rejects(
-        call(anna, "POST /portal/wave-requests", { market: "other", month, note: "" }),
-        (error: Error & { fields?: Record<string, string> }) => error.fields?.note === "required",
+        call(anna, "POST /portal/wave-requests", { market: "pt", startDate: "2028-01-01" }),
+        (error: Failure) => error.fields?.startDate === "tooLate",
       );
-      await fails("forbidden", call(admin, "POST /portal/wave-requests", { market: "pt", month }));
+      await assert.rejects(
+        call(anna, "POST /portal/wave-requests", { market: "other", startDate: "2027-02-01", note: "" }),
+        (error: Failure) => error.fields?.note === "required",
+      );
+      await fails("forbidden", call(admin, "POST /portal/wave-requests", { market: "pt", startDate: "2027-02-01" }));
 
       const { data } = await call<{ waveRequests: PortalOverview["waveRequests"] }>(anna, "POST /portal/wave-requests", {
-        market: "pt",
-        month,
+        market: "ee",
+        startDate: "2026-12-15",
         note: "About 4 questions.",
       });
       assert.equal(data.waveRequests.length, 1);
+      const [mine] = data.waveRequests;
       assert.deepEqual(
-        [data.waveRequests[0].market, data.waveRequests[0].status, data.waveRequests[0].by.name],
-        ["pt", "new", "Anna Keller"],
+        [mine.market, mine.startDate, mine.month, mine.status, mine.outcome, mine.wave, mine.by.name],
+        ["ee", "2026-12-15", "2026-12", "new", null, null, "Anna Keller"],
       );
+      // the price it was shown: Estonia's own base price
+      assert.deepEqual(mine.quote, { basePriceCents: 80_500, includedQuestions: 3, extraPriceCents: 9_500 });
       // her colleague sees it; another company does not
       // (Marc chose a new password in an earlier test)
       marc = await signIn("marc.dubois@northwind-foods.de", "yet-another-one");
       assert.equal((await call<PortalOverview>(marc, "GET /portal/overview")).data.waveRequests.length, 1);
       assert.equal((await call<PortalOverview>(sofia, "GET /portal/overview")).data.waveRequests.length, 0);
 
-      // the team is told: on the dashboard, and by email
+      // the team is told: on the dashboard, and by email (here, straight away)
       const { data: dashboard } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
       assert.equal(dashboard.stats.pendingWaveRequests, 1);
-      assert.ok(dashboard.notifications.some((item) => item.kind === "waveRequest.new" && item.detail.market === "pt"));
-      const team = await sql.all<{ subject: string }>(`select subject from emails where kind = 'team.waveRequest'`);
-      assert.match(team[0].subject, /^Wave requested: Northwind Foods would like Portugal, /);
+      assert.ok(dashboard.notifications.some((item) => item.kind === "waveRequest.new" && item.detail.startDate === "2026-12-15"));
+      const team = await sql.all<{ subject: string; body: string }>(`select subject, body from emails where kind = 'team.waveRequest'`);
+      assert.equal(team[0].subject, "Wave requested: Northwind Foods would like Estonia, from 15 December 2026");
+      assert.match(team[0].body, /Price shown: 805\.00 € for the first 3 questions, 95\.00 € for each additional question/);
 
-      // an admin marks it as done (and can open it again), or deletes it
+      // an admin declines it (and can open it again), or deletes it
       const { data: requests } = await call<AdminRequests>(admin, "GET /admin/requests");
       const request = requests.waveRequests[0];
       assert.deepEqual([request.group.name, request.email, request.note], ["Northwind Foods", "anna.keller@northwind-foods.de", "About 4 questions."]);
-      await fails("forbidden", call(anna, "POST /admin/wave-requests/done", { id: request.id }));
-      await call(admin, "POST /admin/wave-requests/done", { id: request.id });
+      // (the form for creating its wave needs the settings and today)
+      assert.equal(requests.today, overview.today);
+      assert.equal(requests.defaults.basePriceCents, 47_000);
+      await fails("forbidden", call(anna, "POST /admin/wave-requests/done", { id: request.id, outcome: "declined" }));
+      const notice = () =>
+        sql.all<{ read_at: string | null }>(`select read_at from notifications where kind = 'waveRequest.new' and detail like ?`, [
+          `%"requestId":"${request.id}"%`,
+        ]);
+      assert.equal((await notice())[0].read_at, null);
+      await call(admin, "POST /admin/wave-requests/done", { id: request.id, outcome: "declined" });
       const answered = (await call<PortalOverview>(anna, "GET /portal/overview")).data.waveRequests[0];
-      assert.equal(answered.status, "done");
+      assert.deepEqual([answered.status, answered.outcome], ["done", "declined"]);
+      // answered, its notification is read (and left out of the team's hourly email)
+      assert.notEqual((await notice())[0].read_at, null);
       assert.equal((await call<AdminDashboard>(admin, "GET /admin/dashboard")).data.stats.pendingWaveRequests, 0);
       await call(admin, "POST /admin/wave-requests/done", { id: request.id, done: false });
-      assert.equal((await call<AdminRequests>(admin, "GET /admin/requests")).data.waveRequests[0].handledBy, null);
+      const reopened = (await call<AdminRequests>(admin, "GET /admin/requests")).data.waveRequests[0];
+      assert.deepEqual([reopened.status, reopened.outcome, reopened.handledBy], ["new", null, null]);
       // without email: true, the client is not emailed
       assert.equal((await sql.all(`select id from emails where kind = 'waveRequestDone'`)).length, 0);
       await call(admin, "POST /admin/wave-requests/delete", { id: request.id });
       await fails("notFound", call(admin, "POST /admin/wave-requests/delete", { id: request.id }));
+      assert.deepEqual(await notice(), []);
+
+      // a page loaded before start dates sends a month: it starts on its first day
+      const { data: old } = await call<{ waveRequests: PortalOverview["waveRequests"] }>(anna, "POST /portal/wave-requests", {
+        market: "pt",
+        month: "2027-03",
+      });
+      assert.equal(old.waveRequests[0].startDate, "2027-03-01");
+      await call(admin, "POST /admin/wave-requests/delete", { id: old.waveRequests[0].id });
 
       // another market, named in the note; it stays for the tests that delete everything
-      await call(anna, "POST /portal/wave-requests", { market: "other", month, note: "Egypt" });
+      await call(anna, "POST /portal/wave-requests", { market: "other", startDate: "2027-03-01", note: "Egypt" });
     });
 
-    test("marking a wave request as done can email the client: the team's message, and the wave if one is open", async () => {
+    test("approving a wave request (with a new wave, or the one open) or declining it can email the client", async () => {
       await everyone();
       const { data: overview } = await call<PortalOverview>(anna, "GET /portal/overview");
       const [open] = await sql.all<{ id: string; market: string; fieldwork_start: string }>(
@@ -1171,55 +1247,104 @@ for (const [name, open] of Object.entries(databases)) {
         [overview.today],
       );
       assert.ok(open, "the sample data has a wave open for booking");
-      await call(anna, "POST /portal/wave-requests", { market: open.market, month: open.fieldwork_start.slice(0, 7) });
-      await call(anna, "POST /portal/wave-requests", { market: "ca", month: overview.today.slice(0, 7) });
+      const soonest = overview.requestTerms.earliest;
+      const ask = (market: string, startDate: string) => call(anna, "POST /portal/wave-requests", { market, startDate });
+      await ask(open.market, open.fieldwork_start < soonest ? soonest : open.fieldwork_start);
+      await ask("ca", "2027-02-01");
+      // Japan has no wave in the sample schedule's months
+      assert.equal((await sql.all(`select id from waves where market = 'jp'`)).length, 0);
+      await ask("jp", "2027-01-11");
       const { data } = await call<AdminRequests>(admin, "GET /admin/requests");
       const waiting = data.waveRequests.filter((request) => request.status === "new");
       const withWave = waiting.find((request) => request.market === open.market)!;
-      const without = waiting.find((request) => request.market === "ca")!;
+      const canada = waiting.find((request) => request.market === "ca")!;
+      const japan = waiting.find((request) => request.market === "jp")!;
       // the admin sees which requests an open wave answers
-      assert.deepEqual(withWave.wave, { id: open.id, fieldworkStart: open.fieldwork_start });
-      assert.equal(without.wave, null);
+      assert.deepEqual(withWave.openWave, { id: open.id, fieldworkStart: open.fieldwork_start });
+      assert.equal(canada.openWave, null);
 
-      // with no wave to point to, the email is the team's answer: it needs a message
+      // approved with a wave already open: only where there is one
+      await fails("noOpenWave", call(admin, "POST /admin/wave-requests/done", { id: canada.id, outcome: "approved" }));
+      await call(admin, "POST /admin/wave-requests/done", { id: withWave.id, outcome: "approved", email: true });
+      // a second click does not email the client again
+      await call(admin, "POST /admin/wave-requests/done", { id: withWave.id, outcome: "approved", email: true });
+
+      // declined: the email is the team's answer, so it needs a message
       await assert.rejects(
-        call(admin, "POST /admin/wave-requests/done", { id: without.id, email: true, note: " " }),
+        call(admin, "POST /admin/wave-requests/done", { id: canada.id, outcome: "declined", email: true, note: " " }),
         (error: Error & { fields?: Record<string, string> }) => error.fields?.note === "required",
       );
       assert.equal(
-        (await sql.all<{ status: string }>(`select status from wave_requests where id = ?`, [without.id]))[0].status,
+        (await sql.all<{ status: string }>(`select status from wave_requests where id = ?`, [canada.id]))[0].status,
         "new",
       );
       await call(admin, "POST /admin/wave-requests/done", {
-        id: without.id,
+        id: canada.id,
+        outcome: "declined",
         email: true,
         note: "We plan a wave in Canada for May.",
       });
-      await call(admin, "POST /admin/wave-requests/done", { id: withWave.id, email: true });
-      // a second click does not email the client again
-      await call(admin, "POST /admin/wave-requests/done", { id: withWave.id, email: true });
+
+      // approved by creating its wave: the admin sets the dates, the wave is published
+      const wave = {
+        type: "standard",
+        status: "draft",
+        questionsDue: "2027-01-04",
+        fieldworkStart: "2027-01-11",
+        fieldworkEnd: "2027-01-20",
+        deliveryDate: "2027-01-27",
+        sampleSize: 1000,
+        basePriceCents: japan.quote?.basePriceCents,
+        includedQuestions: 3,
+        extraPriceCents: 9_500,
+        maxQuestions: null,
+        notes: "",
+      };
+      await fails("forbidden", call(anna, "POST /admin/wave-requests/approve", { requestId: japan.id, ...wave }));
+      await assert.rejects(
+        call(admin, "POST /admin/wave-requests/approve", { requestId: japan.id, ...wave, fieldworkStart: "2027-01-03" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.fieldworkStart === "order",
+      );
+      const { data: created } = await call<{ ids: string[] }>(admin, "POST /admin/wave-requests/approve", {
+        requestId: japan.id,
+        ...wave,
+        email: true,
+        note: "See you in January.",
+      });
+      const [japanWave] = await sql.all<{ id: string; market: string; status: string; base_price_cents: number }>(
+        `select id, market, status, base_price_cents from waves where market = 'jp'`,
+      );
+      assert.deepEqual(japanWave, { id: created.ids[0], market: "jp", status: "published", base_price_cents: 47_000 });
+      // approved once: a second try creates no second wave
+      await fails("handled", call(admin, "POST /admin/wave-requests/approve", { requestId: japan.id, ...wave }));
+      assert.equal((await sql.all(`select id from waves where market = 'jp'`)).length, 1);
 
       const mails = await sql.all<{ to_addr: string; subject: string; body: string; bcc: string }>(
         `select to_addr, subject, body, bcc from emails where kind = 'waveRequestDone' order by rowid`,
       );
-      assert.equal(mails.length, 2);
+      assert.equal(mails.length, 3);
       assert.ok(mails.every((mail) => mail.to_addr === "anna.keller@northwind-foods.de"));
       assert.ok(mails.every((mail) => mail.bcc === "omnibus@mainframemr.com"));
-      const [canada, booked] = mails;
-      assert.match(canada.subject, /^Your wave request: Canada, /);
-      assert.match(canada.body, /We plan a wave in Canada for May\./);
-      assert.match(canada.body, /Book a wave: \S+portal\/\?view=waves\n/);
-      assert.doesNotMatch(canada.body, /Good news/);
+      const [booked, declined, scheduled] = mails;
       assert.match(booked.body, /Good news: a wave in \S.* is open for booking, with fieldwork in /);
       assert.ok(booked.body.includes(`portal/?view=wave&id=${open.id}`), booked.body);
       assert.doesNotMatch(booked.body, /\{\w+\}/);
+      assert.equal(declined.subject, "Your wave request: Canada, from 1 February 2027");
+      assert.match(declined.body, /We plan a wave in Canada for May\./);
+      assert.match(declined.body, /Book a wave: \S+portal\/\?view=waves\n/);
+      assert.doesNotMatch(declined.body, /Good news/);
+      assert.equal(scheduled.subject, "Your wave request: Japan, from 11 January 2027");
+      assert.match(scheduled.body, /Good news: a wave in Japan is open for booking, with fieldwork in January 2027\./);
+      assert.match(scheduled.body, /See you in January\./);
+      assert.ok(scheduled.body.includes(`portal/?view=wave&id=${created.ids[0]}`), scheduled.body);
 
-      // both are answered in the portal
+      // the client's dashboard: where each stands, and the wave to book once approved
       const mine = (await call<PortalOverview>(anna, "GET /portal/overview")).data.waveRequests;
-      assert.deepEqual(
-        mine.filter((request) => [withWave.id, without.id].includes(request.id)).map((request) => request.status),
-        ["done", "done"],
-      );
+      const find = (id: string) => mine.find((request) => request.id === id)!;
+      assert.deepEqual([find(withWave.id).outcome, find(withWave.id).wave?.id], ["approved", open.id]);
+      assert.deepEqual([find(canada.id).outcome, find(canada.id).wave], ["declined", null]);
+      assert.deepEqual(find(japan.id).wave, { id: created.ids[0], fieldworkStart: "2027-01-11" });
+      assert.deepEqual(find(japan.id).quote, { basePriceCents: 47_000, includedQuestions: 3, extraPriceCents: 9_500 });
     });
 
     test("the weekly email: Mondays at 10:00 in Brussels, once, to clients who have not turned it off", async () => {
@@ -1294,6 +1419,120 @@ for (const [name, open] of Object.entries(databases)) {
       await fails("forbidden", call(anna, "POST /admin/weekly/preview"));
 
       await call(marcSession, "POST /auth/profile", { firstName: "Marc", lastName: "Dubois", locale: "fr", weeklyEmail: true });
+    });
+
+    test("the team's notification email: on the hour, 9:00–18:00 in Brussels, listing what is unread, when something is new", async () => {
+      await everyone();
+      // Brussels is an hour ahead of UTC in winter, two in summer; 2026-12-19 is a Saturday
+      assert.equal(digestSlot(new Date("2026-12-14T07:59:00Z"), "weekdays"), null);
+      assert.equal(digestSlot(new Date("2026-12-14T08:00:00Z"), "weekdays"), "2026-12-14T09");
+      assert.equal(digestSlot(new Date("2026-12-14T17:14:00Z"), "weekdays"), "2026-12-14T18");
+      assert.equal(digestSlot(new Date("2026-12-14T18:00:00Z"), "weekdays"), null);
+      assert.equal(digestSlot(new Date("2027-06-07T07:05:00Z"), "weekdays"), "2027-06-07T09");
+      assert.equal(digestSlot(new Date("2026-12-19T10:00:00Z"), "weekdays"), null);
+      assert.equal(digestSlot(new Date("2026-12-19T10:00:00Z"), "everyDay"), "2026-12-19T11");
+      assert.equal(digestSlot(new Date("2026-12-14T10:00:00Z"), "instant"), null);
+      assert.equal(digestSlot(new Date("2026-12-14T10:00:00Z"), "off"), null);
+
+      const at = (iso: string) => new Date(iso);
+      const run = async (now: Date, cron = true) =>
+        handle({ ...base(null, now), cron }, { method: "GET", path: "/cron/notifications", query: {}, body: undefined });
+      const digests = () =>
+        sql.all<{ to_addr: string; subject: string; body: string; html: string }>(
+          `select to_addr, subject, body, html from emails where kind = 'team.digest' order by rowid`,
+        );
+      // only the scheduler may run it; in these tests the team is emailed straight away instead
+      assert.equal((await run(at("2026-12-14T09:00:00Z"), false)).status, 403);
+      assert.deepEqual((await run(at("2026-12-14T09:00:00Z"))).body, { sent: 0, reason: "off" });
+
+      // the default: once an hour on weekdays, here to one address
+      const { data: settings } = await call<Settings>(admin, "GET /admin/settings");
+      const { data: saved } = await call<Settings>(admin, "POST /admin/settings", {
+        ...settings,
+        teamEmails: "weekdays",
+        notifyEmails: "team@mainframe.test",
+      });
+      assert.equal(saved.teamEmails, "weekdays");
+      await assert.rejects(
+        call(admin, "POST /admin/settings", { ...settings, teamEmails: "sometimes" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.teamEmails === "option",
+      );
+      await call(admin, "POST /admin/notifications/read", { all: true });
+      assert.deepEqual((await run(at("2026-12-14T08:05:00Z"))).body, { sent: 0, reason: "nothingNew" });
+
+      // what comes in: a wave request, and a question changed twice (one notification)
+      const monday = (time: string) => at(`2026-12-14T${time}:00Z`);
+      // sessions started that morning (those from the day before have ended)
+      const signInAt = async (email: string, now: Date) =>
+        (await call<Me>(null, "POST /auth/login", { email, password: DEMO_PASSWORD }, now)).session?.secret ?? "";
+      const annaMonday = await signInAt("anna.keller@northwind-foods.de", monday("08:00"));
+      const adminMonday = await signInAt("alex.morgan@mainframe.eu", monday("08:00"));
+      const instantBefore = (await sql.all(`select id from emails where kind like 'team.%' and kind <> 'team.digest'`)).length;
+      await call(annaMonday, "POST /portal/wave-requests", { market: "ca", startDate: "2027-02-01" }, monday("08:30"));
+      const [question] = await sql.all<{ id: string; text: string; answers: string; text_en: string }>(
+        `select q.id, q.text, q.answers, q.text_en from questions q
+           join bookings b on b.id = q.booking_id join waves w on w.id = b.wave_id join users u on u.id = q.created_by
+          where u.email = 'anna.keller@northwind-foods.de' and b.status = 'active' and w.questions_due >= '2026-12-14'
+          limit 1`,
+      );
+      assert.ok(question, "Anna has a question she can still change");
+      const change = (time: string, text: string) =>
+        call(annaMonday, "POST /portal/questions/update", { id: question.id, text, answers: question.answers, instructions: "Single choice." }, monday(time));
+      await change("08:35", `${question.text} (1)`);
+      await change("08:45", `${question.text} (2)`);
+      const updates = await sql.all(`select id from notifications where kind = 'questions.updated' and read_at is null`);
+      assert.equal(updates.length, 1);
+      // not emailed one by one
+      assert.equal((await sql.all(`select id from emails where kind like 'team.%' and kind <> 'team.digest'`)).length, instantBefore);
+      // nor before the hour
+      assert.deepEqual((await run(monday("08:50"))).body, { sent: 0, reason: "alreadySent" });
+
+      assert.deepEqual((await run(monday("09:02"))).body, { sent: 1, reason: "sent" });
+      let [email] = await digests();
+      assert.equal(email.to_addr, "team@mainframe.test");
+      assert.equal(email.subject, "Omnibus: 2 new notifications");
+      assert.match(email.body, /\nNew\nQuestion changed: Anna Keller \(Northwind Foods\) changed question \d+ of [^\n]+ · 09:45\nWave request: Anna Keller \(Northwind Foods\) would like a wave in Canada, from 1 February 2027 · 09:30\n/);
+      assert.doesNotMatch(email.body, /Still unread/);
+      assert.match(email.body, /Open the dashboard: https:\/\/example\.test\/admin\/\n/);
+      assert.match(email.html, /Open the dashboard&nbsp;&rarr;/);
+
+      // nothing new since: no email
+      assert.deepEqual((await run(monday("10:01"))).body, { sent: 0, reason: "nothingNew" });
+      // read on the dashboard: not listed again; the question changed once more: new
+      const { data: dashboard } = await call<AdminDashboard>(adminMonday, "GET /admin/dashboard", {}, monday("10:10"));
+      const requestNotice = dashboard.notifications.find((item) => item.kind === "waveRequest.new" && item.detail.market === "ca");
+      await call(adminMonday, "POST /admin/notifications/read", { id: requestNotice?.id }, monday("10:10"));
+      await change("10:30", `${question.text} (3)`);
+      assert.deepEqual((await run(monday("11:00"))).body, { sent: 1, reason: "sent" });
+      [, email] = await digests();
+      assert.equal(email.subject, "Omnibus: 1 new notification");
+      assert.match(email.body, /Question changed: .* · 11:30/);
+      assert.doesNotMatch(email.body, /Wave request/);
+
+      // a new one with an older one still unread: both, apart
+      await call(annaMonday, "POST /portal/wave-requests", { market: "jp", startDate: "2027-03-01" }, monday("11:20"));
+      assert.deepEqual((await run(monday("12:00"))).body, { sent: 1, reason: "sent" });
+      [, , email] = await digests();
+      assert.match(email.body, /\nNew\nWave request: [^\n]+Japan[^\n]+\n\nStill unread\nQuestion changed: /);
+
+      // where it stands, and a preview for the admin
+      const { data: status } = await call<TeamDigestStatus>(adminMonday, "GET /admin/team-digest", {}, monday("12:30"));
+      assert.deepEqual(
+        [status.mode, status.lastSentAt, status.lastCount, status.unread, status.fresh, status.recipients],
+        ["weekdays", "2026-12-14T12:00:00.000Z", 1, 2, 0, ["team@mainframe.test"]],
+      );
+      const { data: preview } = await call<{ to: string; count: number }>(adminMonday, "POST /admin/team-digest/preview", {}, monday("12:30"));
+      assert.deepEqual(preview, { to: "alex.morgan@mainframe.eu", count: 2 });
+      assert.equal((await digests()).at(-1)?.to_addr, "alex.morgan@mainframe.eu");
+      await fails("forbidden", call(annaMonday, "POST /admin/team-digest/preview", {}, monday("12:30")));
+
+      // not after 18:59, nor at the weekend
+      await call(annaMonday, "POST /portal/wave-requests", { market: "mx", startDate: "2027-03-01" }, monday("17:10"));
+      assert.deepEqual((await run(monday("18:00"))).body, { sent: 0, reason: "notNow" });
+      assert.deepEqual((await run(at("2026-12-19T09:00:00Z"))).body, { sent: 0, reason: "notNow" });
+
+      await call(adminMonday, "POST /admin/settings", settings, monday("17:20"));
+      await call(adminMonday, "POST /admin/notifications/read", { all: true }, monday("17:20"));
     });
 
     // ---- deleting what testing leaves behind (these tests empty the database: they run last) ----

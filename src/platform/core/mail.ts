@@ -175,9 +175,26 @@ export async function mailClient(
 const TEAM_BUTTONS: Record<string, string> = {
   "team.request": "Review the request",
   "team.waveRequest": "Review the request",
+  "team.digest": "Open the dashboard",
 };
 
-/** An email to the Main Frame team (English), about something that needs them. */
+/** Who gets the team's emails: Settings → Emails, or else every active admin. */
+export async function teamRecipients(sql: Sql) {
+  const { notifyEmails } = await getSettings(sql);
+  const listed = notifyEmails
+    .split(/[,;\s]+/)
+    .map((address) => address.trim())
+    .filter(Boolean);
+  if (listed.length) return listed;
+  const admins = await sql.all<{ email: string }>(`select email from users where role = 'admin' and status = 'active'`);
+  return admins.map((admin) => admin.email);
+}
+
+/**
+ * An email to the Main Frame team (English), about something that needs
+ * them, sent straight away. Only when the team has chosen that (Settings →
+ * Emails): by default it is told once an hour instead (teamDigest.ts).
+ */
 export async function mailTeam(
   sql: Sql,
   ctx: Ctx,
@@ -185,17 +202,19 @@ export async function mailTeam(
   subject: string,
   paragraphs: string[],
 ) {
-  const { notifyEmails } = await getSettings(sql);
-  let recipients = notifyEmails
-    .split(/[,;\s]+/)
-    .map((address) => address.trim())
-    .filter(Boolean);
-  if (!recipients.length) {
-    const admins = await sql.all<{ email: string }>(
-      `select email from users where role = 'admin' and status = 'active'`,
-    );
-    recipients = admins.map((admin) => admin.email);
-  }
+  if ((await getSettings(sql)).teamEmails !== "instant") return;
+  await mailTeamNow(sql, ctx, kind, subject, paragraphs, await teamRecipients(sql));
+}
+
+/** An email to the team (or to `recipients`), whatever the settings say. */
+export async function mailTeamNow(
+  sql: Sql,
+  ctx: Ctx,
+  kind: string,
+  subject: string,
+  paragraphs: string[],
+  recipients: string[],
+) {
   const signature = "Main Frame omnibus platform";
   const body = [...paragraphs, signature].join("\n\n");
   const html = emailHtml({

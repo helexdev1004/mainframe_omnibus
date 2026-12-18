@@ -17,8 +17,9 @@ import { todayIn } from "./dates";
 import { mailClient, mailTeam } from "./mail";
 import { marketName, marketNameIn } from "./markets";
 import { totalFor } from "./pricing";
+import { getSettings } from "./settings";
 import { one, type Sql } from "./sql";
-import { teamWaveRequests } from "./waveRequests";
+import { requestableStarts, teamWaveRequests } from "./waveRequests";
 import type {
   BookingSummary,
   PortalOverview,
@@ -141,6 +142,19 @@ export async function overview(ctx: Ctx): Promise<PortalOverview> {
     bookings,
     waves: waves.map((wave) => toWave(wave, today)),
     waveRequests: await teamWaveRequests(sql, user.group_id, ctx.now),
+    requestTerms: await requestTerms(sql, ctx.now),
+  };
+}
+
+/** What "Request a wave" shows: the standard prices, by market, and the start dates allowed. */
+async function requestTerms(sql: Sql, now: Date): Promise<PortalOverview["requestTerms"]> {
+  const settings = await getSettings(sql);
+  return {
+    basePriceCents: settings.basePriceCents,
+    marketPrices: settings.marketPrices,
+    includedQuestions: settings.includedQuestions,
+    extraPriceCents: settings.extraPriceCents,
+    ...requestableStarts(now),
   };
 }
 
@@ -370,8 +384,45 @@ export async function updateQuestion(ctx: Ctx, input: Input): Promise<PortalWave
     await logActivity(sql, ctx, user.id, question.booking_id, "question.updated", {
       position: question.position,
     });
+    // the team is told; a question changed again before they read that is
+    // one notification, brought up to date, not one per change
+    const detail = {
+      ...(await questionNotice(sql, user, question)),
+      questionId: question.id,
+    };
+    const unread = await one<{ id: string }>(
+      sql,
+      `select id from notifications where kind = 'questions.updated' and read_at is null and detail like ?`,
+      [`%"questionId":"${question.id}"%`],
+    );
+    if (unread) {
+      await sql.run(`update notifications set at = ?, detail = ? where id = ?`, [
+        ctx.now.toISOString(),
+        JSON.stringify(detail),
+        unread.id,
+      ]);
+    } else {
+      await notify(sql, ctx, "questions.updated", detail);
+    }
   });
   return waveFor(ctx.sql, ctx, user, question.wave_id);
+}
+
+/** What the team's notification about a question says: the wave, the team, who, which question. */
+async function questionNotice(sql: Sql, user: Client, question: OwnQuestion) {
+  const wave = await one<{ market: string; fieldwork_start: string }>(
+    sql,
+    `select market, fieldwork_start from waves where id = ?`,
+    [question.wave_id],
+  );
+  return {
+    waveId: question.wave_id,
+    market: wave?.market ?? "",
+    start: wave?.fieldwork_start ?? "",
+    group: await groupName(sql, user.group_id),
+    by: fullName(user),
+    position: String(question.position),
+  };
 }
 
 export async function deleteQuestion(ctx: Ctx, input: Input): Promise<PortalWave> {
@@ -390,6 +441,10 @@ export async function deleteQuestion(ctx: Ctx, input: Input): Promise<PortalWave
     await closeGap(sql, question.booking_id, question.position);
     await logActivity(sql, ctx, user.id, question.booking_id, "question.removed", {
       position: question.position,
+    });
+    await notify(sql, ctx, "questions.removed", {
+      ...(await questionNotice(sql, user, question)),
+      questions: String(count - 1),
     });
   });
   return waveFor(ctx.sql, ctx, user, question.wave_id);

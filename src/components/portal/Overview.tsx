@@ -12,6 +12,7 @@ import { initials, LoadProblem, Loading, PhaseChip } from "../platform/ui";
 import { WaveRow } from "../platform/wave";
 import { bookedNotes } from "../waves-view";
 import type { ViewProps } from "./copy";
+import { RequestCards } from "./RequestWave";
 
 /** How long is left to send questions, while that is still possible. */
 export function Deadline({ wave, today, t }: { wave: Wave; today: string; t: ViewProps["t"] }) {
@@ -106,7 +107,7 @@ export default function Overview(props: ViewProps) {
     );
   }
 
-  const { user, team, bookings, waves, today } = state.data;
+  const { user, team, bookings, waves, today, waveRequests } = state.data;
   const booked = new Set(bookings.map((booking) => booking.wave.id));
   const openAll = waves.filter((wave) => wave.phase === "open" && !booked.has(wave.id));
   const open = openAll.slice(0, 4);
@@ -173,6 +174,23 @@ export default function Overview(props: ViewProps) {
               </div>
             )}
           </section>
+
+          {/* waves the team asked for: waiting for approval, or answered lately */}
+          {waveRequests.length > 0 && (
+            <section className="pf-section" aria-labelledby="pf-requests">
+              <div className="pf-section-head">
+                <h2 id="pf-requests" className="pf-h2">
+                  {copy.requests}
+                </h2>
+                <a {...route.link({ view: "waves", request: "1" })} className="pf-link">
+                  {t.portal.request.button}
+                  <ArrowRight size={15} />
+                </a>
+              </div>
+              <p className="pf-small pf-muted -mt-1 mb-4">{copy.requestsHint}</p>
+              <RequestCards requests={waveRequests} names={names} locale={locale} t={t} route={route} />
+            </section>
+          )}
 
           <section className="pf-section" aria-labelledby="pf-open">
             <div className="pf-section-head">

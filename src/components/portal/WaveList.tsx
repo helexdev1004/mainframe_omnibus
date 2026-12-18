@@ -58,7 +58,8 @@ export default function WaveList(props: ViewProps) {
         locale={locale}
         names={names}
         toast={toast}
-        today={data.today}
+        route={route}
+        terms={data.requestTerms}
         requests={data.waveRequests}
         startOpen={route.get("request") === "1"}
         onSent={(waveRequests) => state.setData({ ...data, waveRequests })}

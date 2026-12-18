@@ -21,9 +21,9 @@ import { isMarket, marketLanguages, marketNameIn } from "./markets";
 import { cancelBookingRow, readQuestion } from "./portal";
 import { priceOfQuestion } from "./pricing";
 import { parseDates, parseDays, parseHours } from "./meetingSlots";
-import { basePriceFor, getSettings, saveSettings } from "./settings";
+import { basePriceFor, getSettings, isTeamEmails, saveSettings } from "./settings";
 import { one, type Sql } from "./sql";
-import { allWaveRequests } from "./waveRequests";
+import { allWaveRequests, approveWith, OTHER_MARKET, waitingRequest } from "./waveRequests";
 import type {
   AdminBookingRow,
   AdminBookings,
@@ -283,6 +283,8 @@ export async function requests(ctx: Ctx): Promise<AdminRequests> {
     ),
     groups: await sql.all<GroupRef>(`select id, name from client_groups order by name`),
     waveRequests: await allWaveRequests(sql, ctx.now),
+    today: todayIn(ctx.now),
+    defaults: await getSettings(sql),
   };
 }
 
@@ -679,21 +681,68 @@ export async function createWaves(ctx: Ctx, input: Input) {
   check.done();
   const settings = await getSettings(ctx.sql);
 
-  const ids: string[] = [];
+  let ids: string[] = [];
   await ctx.sql.tx(async (sql) => {
-    for (const market of markets) {
-      const id = newId();
-      ids.push(id);
-      const basePriceCents =
-        wave.basePriceCents ?? (wave.type === "free" ? 0 : basePriceFor(market, settings));
-      await sql.run(
-        `insert into waves (id, market, languages, created_at, type, status, questions_due,
-           fieldwork_start, fieldwork_end, delivery_date, sample_size, base_price_cents,
-           included_questions, extra_price_cents, max_questions, notes)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, market, marketLanguages(market).join(","), ctx.now.toISOString(), ...waveValues({ ...wave, basePriceCents })],
-      );
-    }
+    ids = await insertWaves(sql, ctx, markets, wave, settings);
+  });
+  return { ids };
+}
+
+async function insertWaves(
+  sql: Sql,
+  ctx: Ctx,
+  markets: string[],
+  wave: ReturnType<typeof readWave>,
+  settings: Settings,
+) {
+  const ids: string[] = [];
+  for (const market of markets) {
+    const id = newId();
+    ids.push(id);
+    const basePriceCents = wave.basePriceCents ?? (wave.type === "free" ? 0 : basePriceFor(market, settings));
+    await sql.run(
+      `insert into waves (id, market, languages, created_at, type, status, questions_due,
+         fieldwork_start, fieldwork_end, delivery_date, sample_size, base_price_cents,
+         included_questions, extra_price_cents, max_questions, notes)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, market, marketLanguages(market).join(","), ctx.now.toISOString(), ...waveValues({ ...wave, basePriceCents })],
+    );
+  }
+  return ids;
+}
+
+/**
+ * Approves a client's wave request by scheduling its wave: the wave's fields
+ * as for createWaves (published), in the request's market (or, for "another
+ * market", the markets ticked), and { email, note } for telling the client.
+ * The request then links to the wave, and the client's dashboard shows it
+ * approved.
+ */
+export async function approveWaveRequest(ctx: Ctx, input: Input) {
+  const admin = await requireAdmin(ctx);
+  const request = await waitingRequest(ctx.sql, input.requestId);
+  // a wave that answers a request is for booking straight away
+  const fields = { ...input, status: "published" };
+  const check = new Check(fields);
+  const ticked = Array.isArray(input.markets) ? [...new Set(input.markets)].filter(isMarket) : [];
+  const markets = request.market === OTHER_MARKET ? ticked : [request.market];
+  if (!markets.length) check.fail("markets", "required");
+  const wave = readWave(fields, check, { marketPrice: true });
+  const note = check.lines("note", { max: 1000 });
+  check.done();
+  const settings = await getSettings(ctx.sql);
+
+  let ids: string[] = [];
+  await ctx.sql.tx(async (sql) => {
+    ids = await insertWaves(sql, ctx, markets, wave, settings);
+    await approveWith(
+      sql,
+      ctx,
+      admin.id,
+      request.id,
+      { id: ids[0], market: markets[0], fieldwork_start: wave.fieldworkStart },
+      { email: input.email === true, note },
+    );
   });
   return { ids };
 }
@@ -1094,7 +1143,9 @@ export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> 
   const current = await getSettings(ctx.sql);
   if (input.bccEmail === undefined) input.bccEmail = current.bccEmail;
   if (input.weeklyEmail === undefined) input.weeklyEmail = current.weeklyEmail;
+  if (input.teamEmails === undefined) input.teamEmails = current.teamEmails;
   const check = new Check(input);
+  if (!isTeamEmails(input.teamEmails)) check.fail("teamEmails", "option");
   const next: Settings = {
     basePriceCents: check.int("basePriceCents"),
     includedQuestions: check.int("includedQuestions", { min: 1, max: 100 }),
@@ -1103,6 +1154,7 @@ export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> 
     marketPrices: readMarketPrices(input, check),
     sampleSize: check.int("sampleSize", { min: 1, max: 1_000_000 }),
     notifyEmails: check.text("notifyEmails", { min: 0, max: 500 }),
+    teamEmails: isTeamEmails(input.teamEmails) ? input.teamEmails : "weekdays",
     bccEmail: check.text("bccEmail", { min: 0, max: 254 }).toLowerCase(),
     weeklyEmail: check.bool("weeklyEmail"),
     meetingLink: check.text("meetingLink", { min: 0, max: 300 }),

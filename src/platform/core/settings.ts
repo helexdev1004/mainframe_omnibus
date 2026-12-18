@@ -1,6 +1,9 @@
 import { DEFAULT_TERMS } from "./pricing";
 import type { Sql } from "./sql";
-import type { Settings } from "./types";
+import type { Settings, TeamEmails } from "./types";
+
+export const TEAM_EMAILS: readonly TeamEmails[] = ["weekdays", "everyDay", "instant", "off"];
+export const isTeamEmails = (value: unknown): value is TeamEmails => TEAM_EMAILS.includes(value as TeamEmails);
 
 // Settings an admin can change. The prices are the defaults for NEW waves: a
 // wave keeps the price terms it was created with. The meeting settings say
@@ -29,6 +32,9 @@ export const DEFAULT_SETTINGS: Settings = {
   freeQuestions: DEFAULT_TERMS.free.includedQuestions,
   sampleSize: 1000,
   notifyEmails: "",
+  // Ray, December 2026: one email an hour at most, in working hours, listing
+  // what is unread, rather than an email for everything that happens
+  teamEmails: "weekdays",
   // Ray, December 2026: the team's inbox gets a copy of what clients are sent
   bccEmail: "omnibus@mainframemr.com",
   weeklyEmail: true,
@@ -72,6 +78,8 @@ export async function getSettings(sql: Sql): Promise<Settings> {
   }
   for (const key of TEXTS) settings[key] = stored.get(key) ?? DEFAULT_SETTINGS[key];
   if (stored.has("weeklyEmail")) settings.weeklyEmail = stored.get("weeklyEmail") !== "false";
+  const teamEmails = stored.get("teamEmails");
+  if (isTeamEmails(teamEmails)) settings.teamEmails = teamEmails;
   const prices = stored.get("marketPrices");
   if (prices) settings.marketPrices = readPrices(prices) ?? DEFAULT_SETTINGS.marketPrices;
   return settings;

@@ -77,16 +77,10 @@ export default function Footer({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-white/[0.08] py-6 text-[13px] text-white/45 sm:flex-row sm:items-center sm:justify-between">
+        {/* the Privacy and Terms links are left out until those pages exist
+            (Ray, December 18, 2026); their labels stay in the dictionaries */}
+        <div className="border-t border-white/[0.08] py-6 text-[13px] text-white/45">
           <p>© 2026 Main Frame. {t.rights}</p>
-          <p className="flex gap-6">
-            <a href="#" className="transition-colors hover:text-white/80">
-              {t.privacy}
-            </a>
-            <a href="#" className="transition-colors hover:text-white/80">
-              {t.terms}
-            </a>
-          </p>
         </div>
       </div>
     </footer>

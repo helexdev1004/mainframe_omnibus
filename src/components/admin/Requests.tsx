@@ -4,15 +4,24 @@ import { useId, useState } from "react";
 import { LANGUAGES, isLocale } from "@/i18n/config";
 import { api } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
-import type { AdminRequest, AdminRequests, AdminWaveRequest, GroupRef, GroupSuggestion } from "@/platform/core/types";
-import { monthYear } from "@/platform/format";
+import type {
+  AdminRequest,
+  AdminRequests,
+  AdminWaveRequest,
+  GroupRef,
+  GroupSuggestion,
+  Settings,
+} from "@/platform/core/types";
+import { longDate, monthYear } from "@/platform/format";
 import Field from "../Field";
 import Flag from "../Flag";
 import { Check } from "../Icons";
 import { Dialog, initials, LoadProblem, Loading, Submit, TextArea } from "../platform/ui";
+import WaveForm from "./WaveForm";
 import {
   ConfirmDelete,
   errorMessage,
+  euros,
   Failure,
   fieldMessage,
   fieldsOf,
@@ -248,22 +257,35 @@ function RequestCard({
   );
 }
 
+/** "Spain, from 21 January 2027" ("Spain, March 2027" for a request made before start dates). */
 const whereOf = (request: AdminWaveRequest) =>
-  `${request.market === "other" ? "Another market" : marketName(request.market)}, ${monthYear(`${request.month}-01`, "en")}`;
+  `${request.market === "other" ? "Another market" : marketName(request.market)}, ${
+    request.startDate ? `from ${longDate(request.startDate, "en")}` : monthYear(`${request.month}-01`, "en")
+  }`;
+
+/** "Price shown: 470.00 € for the first 3 questions, 95.00 € each additional question" */
+const quoteOf = (request: AdminWaveRequest) =>
+  request.quote &&
+  `Price shown: ${euros(request.quote.basePriceCents)} for the first ${request.quote.includedQuestions} questions, ${euros(
+    request.quote.extraPriceCents,
+  )} for each additional question`;
+
+type Answer = { request: AdminWaveRequest; outcome: "approved" | "declined" };
 
 /**
- * "Mark as done", and the email that tells the client: the admin's message,
- * and a link to the wave when one in that market is open for booking. With
- * no such wave the message is the answer, so it is needed.
+ * Approving a request with the wave already open in its market, or declining
+ * it, and the email that tells the client: the admin's message, and a link
+ * to the wave when it is approved. A declined request's email is the admin's
+ * answer, so it needs one.
  */
-function MarkDone({
-  request,
+function AnswerRequest({
+  answer,
   onClose,
   onDone,
 }: {
-  request: AdminWaveRequest | null;
+  answer: Answer | null;
   onClose: () => void;
-  onDone: (request: AdminWaveRequest, emailed: boolean) => void;
+  onDone: (answer: Answer, emailed: boolean) => void;
 }) {
   const id = useId();
   const [email, setEmail] = useState(true);
@@ -274,13 +296,19 @@ function MarkDone({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!request) return;
+    if (!answer) return;
     setBusy(true);
     setFailure(null);
     setFields({});
     try {
-      await api("POST /admin/wave-requests/done", { id: request.id, done: true, email, note: email ? note : "" });
-      onDone(request, email);
+      await api("POST /admin/wave-requests/done", {
+        id: answer.request.id,
+        done: true,
+        outcome: answer.outcome,
+        email,
+        note: email ? note : "",
+      });
+      onDone(answer, email);
     } catch (error) {
       setFields(fieldsOf(error));
       setFailure(errorMessage(error));
@@ -288,30 +316,34 @@ function MarkDone({
     }
   };
 
+  const request = answer?.request;
+  const approve = answer?.outcome === "approved";
   const market = request && (request.market === "other" ? "that market" : marketName(request.market));
   return (
     <Dialog
-      open={request !== null}
+      open={answer !== null}
       onClose={onClose}
-      title={request ? `Mark ${whereOf(request)} as done?` : ""}
+      title={request ? `${approve ? "Approve" : "Decline"} ${whereOf(request)}?` : ""}
       closeLabel="Close"
     >
       {request && (
         <form noValidate onSubmit={submit} className="grid gap-4">
           <p className="pf-muted">
-            {request.wave
-              ? `A wave in ${market} is open for booking, with fieldwork in ${monthYear(request.wave.fieldworkStart, "en")}. The email says so and links to it.`
-              : `No wave in ${market} is open for booking yet, so the email needs your answer: for example, when the wave is planned, or why it is not possible.`}
+            {approve && request.openWave
+              ? `The wave in ${market} with fieldwork in ${monthYear(request.openWave.fieldworkStart, "en")} is open for booking: it answers this request. The client sees the request approved, and can book that wave.`
+              : `The client sees the request as not scheduled. The email needs your answer: for example, why the wave is not possible, or when it might be.`}
           </p>
           <label className="pf-check">
             <input type="checkbox" checked={email} onChange={(event) => setEmail(event.target.checked)} />
-            Email {request.by.name} the answer
+            {approve
+              ? `Email ${request.by.name} that the request is approved, with a link to the wave`
+              : `Email ${request.by.name} the answer`}
           </label>
           {email && (
             <TextArea
               id={`${id}-note`}
               label="Message"
-              optional={request.wave ? "optional" : undefined}
+              optional={approve ? "optional" : undefined}
               hint="Added to the email as you write it. The rest of the email is in the client's language."
               rows={4}
               maxLength={1000}
@@ -322,9 +354,9 @@ function MarkDone({
           )}
           <Failure message={failure} />
           <div className="pf-dialog-actions">
-            <Submit busy={busy} className="btn btn-sun pf-btn">
-              {!busy && <Check size={17} strokeWidth={2.6} />}
-              {email ? "Mark as done and email" : "Mark as done"}
+            <Submit busy={busy} className={approve ? "btn btn-sun pf-btn" : "btn pf-btn-danger pf-btn"}>
+              {!busy && approve && <Check size={17} strokeWidth={2.6} />}
+              {approve ? (email ? "Approve and email" : "Approve") : email ? "Decline and email" : "Decline"}
             </Submit>
             <button type="button" className="btn pf-btn-plain pf-btn" onClick={onClose}>
               Cancel
@@ -336,24 +368,38 @@ function MarkDone({
   );
 }
 
+const OUTCOMES = {
+  approved: ["Approved", "good"],
+  declined: ["Declined", "bad"],
+  answered: ["Answered", "soft"],
+} as const;
+
 /**
- * Clients' requests for a wave in a market (and month) that has none ("Request
- * a wave" in the portal). Marking one as done records who answered it, and can
- * email the client the answer; the client sees it as answered in the portal.
+ * Clients' requests for a wave in a market that has none ("Request a wave"
+ * in the portal), with the start they would like and the price they were
+ * shown. Each waits for approval: approving it schedules the wave (the form
+ * starts from the request) or points to the wave already open in its market;
+ * declining it tells the client why. The client sees where it stands on
+ * their dashboard, and can be emailed the answer.
  */
 function WaveRequests({
   requests,
+  today,
+  defaults,
   onChanged,
   toast,
 }: {
   requests: AdminWaveRequest[];
+  today: string;
+  defaults: Settings;
   onChanged: () => void;
   toast: (message: string) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<AdminWaveRequest | null>(null);
-  const [answering, setAnswering] = useState<AdminWaveRequest | null>(null);
+  const [answering, setAnswering] = useState<Answer | null>(null);
+  const [scheduling, setScheduling] = useState<AdminWaveRequest | null>(null);
   const waiting = requests.filter((request) => request.status === "new");
   const answered = requests.filter((request) => request.status === "done");
 
@@ -377,8 +423,9 @@ function WaveRequests({
         Wave requests
       </h2>
       <p className="pf-small pf-muted mt-1 mb-4">
-        Clients asking for a wave in a market or month that has none. Schedule the wave on the Waves page if you can,
-        then mark the request as done: the client can be emailed your answer, with a link to the wave.
+        Clients asking for a wave in a market that has none, from a start date of their choice, at the standard price.
+        Each waits for your approval, and the client sees it so on their dashboard. Approve it by creating the wave: the
+        form starts from the request, and you set the other dates. Or decline it. The client can be emailed your answer.
       </p>
       <Failure message={failure} />
 
@@ -399,20 +446,37 @@ function WaveRequests({
                     </a>{" "}
                     · {moment(request.createdAt)}
                   </p>
+                  {request.quote && <p className="pf-small mt-2 font-semibold">{quoteOf(request)}</p>}
                   {request.note && <p className="mt-3 whitespace-pre-line text-[15px]">{request.note}</p>}
-                  {request.wave && (
+                  {request.openWave && (
                     <p className="mt-3">
                       <span className="pf-chip" data-tone="good">
                         <Check size={13} strokeWidth={3} />
-                        Wave open for booking: {monthYear(request.wave.fieldworkStart, "en")}
+                        Wave open for booking: {monthYear(request.openWave.fieldworkStart, "en")}
                       </span>
                     </p>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <button type="button" className="btn btn-sun pf-btn-sm" onClick={() => setAnswering(request)}>
+                  <button type="button" className="btn btn-sun pf-btn-sm" onClick={() => setScheduling(request)}>
                     <Check size={15} strokeWidth={2.6} />
-                    Mark as done
+                    Approve: create the wave
+                  </button>
+                  {request.openWave && (
+                    <button
+                      type="button"
+                      className="btn pf-btn-plain pf-btn-sm"
+                      onClick={() => setAnswering({ request, outcome: "approved" })}
+                    >
+                      Approve with the open wave
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn pf-btn-plain pf-btn-sm"
+                    onClick={() => setAnswering({ request, outcome: "declined" })}
+                  >
+                    Decline
                   </button>
                   <button type="button" className="pf-text-btn pf-text-danger" onClick={() => setDeleting(request)}>
                     Delete
@@ -433,10 +497,11 @@ function WaveRequests({
             <table className="pf-table">
               <thead>
                 <tr>
-                  <th>Market and month</th>
+                  <th>Market and start</th>
                   <th>Client</th>
                   <th>Requested</th>
-                  <th>Done by</th>
+                  <th>Answer</th>
+                  <th>By</th>
                   <th>
                     <span className="sr-only">Actions</span>
                   </th>
@@ -454,6 +519,21 @@ function WaveRequests({
                       <span className="pf-small pf-muted block">{request.group.name}</span>
                     </td>
                     <td className="pf-nowrap">{moment(request.createdAt)}</td>
+                    <td>
+                      {(() => {
+                        const [label, tone] = OUTCOMES[request.outcome ?? "answered"];
+                        return (
+                          <span className="pf-chip" data-tone={tone}>
+                            {label}
+                          </span>
+                        );
+                      })()}
+                      {request.wave && (
+                        <span className="pf-small pf-muted mt-1 block">
+                          Wave: {monthYear(request.wave.fieldworkStart, "en")}
+                        </span>
+                      )}
+                    </td>
                     <td>
                       {request.handledBy ?? ""}
                       {request.handledAt && <span className="pf-small pf-muted block">{moment(request.handledAt)}</span>}
@@ -495,16 +575,50 @@ function WaveRequests({
         <p className="pf-muted">It goes from this list and from the client&rsquo;s portal. No one is emailed.</p>
       </ConfirmDelete>
 
-      <MarkDone
-        key={answering?.id ?? "none"}
-        request={answering}
+      <AnswerRequest
+        key={answering ? `${answering.request.id} ${answering.outcome}` : "none"}
+        answer={answering}
         onClose={() => setAnswering(null)}
-        onDone={(request, emailed) => {
+        onDone={({ request, outcome }, emailed) => {
           setAnswering(null);
-          toast(`${whereOf(request)}: marked as done.${emailed ? ` ${request.by.name} has been emailed.` : ""}`);
+          toast(
+            `${whereOf(request)}: ${outcome === "approved" ? "approved" : "declined"}.${
+              emailed ? ` ${request.by.name} has been emailed.` : ""
+            }`,
+          );
           onChanged();
         }}
       />
+
+      <Dialog
+        open={scheduling !== null}
+        onClose={() => setScheduling(null)}
+        title={scheduling ? `Approve ${whereOf(scheduling)}: the wave` : ""}
+        closeLabel="Close"
+        wide
+      >
+        {scheduling && (
+          <>
+            <p className="pf-muted mb-5">
+              {scheduling.by.name} ({scheduling.group.name}) would like the wave to start on{" "}
+              {scheduling.startDate ? longDate(scheduling.startDate, "en") : monthYear(`${scheduling.month}-01`, "en")}.
+              Fieldwork starts then, and the other dates follow; change any of them. The prices are the ones the client
+              was shown. The wave is published, so the client can book it.
+            </p>
+            <WaveForm
+              request={scheduling}
+              defaults={defaults}
+              today={today}
+              onClose={() => setScheduling(null)}
+              onSaved={(message) => {
+                setScheduling(null);
+                toast(message);
+                onChanged();
+              }}
+            />
+          </>
+        )}
+      </Dialog>
     </section>
   );
 }
@@ -602,7 +716,13 @@ export default function Requests({ toast, refreshCounts }: AdminView) {
         </section>
       )}
 
-      <WaveRequests requests={state.data.waveRequests} onChanged={done} toast={toast} />
+      <WaveRequests
+        requests={state.data.waveRequests}
+        today={state.data.today}
+        defaults={state.data.defaults}
+        onChanged={done}
+        toast={toast}
+      />
 
       <ConfirmDelete
         open={deleting !== null}

@@ -4,5 +4,13 @@
   "crons": [
     { "path": "/api/cron/weekly/summer/", "schedule": "0 8 * * 1" },
     { "path": "/api/cron/weekly/winter/", "schedule": "0 9 * * 1" }
-  ]
+  ],
+  "schedules": {
+    "team-notifications": {
+      "schedule": "0 9-18 * * *",
+      "timezone": "Europe/Brussels",
+      "path": "/api/cron/notifications/",
+      "requestMethod": "GET"
+    }
+  }
 }

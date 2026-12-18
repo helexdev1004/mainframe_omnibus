@@ -6,6 +6,7 @@ import { todayIn } from "./dates";
 import { flushMail } from "./mail";
 import * as meetings from "./meetings";
 import * as portal from "./portal";
+import * as teamDigest from "./teamDigest";
 import type { ApiFailure, PublicWaves } from "./types";
 import * as waveRequests from "./waveRequests";
 import { toWave, type WaveRow } from "./waves";
@@ -55,6 +56,9 @@ const ROUTES: Record<string, Handler> = {
   // Mondays at 08:00 UTC (10:00 in Brussels in summer) and 09:00 UTC (winter)
   "GET /cron/weekly/summer": weekly.runWeekly,
   "GET /cron/weekly/winter": weekly.runWeekly,
+  // (Vercel Schedules, vercel.json) the team's notification email, on the
+  // hour from 9:00 to 18:00 in Brussels
+  "GET /cron/notifications": teamDigest.runTeamDigest,
 
   "GET /admin/dashboard": admin.dashboard,
   "POST /admin/notifications/read": admin.readNotifications,
@@ -95,6 +99,9 @@ const ROUTES: Record<string, Handler> = {
   "POST /admin/settings": admin.updateSettings,
   "GET /admin/weekly": weekly.weeklyStatus,
   "POST /admin/weekly/preview": weekly.previewWeekly,
+  "GET /admin/team-digest": teamDigest.teamDigestStatus,
+  "POST /admin/team-digest/preview": teamDigest.previewTeamDigest,
+  "POST /admin/wave-requests/approve": admin.approveWaveRequest,
 };
 
 export type ApiRequest = {

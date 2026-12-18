@@ -5,9 +5,23 @@ import { api } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
 import { daysBetween } from "@/platform/core/dates";
 import type { AdminDashboard, AdminNotification } from "@/platform/core/types";
-import { meetingTime, monthYear } from "@/platform/format";
+import { longDate, meetingTime, monthYear } from "@/platform/format";
 import Flag from "../Flag";
-import { ArrowRight, Calendar, Chat, Check, Close, Euro, Globe, Inbox, Layers, People, UserCheck } from "../Icons";
+import {
+  ArrowRight,
+  Calendar,
+  Chat,
+  Check,
+  Close,
+  Euro,
+  Globe,
+  Inbox,
+  Layers,
+  Pencil,
+  People,
+  Trash,
+  UserCheck,
+} from "../Icons";
 import { LoadProblem, Loading } from "../platform/ui";
 import { ConfirmDelete, day, errorMessage, euros, Head, Market, marketName, moment, type AdminView } from "./common";
 
@@ -27,6 +41,8 @@ const KIND_ICON: Record<AdminNotification["kind"], IconType> = {
   "meeting.new": Calendar,
   "booking.new": Check,
   "questions.added": Chat,
+  "questions.updated": Pencil,
+  "questions.removed": Trash,
   "booking.cancelled": Close,
   "user.activated": UserCheck,
   "waveRequest.new": Globe,
@@ -90,6 +106,26 @@ function describe(item: AdminNotification): { body: React.ReactNode; meta?: stri
         meta: `${detail.group} · Questions now: ${detail.questions}`,
         target: toWave,
       };
+    case "questions.updated":
+      return {
+        body: (
+          <>
+            <strong>{detail.by}</strong> changed question {detail.position} of {wave}
+          </>
+        ),
+        meta: detail.group,
+        target: toWave,
+      };
+    case "questions.removed":
+      return {
+        body: (
+          <>
+            <strong>{detail.by}</strong> removed question {detail.position} of {wave}
+          </>
+        ),
+        meta: `${detail.group} · Questions now: ${detail.questions}`,
+        target: toWave,
+      };
     case "booking.cancelled":
       return {
         body: (
@@ -117,7 +153,7 @@ function describe(item: AdminNotification): { body: React.ReactNode; meta?: stri
             <strong className="pf-feed-wave">
               {detail.market !== "other" && <Flag code={detail.market} size={15} />}
               {detail.market === "other" ? "another market" : marketName(detail.market)},{" "}
-              {monthYear(`${detail.month}-01`, "en")}
+              {detail.startDate ? `from ${longDate(detail.startDate, "en")}` : monthYear(`${detail.month}-01`, "en")}
             </strong>
           </>
         ),

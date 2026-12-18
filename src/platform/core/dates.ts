@@ -39,6 +39,16 @@ export function monthStart(day: string, offset = 0) {
 /** 0 = Sunday … 6 = Saturday */
 export const weekday = (day: string) => toUtc(day).getUTCDay();
 
+/** The day `count` working days (Monday to Friday) after `day`: Friday + 2 is Tuesday. */
+export function addWorkingDays(day: string, count: number) {
+  let result = day;
+  for (let left = count; left > 0; ) {
+    result = addDays(result, 1);
+    if (weekday(result) !== 0 && weekday(result) !== 6) left--;
+  }
+  return result;
+}
+
 /* ------------------------------------------------------------------ */
 /* A wave's four dates, and where a wave stands between them           */
 /* ------------------------------------------------------------------ */

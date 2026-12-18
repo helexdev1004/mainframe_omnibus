@@ -75,6 +75,8 @@ const ERROR_MESSAGES: Record<string, string> = {
     "This person made bookings or wrote questions. Delete those bookings on the wave's page first, delete their whole client group with everything in it, or disable the account instead.",
   lastQuestion: "A booking needs at least one question. Cancel the booking instead.",
   rateLimited: "Too many attempts. Please wait a few minutes.",
+  handled: "Someone has already handled this request. Reload the page to see what changed.",
+  noOpenWave: "No wave in this market is open for booking any more. Create a new wave for the request instead.",
 };
 
 export function errorMessage(error: unknown) {

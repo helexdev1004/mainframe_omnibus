@@ -2859,6 +2859,44 @@ button.pf-wevent:hover {
   font-weight: 700;
 }
 
+/* the standard price, in the request form */
+.pf-request-price {
+  display: grid;
+  gap: 8px;
+  border-left: 4px solid var(--color-sun);
+  border-radius: 14px;
+  background: var(--color-cream);
+  padding: 12px 16px;
+}
+
+.pf-request-price dl {
+  display: grid;
+  gap: 4px;
+}
+
+.pf-request-price dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  font-size: 15px;
+}
+
+.pf-request-price dt {
+  color: var(--color-stone);
+}
+
+.pf-request-price dd {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* a requested wave on the dashboard: dashed while it waits for approval */
+.pf-request-card:has(.pf-chip[data-tone="sun"]) {
+  border: 1.5px dashed rgb(17 17 17 / 0.2);
+  box-shadow: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pf-spinner {
     animation-duration: 2.4s;

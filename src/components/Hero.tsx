@@ -13,6 +13,12 @@ const delay = (seconds: number) => ({ "--d": `${seconds}s` }) as React.CSSProper
 
 const STAT_ICONS = [Globe, People, Rosette];
 
+/**
+ * The intro video's button. Hidden for now (Ray, December 18, 2026) until
+ * the video's text is adjusted; set back to true to show it again.
+ */
+const SHOW_INTRO_VIDEO = false;
+
 /** Where someone logged in goes instead of "Request access". */
 export type SignedInLinks = {
   book: { label: string; href: string };
@@ -125,7 +131,7 @@ export default function Hero({
             <a href={meetingHref} className="btn btn-ghost h-[54px] px-7 text-[16px]">
               {t.meeting}
             </a>
-            <IntroVideo t={t.video} />
+            {SHOW_INTRO_VIDEO && <IntroVideo t={t.video} />}
           </div>
 
           {/* the numbers count up as the page opens */}

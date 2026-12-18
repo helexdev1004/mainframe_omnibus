@@ -3,8 +3,8 @@
 import { useId, useState } from "react";
 import { api, forgetAccount } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
-import type { DataCounts, Settings, WeeklyStatus } from "@/platform/core/types";
-import { longDate } from "@/platform/format";
+import type { DataCounts, Settings, TeamDigestStatus, TeamEmails, WeeklyStatus } from "@/platform/core/types";
+import { dateTime, longDate } from "@/platform/format";
 import { AREAS, MARKETS } from "@/platform/core/markets";
 import { BASE_PATH, IS_DEMO } from "@/platform/mode";
 import Field from "../Field";
@@ -83,6 +83,74 @@ function WeeklyEmail() {
           {data.lastSentOn
             ? `Last run on ${longDate(data.lastSentOn, "en")}: sent to ${data.lastCount} ${data.lastCount === 1 ? "client" : "clients"}.`
             : "It has not run yet."}
+        </p>
+      ) : (
+        <p className="pf-small pf-muted mt-1.5">{status.error ? errorMessage(status.error) : "Loading…"}</p>
+      )}
+      <button type="button" className="btn pf-btn-plain pf-btn-sm mt-3" disabled={busy} onClick={preview}>
+        {busy && <span className="pf-spinner" />}
+        Send me a preview
+      </button>
+      {message && (
+        <p className="pf-small mt-2" role="status">
+          {message}
+        </p>
+      )}
+      <Failure message={failure} />
+    </div>
+  );
+}
+
+const TEAM_EMAILS: [TeamEmails, string][] = [
+  ["weekdays", "Once an hour, 9:00–18:00 Brussels time, Monday to Friday"],
+  ["everyDay", "Once an hour, 9:00–18:00 Brussels time, every day"],
+  ["instant", "Straight away: an email for each access request, booking, cancellation, wave request and meeting"],
+  ["off", "Never: the dashboard only"],
+];
+
+/**
+ * Where the team's hourly notification email stands, and a preview of it as
+ * it would go now, sent to the admin's own address.
+ */
+function TeamDigest() {
+  const status = useLoad<TeamDigestStatus>("GET /admin/team-digest");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const data = status.data;
+  const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+  const preview = async () => {
+    setBusy(true);
+    setMessage(null);
+    setFailure(null);
+    try {
+      const { to, count } = await api<{ to: string; count: number }>("POST /admin/team-digest/preview");
+      setMessage(
+        count
+          ? `The email as it would go now has been sent to ${to}. It is on the Emails page too.`
+          : "Every notification has been read, so there is nothing to send.",
+      );
+    } catch (error) {
+      setFailure(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-[16px] bg-cream p-4">
+      <p className="pf-label">The notification email now</p>
+      {data ? (
+        <p className="pf-small mt-1.5">
+          {plural(data.unread, "notification is", "notifications are")} unread on the dashboard,{" "}
+          {data.fresh} of them new since the last email.{" "}
+          {data.lastSentAt
+            ? `It last went on ${dateTime(data.lastSentAt, "en")}, with ${plural(data.lastCount, "new notification", "new notifications")}.`
+            : "It has not gone yet."}{" "}
+          {data.mode === "weekdays" || data.mode === "everyDay"
+            ? `It goes to ${data.recipients.join(", ") || "nobody"}.`
+            : ""}
         </p>
       ) : (
         <p className="pf-small pf-muted mt-1.5">{status.error ? errorMessage(status.error) : "Loading…"}</p>
@@ -223,6 +291,7 @@ function SettingsForm({
   );
   const [sample, setSample] = useState(String(initial.sampleSize));
   const [notify, setNotify] = useState(initial.notifyEmails);
+  const [teamEmails, setTeamEmails] = useState(initial.teamEmails);
   const [bcc, setBcc] = useState(initial.bccEmail);
   const [weekly, setWeekly] = useState(initial.weeklyEmail);
   const [link, setLink] = useState(initial.meetingLink);
@@ -270,6 +339,7 @@ function SettingsForm({
           marketPrices,
           sampleSize: sample,
           notifyEmails: notify,
+          teamEmails,
           bccEmail: bcc,
           weeklyEmail: weekly,
           meetingLink: link,
@@ -300,6 +370,7 @@ function SettingsForm({
       .sort(),
     sample,
     notify,
+    teamEmails,
     bcc,
     weekly,
     link,
@@ -529,13 +600,34 @@ function SettingsForm({
             <Field
               id={`${id}-notify`}
               name="notify"
-              label="Email new requests and bookings to"
+              label="Email the team's notifications to"
               placeholder="Every admin"
               value={notify}
               onChange={(event) => setNotify(event.target.value)}
               error={fieldMessage(fields.notifyEmails)}
               hint="Email addresses separated by commas. Leave empty to email every admin."
             />
+            <SelectField
+              id={`${id}-team-emails`}
+              label="When"
+              value={teamEmails}
+              onChange={(event) => setTeamEmails(event.target.value as TeamEmails)}
+              error={fieldMessage(fields.teamEmails)}
+              hint={
+                teamEmails === "weekdays" || teamEmails === "everyDay"
+                  ? "On the hour, one email listing every notification not read yet on the dashboard (requests, bookings, questions added, changed or removed, meetings), only when something new has come in since the last one."
+                  : teamEmails === "instant"
+                    ? "As before December 18, 2026: one email for each, at any time of day. Questions added or changed are not emailed."
+                    : "No emails to the team: the notifications are on the dashboard."
+              }
+            >
+              {TEAM_EMAILS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </SelectField>
+            <TeamDigest />
             <Field
               id={`${id}-bcc`}
               name="bcc"

@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { api } from "@/platform/client/api";
 import { addDays, weekday } from "@/platform/core/dates";
 import { MARKETS, marketName } from "@/platform/core/markets";
-import type { Settings, Wave, WaveStatus, WaveType } from "@/platform/core/types";
+import type { AdminWaveRequest, Settings, Wave, WaveStatus, WaveType } from "@/platform/core/types";
 import Field from "../Field";
 import Flag from "../Flag";
 import { SelectField, Submit, TextArea } from "../platform/ui";
@@ -48,12 +48,17 @@ function termsFor(type: WaveType, defaults: Settings) {
       };
 }
 
-/** Dates for a new wave: fieldwork from the first Monday at least three weeks away. */
-function suggestedDates(today: string) {
+/**
+ * Dates for a new wave: fieldwork from the first Monday at least three weeks
+ * away, or from the start a client asked for (questions then due a week
+ * before, or today if that is sooner).
+ */
+function suggestedDates(today: string, requestedStart?: string | null) {
   const later = addDays(today, 21);
-  const start = addDays(later, (8 - weekday(later)) % 7);
+  const start = requestedStart ?? addDays(later, (8 - weekday(later)) % 7);
+  const due = addDays(start, -7);
   return {
-    questionsDue: addDays(start, -7),
+    questionsDue: due < today ? today : due,
     fieldworkStart: start,
     fieldworkEnd: addDays(start, 9),
     deliveryDate: addDays(start, 16),
@@ -66,6 +71,7 @@ function suggestedDates(today: string) {
  */
 export default function WaveForm({
   wave,
+  request,
   defaults,
   today,
   onSaved,
@@ -73,14 +79,38 @@ export default function WaveForm({
 }: {
   /** the wave to change; absent to create new ones */
   wave?: Wave;
+  /**
+   * a client's wave request this wave answers: the form starts from its
+   * market, start date and quoted price, the wave is published, and saving
+   * approves the request (and can email the client)
+   */
+  request?: AdminWaveRequest;
   defaults: Settings;
   today: string;
   onSaved: (message: string) => void;
   onClose: () => void;
 }) {
   const id = useId();
+  const [email, setEmail] = useState(true);
+  const [note, setNote] = useState("");
   const [form, setForm] = useState<Form>(() =>
-    wave
+    request
+      ? {
+          markets: request.market === "other" ? [] : [request.market],
+          type: "standard",
+          status: "published",
+          ...suggestedDates(today, request.startDate),
+          sampleSize: String(defaults.sampleSize),
+          ...termsFor("standard", defaults),
+          ...(request.quote && {
+            base: fromCents(request.quote.basePriceCents),
+            included: String(request.quote.includedQuestions),
+            extra: fromCents(request.quote.extraPriceCents),
+          }),
+          languages: "",
+          notes: "",
+        }
+      : wave
       ? {
           markets: [wave.market],
           type: wave.type,
@@ -147,7 +177,18 @@ export default function WaveForm({
     setBusy(true);
     setFields({});
     try {
-      if (wave) {
+      if (request) {
+        await api("POST /admin/wave-requests/approve", {
+          requestId: request.id,
+          markets: form.markets,
+          ...body,
+          email,
+          note: email ? note : "",
+        });
+        onSaved(
+          `The wave is created and the request approved.${email ? ` ${request.by.name} has been emailed.` : ""}`,
+        );
+      } else if (wave) {
         // cancelling a booked wave, or moving its dates, emails the teams that booked it
         const { emailed } = await api<{ emailed: number }>("POST /admin/waves/update", {
           id: wave.id,
@@ -182,9 +223,19 @@ export default function WaveForm({
     />
   );
 
+  // a request for a market in the list: that market, and no other
+  const fixedMarket = request && request.market !== "other" ? request.market : null;
+
   return (
     <form noValidate onSubmit={save} className="pf-compact grid gap-6">
-      {!wave && (
+      {fixedMarket && (
+        <p className="flex items-center gap-2 text-[16px] font-bold">
+          <Flag code={fixedMarket} size={20} />
+          {marketName(fixedMarket)}
+          <span className="pf-small pf-muted font-normal">· the market requested</span>
+        </p>
+      )}
+      {!wave && !fixedMarket && (
         <fieldset>
           <legend className="field-label">Markets</legend>
           <p className="field-hint mb-3">The same wave is created in each market you tick.</p>
@@ -225,21 +276,24 @@ export default function WaveForm({
           <option value="standard">Standard</option>
           <option value="free">Free</option>
         </SelectField>
-        <SelectField
-          id={`${id}-status`}
-          label="Status"
-          value={form.status}
-          onChange={(event) => set("status", event.target.value as WaveStatus)}
-          hint={
-            wave
-              ? "Only published waves are shown to clients and can be booked. If this wave is booked, the clients who booked it are emailed when you cancel it or change its dates."
-              : "Only published waves are shown to clients and can be booked."
-          }
-        >
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
-          <option value="cancelled">Cancelled</option>
-        </SelectField>
+        {/* a wave answering a request is published: the client books it */}
+        {!request && (
+          <SelectField
+            id={`${id}-status`}
+            label="Status"
+            value={form.status}
+            onChange={(event) => set("status", event.target.value as WaveStatus)}
+            hint={
+              wave
+                ? "Only published waves are shown to clients and can be booked. If this wave is booked, the clients who booked it are emailed when you cancel it or change its dates."
+                : "Only published waves are shown to clients and can be booked."
+            }
+          >
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+            <option value="cancelled">Cancelled</option>
+          </SelectField>
+        )}
       </div>
 
       <fieldset>
@@ -341,11 +395,39 @@ export default function WaveForm({
         onChange={(event) => set("notes", event.target.value)}
       />
 
+      {request && (
+        <div className="grid gap-4 rounded-[16px] bg-cream p-4">
+          <label className="pf-check">
+            <input type="checkbox" checked={email} onChange={(event) => setEmail(event.target.checked)} />
+            Email {request.by.name} that the request is approved, with a link to book the wave
+          </label>
+          {email && (
+            <TextArea
+              id={`${id}-message`}
+              label="Message"
+              optional="optional"
+              hint="Added to the email as you write it. The rest of the email is in the client's language."
+              rows={3}
+              maxLength={1000}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              error={fieldMessage(fields.note)}
+            />
+          )}
+        </div>
+      )}
+
       <div>
         <Failure message={failure} />
         <div className="pf-dialog-actions mt-0">
           <Submit busy={busy} className="btn btn-sun pf-btn">
-            {wave ? "Save wave" : form.markets.length > 1 ? `Create waves: ${form.markets.length}` : "Create wave"}
+            {request
+              ? "Create the wave and approve"
+              : wave
+                ? "Save wave"
+                : form.markets.length > 1
+                  ? `Create waves: ${form.markets.length}`
+                  : "Create wave"}
           </Submit>
           <button type="button" className="btn pf-btn-plain pf-btn" onClick={onClose}>
             Cancel
