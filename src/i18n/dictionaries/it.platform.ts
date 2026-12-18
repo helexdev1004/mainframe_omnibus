@@ -242,6 +242,8 @@ export const platformIt: PlatformDictionary = {
       includedLeft: "Domande ancora incluse nel tuo prezzo: {count}",
       freeLeft: "Domande gratuite rimaste: {count}",
       extraEach: "Ogni domanda aggiuntiva: {price}",
+      includedThen: "Incluse: ancora {count}, poi {price} ciascuna",
+      freeThen: "Gratuite: ancora {count}, poi {price} ciascuna",
       addQuestions: "Aggiungi domande",
     },
     waves: {
@@ -424,6 +426,7 @@ export const platformIt: PlatformDictionary = {
       teamCancelled: "Apri la rilevazione",
       waveCancelled: "Apri la rilevazione",
       waveChanged: "Apri la rilevazione",
+      waveRequestDone: "Prenota una rilevazione",
     },
     copyLink: "Se il pulsante non funziona, copia questo link nel browser:",
     requestReceived: {
@@ -513,6 +516,17 @@ export const platformIt: PlatformDictionary = {
         "Ricevi questa e-mail ogni lunedì. Puoi disattivarla nella pagina Account del tuo portale.",
       ],
       none: "Non ci sono ancora rilevazioni aperte alle prenotazioni questo mese o il prossimo.",
+    },
+    waveRequestDone: {
+      subject: "La tua richiesta di rilevazione: {request}",
+      body: [
+        "Il nostro team ha risposto alla tua richiesta di una rilevazione omnibus: {request}.",
+        "{status}",
+        "{note}",
+        "Prenota una rilevazione: {link}",
+        "Per qualsiasi domanda, rispondi semplicemente a questa email.",
+      ],
+      open: "Buone notizie: è aperta alle prenotazioni una rilevazione per questo mercato ({country}), con fieldwork a {month}.",
     },
     cancelledByTeam: {
       subject: "Prenotazione annullata: {country}, {month}",

@@ -9,7 +9,7 @@ import { ArrowRight } from "../Icons";
 import { LoadProblem, Loading } from "../platform/ui";
 import { byMonth, filterWaves, MonthHeading, WaveFilters, WaveRow } from "../platform/wave";
 import WaveCalendar, { useWavesView, ViewSwitch } from "../platform/WaveCalendar";
-import { bookedNote } from "../waves-view";
+import { bookedNotes } from "../waves-view";
 import type { ViewProps } from "./copy";
 import { totalText } from "./Overview";
 import RequestWave from "./RequestWave";
@@ -112,7 +112,7 @@ export default function WaveList(props: ViewProps) {
                     booking
                       ? [
                           fill(t.portal.card.total, { price: totalText(booking.totalCents, wave, t, locale) }),
-                          open ? bookedNote(booking, wave, t.portal.card, locale) : null,
+                          ...(open ? bookedNotes(booking, wave, t.portal.card, locale) : []),
                         ]
                       : undefined
                   }

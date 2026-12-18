@@ -177,7 +177,7 @@ const TEAM_BUTTONS: Record<string, string> = {
   "team.waveRequest": "Review the request",
 };
 
-/** An email to the mainframe team (English), about something that needs them. */
+/** An email to the Main Frame team (English), about something that needs them. */
 export async function mailTeam(
   sql: Sql,
   ctx: Ctx,

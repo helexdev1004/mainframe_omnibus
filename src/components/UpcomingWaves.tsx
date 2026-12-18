@@ -8,11 +8,11 @@ import { useAccountNote, useTeamBookings } from "@/platform/client/account";
 import { usePublicWaves } from "@/platform/client/publicWaves";
 import type { BookingSummary } from "@/platform/core/types";
 import Flag from "./Flag";
-import { ArrowRight, Check, People, Rosette } from "./Icons";
+import { ArrowRight, Check, Euro, People, Rosette } from "./Icons";
 import BookPrompt from "./platform/BookPrompt";
 import { Calendar, Plus } from "./platform/icons";
 import Reveal from "./Reveal";
-import { bookedNote, toMonthViews, type MonthView, type WaveView } from "./waves-view";
+import { bookedNotes, bookedShort, toMonthViews, type MonthView, type WaveView } from "./waves-view";
 
 /* ------------------------------------------------------------------ */
 /* The homepage's schedule: the next months' waves, from the platform. */
@@ -26,7 +26,7 @@ type Copy = Pick<Dictionary, "waves" | "price" | "wavesLive" | "bookPrompt" | "c
   /** a wave the visitor's team has booked */
   team: Pick<
     Dictionary["portal"]["card"],
-    "booked" | "questions" | "includedLeft" | "freeLeft" | "extraEach" | "addQuestions"
+    "booked" | "questions" | "includedLeft" | "freeLeft" | "extraEach" | "includedThen" | "freeThen" | "addQuestions"
   >;
   /** "Request a wave", for a market with no wave */
   request: Pick<Dictionary["portal"]["request"], "title" | "body">;
@@ -122,11 +122,16 @@ type CardProps = {
   onBook: (event: React.MouseEvent, wave: WaveView) => void;
 };
 
-/** "Questions: 2" and what one more costs, for a wave the team has booked. */
+/**
+ * For a wave the team has booked: "Questions: 2", and what more questions cost
+ * (how many the price still includes, then the price of each one), as lines
+ * for the large card and in one short line for a small one.
+ */
 function bookedLines(booking: BookingSummary, team: Copy["team"], locale: string) {
   return {
     questions: fill(team.questions, { count: String(booking.questions) }),
-    next: bookedNote(booking, booking.wave, team, locale),
+    notes: bookedNotes(booking, booking.wave, team, locale),
+    short: bookedShort(booking, booking.wave, team, locale),
   };
 }
 
@@ -172,11 +177,17 @@ function FeaturedWave({ wave, t, team, booking, locale, href, onBook }: CardProp
             <Calendar size={16} strokeWidth={1.9} />
             {wave.deadline}
           </p>
-          {booked?.next ? (
-            <p className="wave-fact">
-              <Plus size={16} strokeWidth={2.2} />
-              {booked.next}
-            </p>
+          {booked ? (
+            booked.notes.map((line, index) => (
+              <p key={line} className="wave-fact">
+                {index === booked.notes.length - 1 && booking.extraPriceCents > 0 ? (
+                  <Euro size={16} strokeWidth={1.9} />
+                ) : (
+                  <Plus size={16} strokeWidth={2.2} />
+                )}
+                {line}
+              </p>
+            ))
           ) : (
             <>
               <p className="wave-fact">
@@ -209,7 +220,7 @@ function FeaturedWave({ wave, t, team, booking, locale, href, onBook }: CardProp
 function WaveCard({ wave, t, team, booking, locale, href, onBook }: CardProps) {
   const booked = booking && bookedLines(booking, team, locale);
   return (
-    <article className="wave-card wave-row">
+    <article className="wave-card wave-row" data-next={booked?.short ? "" : undefined}>
       <div className="wave-thumb">
         <CountryDots code={wave.code} tone="ink" />
         <span className="wave-coin wave-thumb-flag">
@@ -221,14 +232,21 @@ function WaveCard({ wave, t, team, booking, locale, href, onBook }: CardProps) {
         {typeLabel(wave, t)}
       </span>
       {booked ? (
-        <p className="wave-price wave-fact-rep">
-          <span className="wave-booked-mark">{team.booked}</span> · {booked.questions}
+        // (the two wrap as wholes: "Questions: 1" never breaks after its colon)
+        <p className="wave-price wave-fact-rep wave-booked-line">
+          <span className="wave-booked-mark">{team.booked}</span>
+          <span>{booked.questions}</span>
         </p>
       ) : (
         <p className="wave-price wave-fact-rep">{wave.price}</p>
       )}
-      {/* (what one more question costs is on the large card and in the
-          portal: here it would not fit beside the button) */}
+      {/* what more questions cost, in short: "1 more included, then 95.00 € each" */}
+      {booked?.short && (
+        <p className="wave-fact wave-fact-next">
+          <Plus size={15} strokeWidth={2.2} />
+          {booked.short}
+        </p>
+      )}
       <p className="wave-fact wave-fact-n">
         <Calendar size={15} strokeWidth={1.9} />
         {wave.deadline}

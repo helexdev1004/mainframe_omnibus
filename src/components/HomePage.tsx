@@ -59,6 +59,8 @@ export default function HomePage({ locale }: { locale: Locale }) {
               includedLeft: t.portal.card.includedLeft,
               freeLeft: t.portal.card.freeLeft,
               extraEach: t.portal.card.extraEach,
+              includedThen: t.portal.card.includedThen,
+              freeThen: t.portal.card.freeThen,
               addQuestions: t.portal.card.addQuestions,
             },
             request: { title: t.portal.request.title, body: t.portal.request.body },

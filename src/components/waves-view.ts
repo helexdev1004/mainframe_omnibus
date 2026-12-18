@@ -47,22 +47,42 @@ export function priceLine(wave: Wave, t: Dictionary["price"], locale: string) {
   });
 }
 
+type BookedTerms = { questions: number; includedQuestions: number; extraPriceCents: number };
+type BookedCopy = Pick<
+  Dictionary["portal"]["card"],
+  "includedLeft" | "freeLeft" | "extraEach" | "includedThen" | "freeThen"
+>;
+
 /**
- * For a wave the team has booked: what one more question costs. While the
+ * For a wave the team has booked: what more questions cost. While the
  * questions the price includes are not all used, how many are left ("Questions
- * still included in your price: 1"); after that, the price of each extra one.
+ * still included in your price: 1"); and the price of each one after them
+ * ("Each additional question: 95.00 €"). As separate lines.
  */
-export function bookedNote(
-  booking: { questions: number; includedQuestions: number; extraPriceCents: number },
+export function bookedNotes(
+  booking: BookedTerms,
   wave: Pick<Wave, "basePriceCents">,
-  t: Pick<Dictionary["portal"]["card"], "includedLeft" | "freeLeft" | "extraEach">,
+  t: Pick<BookedCopy, "includedLeft" | "freeLeft" | "extraEach">,
   locale: string,
-) {
+): string[] {
   const left = booking.includedQuestions - booking.questions;
-  if (left > 0) return fill(wave.basePriceCents === 0 ? t.freeLeft : t.includedLeft, { count: String(left) });
-  // the old kind of free wave: nothing costs anything
-  if (booking.extraPriceCents === 0) return null;
-  return fill(t.extraEach, { price: money(booking.extraPriceCents, locale) });
+  const notes: string[] = [];
+  if (left > 0) notes.push(fill(wave.basePriceCents === 0 ? t.freeLeft : t.includedLeft, { count: String(left) }));
+  // (the old kind of free wave: nothing costs anything)
+  if (booking.extraPriceCents > 0) notes.push(fill(t.extraEach, { price: money(booking.extraPriceCents, locale) }));
+  return notes;
+}
+
+/** The same in one short line, for a small card: "1 more included, then 95.00 € each". */
+export function bookedShort(booking: BookedTerms, wave: Pick<Wave, "basePriceCents">, t: BookedCopy, locale: string) {
+  const left = booking.includedQuestions - booking.questions;
+  if (left > 0 && booking.extraPriceCents > 0) {
+    return fill(wave.basePriceCents === 0 ? t.freeThen : t.includedThen, {
+      count: String(left),
+      price: money(booking.extraPriceCents, locale),
+    });
+  }
+  return bookedNotes(booking, wave, t, locale)[0] ?? null;
 }
 
 export function toWaveView(

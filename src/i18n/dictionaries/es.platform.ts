@@ -234,6 +234,8 @@ export const platformEs: PlatformDictionary = {
       includedLeft: "Preguntas aún incluidas en tu precio: {count}",
       freeLeft: "Preguntas gratuitas restantes: {count}",
       extraEach: "Cada pregunta adicional: {price}",
+      includedThen: "Incluidas: {count} más, luego {price} cada una",
+      freeThen: "Gratis: {count} más, luego {price} cada una",
       addQuestions: "Añadir preguntas",
     },
     waves: {
@@ -415,6 +417,7 @@ export const platformEs: PlatformDictionary = {
       teamCancelled: "Abrir la oleada",
       waveCancelled: "Abrir la oleada",
       waveChanged: "Abrir la oleada",
+      waveRequestDone: "Reservar una oleada",
     },
     copyLink: "Si el botón no funciona, copia este enlace en tu navegador:",
     requestReceived: {
@@ -504,6 +507,17 @@ export const platformEs: PlatformDictionary = {
         "Recibes este correo cada lunes. Puedes desactivarlo en la página Cuenta de tu portal.",
       ],
       none: "Todavía no hay oleadas abiertas para reservar este mes ni el siguiente.",
+    },
+    waveRequestDone: {
+      subject: "Tu solicitud de oleada: {request}",
+      body: [
+        "Nuestro equipo ha respondido a tu solicitud de una oleada ómnibus: {request}.",
+        "{status}",
+        "{note}",
+        "Reservar una oleada: {link}",
+        "Si tienes alguna duda, simplemente responde a este correo.",
+      ],
+      open: "Buenas noticias: ya puedes reservar una oleada en {country}, con trabajo de campo en {month}.",
     },
     cancelledByTeam: {
       subject: "Reserva cancelada: {country}, {month}",

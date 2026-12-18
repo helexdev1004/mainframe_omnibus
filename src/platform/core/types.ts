@@ -272,6 +272,8 @@ export type AdminWaveRequest = WaveRequest & {
   email: string;
   handledAt: string | null;
   handledBy: string | null;
+  /** for a waiting request: a wave in its market open for booking (in its month if possible), if any */
+  wave: { id: string; fieldworkStart: string } | null;
 };
 
 export type AdminRequests = {

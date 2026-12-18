@@ -239,6 +239,8 @@ export const platformTr: PlatformDictionary = {
       includedLeft: "Fiyatınıza dahil kalan sorular: {count}",
       freeLeft: "Kalan ücretsiz sorular: {count}",
       extraEach: "Her ek soru: {price}",
+      includedThen: "{count} soru daha dahil, sonra her biri {price}",
+      freeThen: "{count} soru daha ücretsiz, sonra her biri {price}",
       addQuestions: "Soru ekleyin",
     },
     waves: {
@@ -420,6 +422,7 @@ export const platformTr: PlatformDictionary = {
       teamCancelled: "Dalgayı açın",
       waveCancelled: "Dalgayı açın",
       waveChanged: "Dalgayı açın",
+      waveRequestDone: "Dalga ayırtın",
     },
     copyLink: "Düğme çalışmazsa bu bağlantıyı tarayıcınıza kopyalayın:",
     requestReceived: {
@@ -509,6 +512,17 @@ export const platformTr: PlatformDictionary = {
         "Bu e-postayı her pazartesi alırsınız. Portalınızdaki Hesap sayfasından bu e-postaları kapatabilirsiniz.",
       ],
       none: "Bu ay ve gelecek ay için henüz rezervasyona açık dalga yok.",
+    },
+    waveRequestDone: {
+      subject: "Dalga talebiniz: {request}",
+      body: [
+        "Ekibimiz omnibus dalgası talebinizi yanıtladı: {request}.",
+        "{status}",
+        "{note}",
+        "Dalga ayırtın: {link}",
+        "Sorularınız için bu e-postayı yanıtlamanız yeterli.",
+      ],
+      open: "Güzel haber: Bu pazar ({country}) için bir dalga artık rezervasyona açık. Saha çalışması: {month}.",
     },
     cancelledByTeam: {
       subject: "Rezervasyon iptal edildi: {country}, {month}",

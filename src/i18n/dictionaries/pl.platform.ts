@@ -239,6 +239,8 @@ export const platformPl: PlatformDictionary = {
       includedLeft: "Pozostałe pytania w cenie: {count}",
       freeLeft: "Pozostałe bezpłatne pytania: {count}",
       extraEach: "Każde dodatkowe pytanie: {price}",
+      includedThen: "W cenie jeszcze: {count}, potem {price} za każde",
+      freeThen: "Bezpłatnie jeszcze: {count}, potem {price} za każde",
       addQuestions: "Dodaj pytania",
     },
     waves: {
@@ -420,6 +422,7 @@ export const platformPl: PlatformDictionary = {
       teamCancelled: "Otwórz falę",
       waveCancelled: "Otwórz falę",
       waveChanged: "Otwórz falę",
+      waveRequestDone: "Zarezerwuj falę",
     },
     copyLink: "Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:",
     requestReceived: {
@@ -509,6 +512,17 @@ export const platformPl: PlatformDictionary = {
         "Ten e-mail otrzymujesz w każdy poniedziałek. Możesz go wyłączyć na stronie Konto w swoim portalu.",
       ],
       none: "W tym i w przyszłym miesiącu nie ma jeszcze fal dostępnych do rezerwacji.",
+    },
+    waveRequestDone: {
+      subject: "Twoja prośba o falę: {request}",
+      body: [
+        "Nasz zespół odpowiedział na Twoją prośbę o falę omnibusa: {request}.",
+        "{status}",
+        "{note}",
+        "Zarezerwuj falę: {link}",
+        "Jeśli masz pytania, po prostu odpowiedz na tę wiadomość.",
+      ],
+      open: "Dobra wiadomość: fala na tym rynku ({country}) jest już dostępna do rezerwacji. Realizacja terenowa: {month}.",
     },
     cancelledByTeam: {
       subject: "Rezerwacja anulowana: {country}, {month}",

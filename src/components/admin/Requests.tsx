@@ -252,10 +252,94 @@ const whereOf = (request: AdminWaveRequest) =>
   `${request.market === "other" ? "Another market" : marketName(request.market)}, ${monthYear(`${request.month}-01`, "en")}`;
 
 /**
+ * "Mark as done", and the email that tells the client: the admin's message,
+ * and a link to the wave when one in that market is open for booking. With
+ * no such wave the message is the answer, so it is needed.
+ */
+function MarkDone({
+  request,
+  onClose,
+  onDone,
+}: {
+  request: AdminWaveRequest | null;
+  onClose: () => void;
+  onDone: (request: AdminWaveRequest, emailed: boolean) => void;
+}) {
+  const id = useId();
+  const [email, setEmail] = useState(true);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!request) return;
+    setBusy(true);
+    setFailure(null);
+    setFields({});
+    try {
+      await api("POST /admin/wave-requests/done", { id: request.id, done: true, email, note: email ? note : "" });
+      onDone(request, email);
+    } catch (error) {
+      setFields(fieldsOf(error));
+      setFailure(errorMessage(error));
+      setBusy(false);
+    }
+  };
+
+  const market = request && (request.market === "other" ? "that market" : marketName(request.market));
+  return (
+    <Dialog
+      open={request !== null}
+      onClose={onClose}
+      title={request ? `Mark ${whereOf(request)} as done?` : ""}
+      closeLabel="Close"
+    >
+      {request && (
+        <form noValidate onSubmit={submit} className="grid gap-4">
+          <p className="pf-muted">
+            {request.wave
+              ? `A wave in ${market} is open for booking, with fieldwork in ${monthYear(request.wave.fieldworkStart, "en")}. The email says so and links to it.`
+              : `No wave in ${market} is open for booking yet, so the email needs your answer: for example, when the wave is planned, or why it is not possible.`}
+          </p>
+          <label className="pf-check">
+            <input type="checkbox" checked={email} onChange={(event) => setEmail(event.target.checked)} />
+            Email {request.by.name} the answer
+          </label>
+          {email && (
+            <TextArea
+              id={`${id}-note`}
+              label="Message"
+              optional={request.wave ? "optional" : undefined}
+              hint="Added to the email as you write it. The rest of the email is in the client's language."
+              rows={4}
+              maxLength={1000}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              error={fieldMessage(fields.note)}
+            />
+          )}
+          <Failure message={failure} />
+          <div className="pf-dialog-actions">
+            <Submit busy={busy} className="btn btn-sun pf-btn">
+              {!busy && <Check size={17} strokeWidth={2.6} />}
+              {email ? "Mark as done and email" : "Mark as done"}
+            </Submit>
+            <button type="button" className="btn pf-btn-plain pf-btn" onClick={onClose}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+    </Dialog>
+  );
+}
+
+/**
  * Clients' requests for a wave in a market (and month) that has none ("Request
- * a wave" in the portal). Marking one as done records who answered it; the
- * client sees it as answered. Nothing is emailed from here: reply to the
- * client directly, or schedule the wave on the Waves page.
+ * a wave" in the portal). Marking one as done records who answered it, and can
+ * email the client the answer; the client sees it as answered in the portal.
  */
 function WaveRequests({
   requests,
@@ -269,15 +353,16 @@ function WaveRequests({
   const [busy, setBusy] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<AdminWaveRequest | null>(null);
+  const [answering, setAnswering] = useState<AdminWaveRequest | null>(null);
   const waiting = requests.filter((request) => request.status === "new");
   const answered = requests.filter((request) => request.status === "done");
 
-  const mark = async (request: AdminWaveRequest, done: boolean) => {
+  const reopen = async (request: AdminWaveRequest) => {
     setBusy(request.id);
     setFailure(null);
     try {
-      await api("POST /admin/wave-requests/done", { id: request.id, done });
-      toast(done ? `${whereOf(request)}: marked as done.` : `${whereOf(request)}: waiting again.`);
+      await api("POST /admin/wave-requests/done", { id: request.id, done: false });
+      toast(`${whereOf(request)}: waiting again.`);
       onChanged();
     } catch (error) {
       setFailure(errorMessage(error));
@@ -292,8 +377,8 @@ function WaveRequests({
         Wave requests
       </h2>
       <p className="pf-small pf-muted mt-1 mb-4">
-        Clients asking for a wave in a market or month that has none. Reply to them by email, or schedule the wave on
-        the Waves page, then mark the request as done.
+        Clients asking for a wave in a market or month that has none. Schedule the wave on the Waves page if you can,
+        then mark the request as done: the client can be emailed your answer, with a link to the wave.
       </p>
       <Failure message={failure} />
 
@@ -315,15 +400,18 @@ function WaveRequests({
                     · {moment(request.createdAt)}
                   </p>
                   {request.note && <p className="mt-3 whitespace-pre-line text-[15px]">{request.note}</p>}
+                  {request.wave && (
+                    <p className="mt-3">
+                      <span className="pf-chip" data-tone="good">
+                        <Check size={13} strokeWidth={3} />
+                        Wave open for booking: {monthYear(request.wave.fieldworkStart, "en")}
+                      </span>
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    className="btn btn-sun pf-btn-sm"
-                    disabled={busy === request.id}
-                    onClick={() => mark(request, true)}
-                  >
-                    {busy === request.id ? <span className="pf-spinner" /> : <Check size={15} strokeWidth={2.6} />}
+                  <button type="button" className="btn btn-sun pf-btn-sm" onClick={() => setAnswering(request)}>
+                    <Check size={15} strokeWidth={2.6} />
                     Mark as done
                   </button>
                   <button type="button" className="pf-text-btn pf-text-danger" onClick={() => setDeleting(request)}>
@@ -371,7 +459,12 @@ function WaveRequests({
                       {request.handledAt && <span className="pf-small pf-muted block">{moment(request.handledAt)}</span>}
                     </td>
                     <td className="pf-nowrap text-right">
-                      <button type="button" className="pf-text-btn" onClick={() => mark(request, false)}>
+                      <button
+                        type="button"
+                        className="pf-text-btn"
+                        disabled={busy === request.id}
+                        onClick={() => reopen(request)}
+                      >
                         Reopen
                       </button>{" "}
                       <button type="button" className="pf-text-btn pf-text-danger" onClick={() => setDeleting(request)}>
@@ -401,6 +494,17 @@ function WaveRequests({
       >
         <p className="pf-muted">It goes from this list and from the client&rsquo;s portal. No one is emailed.</p>
       </ConfirmDelete>
+
+      <MarkDone
+        key={answering?.id ?? "none"}
+        request={answering}
+        onClose={() => setAnswering(null)}
+        onDone={(request, emailed) => {
+          setAnswering(null);
+          toast(`${whereOf(request)}: marked as done.${emailed ? ` ${request.by.name} has been emailed.` : ""}`);
+          onChanged();
+        }}
+      />
     </section>
   );
 }

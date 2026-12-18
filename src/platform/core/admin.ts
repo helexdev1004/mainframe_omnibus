@@ -282,7 +282,7 @@ export async function requests(ctx: Ctx): Promise<AdminRequests> {
       }),
     ),
     groups: await sql.all<GroupRef>(`select id, name from client_groups order by name`),
-    waveRequests: await allWaveRequests(sql),
+    waveRequests: await allWaveRequests(sql, ctx.now),
   };
 }
 

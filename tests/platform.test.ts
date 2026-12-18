@@ -127,7 +127,7 @@ describe("the designed emails", () => {
       how: "We will call you.", actor: "Marc Dubois", note: "", due: "4 May 2027",
       fieldwork: "10 May 2027 – 19 May 2027", delivery: "26 May 2027",
       months: "December 2026 – January 2027", waves: "January 2027\nGermany: Questions by 4 January 2027",
-      requestLink: "https://example.test/y",
+      requestLink: "https://example.test/y", request: "Spain, March 2027", status: "",
     };
     for (const locale of LOCALES) {
       const copy = getDictionary(locale).emails;
@@ -1153,11 +1153,73 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal((await call<AdminDashboard>(admin, "GET /admin/dashboard")).data.stats.pendingWaveRequests, 0);
       await call(admin, "POST /admin/wave-requests/done", { id: request.id, done: false });
       assert.equal((await call<AdminRequests>(admin, "GET /admin/requests")).data.waveRequests[0].handledBy, null);
+      // without email: true, the client is not emailed
+      assert.equal((await sql.all(`select id from emails where kind = 'waveRequestDone'`)).length, 0);
       await call(admin, "POST /admin/wave-requests/delete", { id: request.id });
       await fails("notFound", call(admin, "POST /admin/wave-requests/delete", { id: request.id }));
 
       // another market, named in the note; it stays for the tests that delete everything
       await call(anna, "POST /portal/wave-requests", { market: "other", month, note: "Egypt" });
+    });
+
+    test("marking a wave request as done can email the client: the team's message, and the wave if one is open", async () => {
+      await everyone();
+      const { data: overview } = await call<PortalOverview>(anna, "GET /portal/overview");
+      const [open] = await sql.all<{ id: string; market: string; fieldwork_start: string }>(
+        `select id, market, fieldwork_start from waves where status = 'published' and questions_due >= ?
+          order by fieldwork_start limit 1`,
+        [overview.today],
+      );
+      assert.ok(open, "the sample data has a wave open for booking");
+      await call(anna, "POST /portal/wave-requests", { market: open.market, month: open.fieldwork_start.slice(0, 7) });
+      await call(anna, "POST /portal/wave-requests", { market: "ca", month: overview.today.slice(0, 7) });
+      const { data } = await call<AdminRequests>(admin, "GET /admin/requests");
+      const waiting = data.waveRequests.filter((request) => request.status === "new");
+      const withWave = waiting.find((request) => request.market === open.market)!;
+      const without = waiting.find((request) => request.market === "ca")!;
+      // the admin sees which requests an open wave answers
+      assert.deepEqual(withWave.wave, { id: open.id, fieldworkStart: open.fieldwork_start });
+      assert.equal(without.wave, null);
+
+      // with no wave to point to, the email is the team's answer: it needs a message
+      await assert.rejects(
+        call(admin, "POST /admin/wave-requests/done", { id: without.id, email: true, note: " " }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.note === "required",
+      );
+      assert.equal(
+        (await sql.all<{ status: string }>(`select status from wave_requests where id = ?`, [without.id]))[0].status,
+        "new",
+      );
+      await call(admin, "POST /admin/wave-requests/done", {
+        id: without.id,
+        email: true,
+        note: "We plan a wave in Canada for May.",
+      });
+      await call(admin, "POST /admin/wave-requests/done", { id: withWave.id, email: true });
+      // a second click does not email the client again
+      await call(admin, "POST /admin/wave-requests/done", { id: withWave.id, email: true });
+
+      const mails = await sql.all<{ to_addr: string; subject: string; body: string; bcc: string }>(
+        `select to_addr, subject, body, bcc from emails where kind = 'waveRequestDone' order by rowid`,
+      );
+      assert.equal(mails.length, 2);
+      assert.ok(mails.every((mail) => mail.to_addr === "anna.keller@northwind-foods.de"));
+      assert.ok(mails.every((mail) => mail.bcc === "omnibus@mainframemr.com"));
+      const [canada, booked] = mails;
+      assert.match(canada.subject, /^Your wave request: Canada, /);
+      assert.match(canada.body, /We plan a wave in Canada for May\./);
+      assert.match(canada.body, /Book a wave: \S+portal\/\?view=waves\n/);
+      assert.doesNotMatch(canada.body, /Good news/);
+      assert.match(booked.body, /Good news: a wave in \S.* is open for booking, with fieldwork in /);
+      assert.ok(booked.body.includes(`portal/?view=wave&id=${open.id}`), booked.body);
+      assert.doesNotMatch(booked.body, /\{\w+\}/);
+
+      // both are answered in the portal
+      const mine = (await call<PortalOverview>(anna, "GET /portal/overview")).data.waveRequests;
+      assert.deepEqual(
+        mine.filter((request) => [withWave.id, without.id].includes(request.id)).map((request) => request.status),
+        ["done", "done"],
+      );
     });
 
     test("the weekly email: Mondays at 10:00 in Brussels, once, to clients who have not turned it off", async () => {

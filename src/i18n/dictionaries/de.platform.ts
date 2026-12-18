@@ -232,6 +232,8 @@ export const platformDe: PlatformDictionary = {
       includedLeft: "Noch in Ihrem Preis enthaltene Fragen: {count}",
       freeLeft: "Verbleibende kostenlose Fragen: {count}",
       extraEach: "Jede weitere Frage: {price}",
+      includedThen: "Noch {count} inklusive, danach je {price}",
+      freeThen: "Noch {count} kostenlos, danach je {price}",
       addQuestions: "Fragen hinzufügen",
     },
     waves: {
@@ -415,6 +417,7 @@ export const platformDe: PlatformDictionary = {
       teamCancelled: "Welle öffnen",
       waveCancelled: "Welle öffnen",
       waveChanged: "Welle öffnen",
+      waveRequestDone: "Welle buchen",
     },
     copyLink: "Falls die Schaltfläche nicht funktioniert, kopieren Sie diesen Link in Ihren Browser:",
     requestReceived: {
@@ -504,6 +507,17 @@ export const platformDe: PlatformDictionary = {
         "Sie erhalten diese E-Mail jeden Montag. Sie können sie in Ihrem Portal auf der Kontoseite abbestellen.",
       ],
       none: "In diesem und im nächsten Monat sind noch keine Wellen buchbar.",
+    },
+    waveRequestDone: {
+      subject: "Ihre Wellenanfrage: {request}",
+      body: [
+        "Unser Team hat Ihre Anfrage nach einer Omnibus-Welle beantwortet: {request}.",
+        "{status}",
+        "{note}",
+        "Welle buchen: {link}",
+        "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+      ],
+      open: "Gute Nachricht: Im Markt {country} ist jetzt eine Welle buchbar, mit Feldarbeit im {month}.",
     },
     cancelledByTeam: {
       subject: "Buchung storniert: {country}, {month}",

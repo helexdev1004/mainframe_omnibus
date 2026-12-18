@@ -243,6 +243,8 @@ export const platformFr: PlatformDictionary = {
       includedLeft: "Questions encore incluses dans votre prix : {count}",
       freeLeft: "Questions gratuites restantes : {count}",
       extraEach: "Chaque question supplémentaire : {price}",
+      includedThen: "Incluses : encore {count}, puis {price} chacune",
+      freeThen: "Gratuites : encore {count}, puis {price} chacune",
       addQuestions: "Ajouter des questions",
     },
     waves: {
@@ -425,6 +427,7 @@ export const platformFr: PlatformDictionary = {
       teamCancelled: "Ouvrir la vague",
       waveCancelled: "Ouvrir la vague",
       waveChanged: "Ouvrir la vague",
+      waveRequestDone: "Réserver une vague",
     },
     copyLink: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :",
     requestReceived: {
@@ -514,6 +517,17 @@ export const platformFr: PlatformDictionary = {
         "Vous recevez cet e-mail chaque lundi. Vous pouvez le désactiver depuis la page Compte de votre espace client.",
       ],
       none: "Aucune vague n’est encore ouverte à la réservation ce mois-ci ni le mois prochain.",
+    },
+    waveRequestDone: {
+      subject: "Votre demande de vague : {request}",
+      body: [
+        "Notre équipe a répondu à votre demande de vague omnibus : {request}.",
+        "{status}",
+        "{note}",
+        "Réserver une vague : {link}",
+        "Pour toute question, répondez simplement à cet e-mail.",
+      ],
+      open: "Bonne nouvelle : une vague est ouverte à la réservation pour ce marché ({country}), avec un terrain en {month}.",
     },
     cancelledByTeam: {
       subject: "Réservation annulée : {country}, {month}",

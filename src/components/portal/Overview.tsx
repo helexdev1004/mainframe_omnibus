@@ -10,7 +10,7 @@ import Flag from "../Flag";
 import { ArrowRight } from "../Icons";
 import { initials, LoadProblem, Loading, PhaseChip } from "../platform/ui";
 import { WaveRow } from "../platform/wave";
-import { bookedNote } from "../waves-view";
+import { bookedNotes } from "../waves-view";
 import type { ViewProps } from "./copy";
 
 /** How long is left to send questions, while that is still possible. */
@@ -39,6 +39,7 @@ function BookingCard({
 }: Omit<ViewProps, "toast"> & { booking: BookingSummary; today: string }) {
   const { wave } = booking;
   const card = t.portal.card;
+  const notes = wave.phase === "open" ? bookedNotes(booking, wave, card, locale) : [];
   return (
     <article className="pf-card pf-booking flex flex-col gap-4">
       <div className="flex flex-wrap items-start gap-x-3.5 gap-y-2">
@@ -68,9 +69,13 @@ function BookingCard({
       <p className="pf-small pf-muted font-semibold">
         {fill(card.yours, { count: String(booking.mine) })} · {fill(card.bookedBy, { name: booking.by.name })}
       </p>
-      {/* while questions can be added: what one more costs */}
-      {wave.phase === "open" && bookedNote(booking, wave, card, locale) && (
-        <p className="pf-small font-semibold">{bookedNote(booking, wave, card, locale)}</p>
+      {/* while questions can be added: what more questions cost */}
+      {notes.length > 0 && (
+        <div className="pf-small grid gap-0.5 font-semibold">
+          {notes.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
       )}
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3">

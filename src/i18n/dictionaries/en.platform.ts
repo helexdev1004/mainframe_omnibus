@@ -268,6 +268,9 @@ export const platformEn = {
       includedLeft: "Questions still included in your price: {count}",
       freeLeft: "Free questions left: {count}",
       extraEach: "Each additional question: {price}",
+      // the same two in one short line, on the homepage's small cards
+      includedThen: "{count} more included, then {price} each",
+      freeThen: "{count} more free, then {price} each",
       addQuestions: "Add questions",
     },
     waves: {
@@ -454,6 +457,7 @@ export const platformEn = {
       teamCancelled: "Open the wave",
       waveCancelled: "Open the wave",
       waveChanged: "Open the wave",
+      waveRequestDone: "Book a wave",
     },
     copyLink: "If the button does not work, copy this link into your browser:",
     requestReceived: {
@@ -548,6 +552,20 @@ export const platformEn = {
       ],
       // instead of the list, when no wave is open
       none: "No waves are open for booking this month or next yet.",
+    },
+    // the team has answered the client's "Request a wave". {request} is
+    // "Spain, March 2027"; {status} is `open` below when a wave in that market
+    // can be booked, and is left out otherwise; {note} is the team's message.
+    waveRequestDone: {
+      subject: "Your wave request: {request}",
+      body: [
+        "Our team has answered your request for an omnibus wave: {request}.",
+        "{status}",
+        "{note}",
+        "Book a wave: {link}",
+        "If you have any questions, simply reply to this email.",
+      ],
+      open: "Good news: a wave in {country} is open for booking, with fieldwork in {month}.",
     },
     // the Main Frame team cancelled the team's booking; {note} is the admin's message, if any
     cancelledByTeam: {

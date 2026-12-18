@@ -177,6 +177,15 @@
   border-radius: 22px;
 }
 
+/* a wave the team has booked: a line on what more questions cost */
+.wave-row[data-next] {
+  grid-template-areas:
+    "thumb name name type"
+    "thumb rep  rep  rep"
+    "thumb next next next"
+    "thumb n    book book";
+}
+
 /* the country, on its own little stage, with its flag pinned to the corner */
 .wave-thumb {
   position: relative;
@@ -245,6 +254,11 @@
   grid-area: n;
 }
 
+.wave-fact-next {
+  grid-area: next;
+  color: #141414;
+}
+
 .wave-book {
   grid-area: book;
   justify-self: end;
@@ -261,6 +275,15 @@
     grid-template-areas:
       "thumb name type"
       "thumb rep  rep"
+      "thumb n    n"
+      "book  book book";
+  }
+
+  .wave-row[data-next] {
+    grid-template-areas:
+      "thumb name type"
+      "thumb rep  rep"
+      "thumb next next"
       "thumb n    n"
       "book  book book";
   }
@@ -290,6 +313,16 @@
       "n     n"
       "book  book";
     row-gap: 5px;
+  }
+
+  .wave-row[data-next] {
+    grid-template-areas:
+      "thumb name"
+      "thumb type"
+      "rep   rep"
+      "next  next"
+      "n     n"
+      "book  book";
   }
 
   .wave-row > .wave-type {
@@ -532,6 +565,19 @@
   border-radius: 6px;
   background: var(--color-sun);
   padding: 1px 6px;
+}
+
+/* on a small card: the mark, then "Questions: 1" beside it or, if there is no
+   room, whole on the next line */
+.wave-booked-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.wave-booked-line > span {
+  white-space: nowrap;
 }
 
 .wave-more > svg {
