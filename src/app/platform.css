@@ -2772,6 +2772,93 @@ button.pf-wevent:hover {
   background: rgb(17 17 17 / 0.06);
 }
 
+/* ---- "Request a wave" (portal, "Book a wave"): a market with no wave ---- */
+.pf-request {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 22px;
+  border: 1.5px dashed rgb(17 17 17 / 0.16);
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.7);
+  padding: 16px 18px;
+}
+
+.pf-request-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.pf-request-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-sun);
+  color: #141414;
+}
+
+.pf-request-title {
+  font-size: 16.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.pf-request-body {
+  margin-top: 2px;
+  color: var(--color-stone);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+/* phones: the button under the text, full width */
+.pf-request-go {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  margin-top: 6px;
+}
+
+@media (min-width: 640px) {
+  .pf-request {
+    padding: 18px 22px;
+  }
+
+  .pf-request-main {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .pf-request-go {
+    grid-column: auto;
+    justify-self: end;
+    margin-top: 0;
+  }
+}
+
+.pf-request-list {
+  border-top: 1px solid rgb(17 17 17 / 0.08);
+  padding-top: 12px;
+}
+
+.pf-request-list ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pf-request-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.pf-request-what {
+  font-size: 15px;
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pf-spinner {
     animation-duration: 2.4s;

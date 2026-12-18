@@ -5,9 +5,9 @@ import type { Dictionary } from "./en";
 // supplied in the nominative; "w {month}" would need the locative case.
 export const pl: Dictionary = {
   meta: {
-    title: "mainframe — Ty piszesz pytania, my realizujemy badanie",
+    title: "Main Frame — Ty piszesz pytania, my realizujemy badanie",
     description:
-      "Zdobądź cenne insighty konsumenckie na wielu rynkach dzięki platformie omnibusowej mainframe. 1000 reprezentatywnych wywiadów na każdym rynku.",
+      "Zdobądź cenne insighty konsumenckie na wielu rynkach dzięki platformie omnibusowej Main Frame. 1000 reprezentatywnych wywiadów na każdym rynku.",
   },
   header: {
     nav: {
@@ -19,7 +19,7 @@ export const pl: Dictionary = {
     login: "Zaloguj się",
     access: "Poproś o dostęp",
     cta: "Umów spotkanie",
-    home: "mainframe — strona główna",
+    home: "Main Frame — strona główna",
     openMenu: "Otwórz menu",
     closeMenu: "Zamknij menu",
     language: "Język",
@@ -114,7 +114,7 @@ export const pl: Dictionary = {
     },
   },
   why: {
-    eyebrow: "Dlaczego zespoły wybierają mainframe",
+    eyebrow: "Dlaczego zespoły wybierają Main Frame",
     title: "Zaufany partner w badaniach konsumenckich – w Europie i poza nią.",
     reasons: [
       {
@@ -136,11 +136,14 @@ export const pl: Dictionary = {
     body: "Poproś o dostęp, aby rezerwować fale, albo najpierw umów spotkanie z naszym zespołem.",
     meeting: "Umów spotkanie",
     access: "Poproś o dostęp",
+    bodyClient:
+      "Wybierz kolejny rynek i prześlij pytania albo umów spotkanie, aby porozmawiać z naszym zespołem.",
+    book: "Zarezerwuj falę",
   },
   register: {
-    metaTitle: "Poproś o dostęp — mainframe",
+    metaTitle: "Poproś o dostęp — Main Frame",
     metaDescription:
-      "Poproś o dostęp do platformy omnibusowej mainframe. Podaj dane swoje i swojej firmy, a nasz zespół założy Ci konto.",
+      "Poproś o dostęp do platformy omnibusowej Main Frame. Podaj dane swoje i swojej firmy, a nasz zespół założy Ci konto.",
     eyebrow: "Prośba o dostęp",
     title: "Uzyskaj dostęp do",
     accent: "platformy omnibusowej.",
@@ -187,12 +190,12 @@ export const pl: Dictionary = {
     },
   },
   login: {
-    metaTitle: "Zaloguj się — mainframe",
+    metaTitle: "Zaloguj się — Main Frame",
     metaDescription:
-      "Zaloguj się na platformie omnibusowej mainframe, aby zarezerwować miejsce w nadchodzących falach omnibusa.",
+      "Zaloguj się na platformie omnibusowej Main Frame, aby zarezerwować miejsce w nadchodzących falach omnibusa.",
     eyebrow: "Logowanie",
     title: "Witaj ponownie",
-    accent: "w mainframe.",
+    accent: "w Main Frame.",
     intro: "Zaloguj się, aby zarezerwować miejsce w nadchodzących falach omnibusa.",
     formTitle: "Zaloguj się na swoje konto",
     fields: {
@@ -225,6 +228,6 @@ export const pl: Dictionary = {
     rights: "Wszelkie prawa zastrzeżone.",
     privacy: "Prywatność",
     terms: "Regulamin",
-    top: "mainframe — wróć na górę",
+    top: "Main Frame — wróć na górę",
   },
 };

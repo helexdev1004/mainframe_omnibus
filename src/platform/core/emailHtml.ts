@@ -61,11 +61,18 @@ function button(label: string, url: string, copyLink: string) {
 <p style="margin:0 0 22px;font-family:${SANS};font-size:12px;line-height:1.5;color:#8a8674;">${escape(copyLink)}<br><a href="${href}" style="color:#8a8674;word-break:break-all;">${href}</a></p>`;
 }
 
-/** Lines such as "Questions: 3" as a small table of facts on a cream panel. */
+/**
+ * Lines such as "Questions: 3" as a small table of facts on a cream panel. A
+ * first line that is not a fact is the table's heading (the weekly email's
+ * "January 2027" above that month's waves).
+ */
 function facts(lines: string[]) {
   const rows = lines
-    .map((line) => {
+    .map((line, index) => {
       const fact = FACT.exec(line);
+      if (!fact && index === 0) {
+        return `<tr><td colspan="2" style="padding:6px 0 4px;font-family:${SANS};font-size:12px;font-weight:bold;letter-spacing:1.2px;text-transform:uppercase;color:${STONE};">${linked(line)}</td></tr>`;
+      }
       return fact
         ? `<tr>
             <td style="padding:7px 16px 7px 0;font-family:${SANS};font-size:14px;color:${STONE};white-space:nowrap;vertical-align:top;">${escape(fact[1])}</td>
@@ -132,7 +139,7 @@ export function emailHtml(parts: EmailParts) {
           <td bgcolor="${SUN}" style="background:${SUN};border-radius:7px;padding:5px 9px 6px;font-family:${SANS};font-size:19px;font-weight:bold;font-style:italic;line-height:1;color:${INK};letter-spacing:-0.3px;">Hello!</td>
           <td style="padding-left:7px;font-family:${SANS};font-size:21px;font-weight:bold;line-height:1;color:#ffffff;letter-spacing:-0.4px;">Omnibus</td>
         </tr></table>
-        <p style="margin:9px 0 0;font-family:${SANS};font-size:10.5px;font-weight:bold;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,255,255,0.5);">a product by mainframe</p>
+        <p style="margin:9px 0 0;font-family:${SANS};font-size:10.5px;font-weight:bold;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,255,255,0.5);">a product by Main Frame</p>
       </td></tr>
       <tr><td bgcolor="#0d0d0e" style="background:#0d0d0e;line-height:0;font-size:0;">
         <img src="${site}/email/ribbon.jpg" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;">
@@ -145,7 +152,7 @@ export function emailHtml(parts: EmailParts) {
         ${parts.greeting ? `<p style="margin:0 0 16px;font-family:${SANS};font-size:16px;font-weight:bold;line-height:1.6;color:${INK};">${escape(parts.greeting)}</p>` : ""}
         ${body(parts)}
         <p style="margin:26px 0 2px;font-family:${SERIF};font-size:18px;font-style:italic;line-height:1.4;color:${INK};">${escape(parts.signature)}</p>
-        <p style="margin:0;font-family:${SANS};font-size:12px;line-height:1.5;color:#8a8674;">Hello! Omnibus &middot; a product by mainframe</p>
+        <p style="margin:0;font-family:${SANS};font-size:12px;line-height:1.5;color:#8a8674;">Hello! Omnibus &middot; a product by Main Frame</p>
       </td></tr>
 
       <!-- under the card -->

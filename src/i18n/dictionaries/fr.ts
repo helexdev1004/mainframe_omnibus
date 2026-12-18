@@ -4,9 +4,9 @@ import type { Dictionary } from "./en";
 // thousands separator (the font has no glyph for the narrow one).
 export const fr: Dictionary = {
   meta: {
-    title: "mainframe — Vous rédigez les questions, nous réalisons le terrain",
+    title: "Main Frame — Vous rédigez les questions, nous réalisons le terrain",
     description:
-      "Obtenez de précieux insights consommateurs sur plusieurs marchés grâce à la plateforme omnibus mainframe. 1 000 interviews représentatives au niveau national par marché.",
+      "Obtenez de précieux insights consommateurs sur plusieurs marchés grâce à la plateforme omnibus Main Frame. 1 000 interviews représentatives au niveau national par marché.",
   },
   header: {
     nav: {
@@ -18,7 +18,7 @@ export const fr: Dictionary = {
     login: "Connexion",
     access: "Demander un accès",
     cta: "Prendre rendez-vous",
-    home: "mainframe — accueil",
+    home: "Main Frame — accueil",
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
     language: "Langue",
@@ -113,7 +113,7 @@ export const fr: Dictionary = {
     },
   },
   why: {
-    eyebrow: "Pourquoi les équipes choisissent mainframe",
+    eyebrow: "Pourquoi les équipes choisissent Main Frame",
     title: "Un partenaire de confiance pour les études consommateurs, en Europe et au-delà.",
     reasons: [
       {
@@ -135,11 +135,14 @@ export const fr: Dictionary = {
     body: "Demandez un accès pour réserver vos vagues, ou prenez d’abord rendez-vous avec notre équipe.",
     meeting: "Prendre rendez-vous",
     access: "Demander un accès",
+    bodyClient:
+      "Choisissez votre prochain marché et envoyez vos questions, ou prenez rendez-vous pour en parler avec notre équipe.",
+    book: "Réserver une vague",
   },
   register: {
-    metaTitle: "Demander un accès — mainframe",
+    metaTitle: "Demander un accès — Main Frame",
     metaDescription:
-      "Demandez un accès à la plateforme omnibus mainframe. Présentez-vous, ainsi que votre entreprise, et notre équipe créera votre compte.",
+      "Demandez un accès à la plateforme omnibus Main Frame. Présentez-vous, ainsi que votre entreprise, et notre équipe créera votre compte.",
     eyebrow: "Demande d’accès",
     title: "Accédez à",
     accent: "la plateforme omnibus.",
@@ -187,12 +190,12 @@ export const fr: Dictionary = {
     },
   },
   login: {
-    metaTitle: "Connexion — mainframe",
+    metaTitle: "Connexion — Main Frame",
     metaDescription:
-      "Connectez-vous à la plateforme omnibus mainframe pour réserver votre place dans les prochaines vagues omnibus.",
+      "Connectez-vous à la plateforme omnibus Main Frame pour réserver votre place dans les prochaines vagues omnibus.",
     eyebrow: "Connexion",
     title: "Bon retour",
-    accent: "sur mainframe.",
+    accent: "sur Main Frame.",
     intro: "Connectez-vous pour réserver votre place dans les prochaines vagues omnibus.",
     formTitle: "Connectez-vous à votre compte",
     fields: {
@@ -225,6 +228,6 @@ export const fr: Dictionary = {
     rights: "Tous droits réservés.",
     privacy: "Confidentialité",
     terms: "Conditions",
-    top: "mainframe — retour en haut",
+    top: "Main Frame — retour en haut",
   },
 };

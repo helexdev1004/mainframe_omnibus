@@ -17,9 +17,9 @@ export const platformFr: PlatformDictionary = {
   },
 
   meeting: {
-    metaTitle: "Prendre rendez-vous — mainframe",
+    metaTitle: "Prendre rendez-vous — Main Frame",
     metaDescription:
-      "Prenez rendez-vous avec l’équipe mainframe pour parler de vos études consommateurs et de l’omnibus.",
+      "Prenez rendez-vous avec l’équipe Main Frame pour parler de vos études consommateurs et de l’omnibus.",
     eyebrow: "Prendre rendez-vous",
     title: "Parlons de",
     accent: "votre étude.",
@@ -63,7 +63,7 @@ export const platformFr: PlatformDictionary = {
     submitRequest: "Envoyer la demande",
     howVideo: "Nous vous enverrons par e-mail le lien pour rejoindre l’appel avant le rendez-vous.",
     howPhone: "Nous vous appellerons au {phone}.",
-    calendarTitle: "Rendez-vous avec mainframe",
+    calendarTitle: "Rendez-vous avec Main Frame",
     openExternal: "Ouvrir le calendrier dans un nouvel onglet",
     booked: {
       title: "Rendez-vous réservé",
@@ -138,9 +138,9 @@ export const platformFr: PlatformDictionary = {
   },
 
   schedule: {
-    metaTitle: "Calendrier omnibus — mainframe",
+    metaTitle: "Calendrier omnibus — Main Frame",
     metaDescription:
-      "Toutes les prochaines vagues omnibus mainframe par marché, avec leurs dates limites, leurs dates de terrain et leur prix.",
+      "Toutes les prochaines vagues omnibus Main Frame par marché, avec leurs dates limites, leurs dates de terrain et leur prix.",
     eyebrow: "Calendrier omnibus",
     title: "Toutes les prochaines vagues,",
     accent: "marché par marché.",
@@ -158,8 +158,8 @@ export const platformFr: PlatformDictionary = {
   },
 
   password: {
-    metaTitle: "Mot de passe — mainframe",
-    metaDescription: "Choisissez ou réinitialisez le mot de passe de votre compte omnibus mainframe.",
+    metaTitle: "Mot de passe — Main Frame",
+    metaDescription: "Choisissez ou réinitialisez le mot de passe de votre compte omnibus Main Frame.",
     eyebrow: "Mot de passe",
     forgot: {
       title: "Mot de passe",
@@ -194,12 +194,12 @@ export const platformFr: PlatformDictionary = {
     aside: [
       "Les comptes sont créés par notre équipe une fois votre demande d’accès approuvée.",
       "Un lien reçu dans nos e-mails ne peut être utilisé qu’une seule fois.",
-      "Votre mot de passe est stocké sous forme chiffrée : personne chez mainframe ne peut le lire.",
+      "Votre mot de passe est stocké sous forme chiffrée : personne chez Main Frame ne peut le lire.",
     ],
   },
 
   portal: {
-    metaTitle: "Espace client — mainframe",
+    metaTitle: "Espace client — Main Frame",
     metaDescription:
       "Réservez des vagues omnibus, envoyez vos questions et suivez les réservations de votre équipe.",
     nav: {
@@ -209,7 +209,7 @@ export const platformFr: PlatformDictionary = {
     },
     menu: "Menu du compte",
     adminNotice:
-      "Vous utilisez un compte admin mainframe. Les vagues se réservent depuis les comptes clients.",
+      "Vous utilisez un compte admin Main Frame. Les vagues se réservent depuis les comptes clients.",
     adminLink: "Ouvrir le tableau de bord admin",
     overview: {
       hello: "Bonjour {name}",
@@ -240,11 +240,36 @@ export const platformFr: PlatformDictionary = {
       open: "Ouvrir",
       book: "Réserver",
       booked: "Réservée par votre équipe",
+      includedLeft: "Questions encore incluses dans votre prix : {count}",
+      freeLeft: "Questions gratuites restantes : {count}",
+      extraEach: "Chaque question supplémentaire : {price}",
+      addQuestions: "Ajouter des questions",
     },
     waves: {
       title: "Réserver une vague",
       intro:
         "Choisissez un marché. Les vagues déjà réservées par votre équipe sont signalées : vous pouvez y ajouter vos questions.",
+    },
+    request: {
+      title: "Demander une vague",
+      body: "Le marché dont vous avez besoin n’a pas de vague ce mois-ci ? Vous pouvez demander une vague.",
+      button: "Demander une vague",
+      intro:
+        "Indiquez-nous le marché et le mois souhaités. Notre équipe étudiera la possibilité de planifier une vague et reviendra vers vous.",
+      market: "Marché",
+      chooseMarket: "Choisissez un marché",
+      other: "Autre marché",
+      month: "Mois",
+      note: "Autre chose à nous signaler ?",
+      noteHint: "Par exemple, le nombre de questions que vous prévoyez d’envoyer.",
+      noteOther: "Quel marché ? Veuillez indiquer son nom ici.",
+      submit: "Envoyer la demande",
+      sent: "Demande envoyée. Notre équipe reviendra vers vous.",
+      yours: "Les demandes de votre équipe",
+      line: "{market}, {month}",
+      by: "Demandée par {name} le {date}",
+      waiting: "En attente de notre équipe",
+      done: "Réponse envoyée",
     },
     wave: {
       back: "Toutes les vagues",
@@ -259,7 +284,7 @@ export const platformFr: PlatformDictionary = {
       language: "Langue des questions",
       languageBody:
         "Pour ce marché ({country}), le terrain est réalisé en {language}. Merci d’envoyer vos questions en {language}.",
-      notes: "Remarques de mainframe",
+      notes: "Remarques de Main Frame",
       notBookable: "La réservation de cette vague est clôturée.",
     },
     book: {
@@ -282,9 +307,9 @@ export const platformFr: PlatformDictionary = {
       text: "Libellé de la question, en {language}",
       answers: "Options de réponse",
       answersHint: "Une par ligne. Laissez vide pour une question ouverte.",
-      english: "Version anglaise",
-      englishHint:
-        "Elle aide notre équipe à vérifier la question. Elle n’est pas utilisée sur le terrain.",
+      instructions: "Type de question / consignes (choix unique, choix multiple, etc.)",
+      instructionsHint:
+        "Par exemple : choix unique ; choix multiple, 3 réponses au maximum ; question ouverte ; échelle de 1 à 10.",
       languageConfirm: "Je confirme que les questions sont rédigées en {language}.",
       by: "Ajoutée par {name} le {date}",
       edited: "modifiée le {date}",
@@ -334,6 +359,8 @@ export const platformFr: PlatformDictionary = {
       email: "Adresse e-mail",
       emailHint: "Pour modifier votre adresse e-mail, veuillez nous contacter.",
       language: "Langue des e-mails que nous vous envoyons",
+      weekly: "Recevoir chaque lundi un e-mail avec les prochaines vagues",
+      weeklyHint: "Les vagues ouvertes à la réservation ce mois-ci et le mois prochain.",
       save: "Enregistrer",
       saved: "Vos coordonnées ont été enregistrées.",
       company: "Entreprise",
@@ -386,7 +413,7 @@ export const platformFr: PlatformDictionary = {
 
   emails: {
     greeting: "Bonjour {name},",
-    signature: "L’équipe mainframe",
+    signature: "L’équipe Main Frame",
     buttons: {
       existingAccount: "Se connecter",
       invite: "Activer votre compte",
@@ -403,28 +430,28 @@ export const platformFr: PlatformDictionary = {
     requestReceived: {
       subject: "Nous avons bien reçu votre demande d’accès",
       body: [
-        "Merci d’avoir demandé un accès à la plateforme omnibus mainframe pour {company}.",
+        "Merci d’avoir demandé un accès à la plateforme omnibus Main Frame pour {company}.",
         "Notre équipe va examiner vos informations et vous écrira par e-mail dès que votre compte sera prêt.",
       ],
     },
     existingAccount: {
-      subject: "Vous avez déjà un compte mainframe",
+      subject: "Vous avez déjà un compte Main Frame",
       body: [
-        "Un accès à la plateforme omnibus mainframe a été demandé avec cette adresse e-mail, qui dispose déjà d’un compte.",
+        "Un accès à la plateforme omnibus Main Frame a été demandé avec cette adresse e-mail, qui dispose déjà d’un compte.",
         "Vous pouvez vous connecter ici : {link}",
         "Si vous avez oublié votre mot de passe, vous pouvez en choisir un nouveau depuis la page de connexion.",
       ],
     },
     invite: {
-      subject: "Votre compte mainframe est prêt",
+      subject: "Votre compte Main Frame est prêt",
       body: [
-        "Votre accès à la plateforme omnibus mainframe a été créé.",
+        "Votre accès à la plateforme omnibus Main Frame a été créé.",
         "Choisissez votre mot de passe pour activer votre compte : {link}",
         "Ce lien est valable {days} jours et ne peut être utilisé qu’une seule fois.",
       ],
     },
     reset: {
-      subject: "Choisissez un nouveau mot de passe mainframe",
+      subject: "Choisissez un nouveau mot de passe Main Frame",
       body: [
         "Nous avons reçu une demande de réinitialisation du mot de passe de votre compte.",
         "Choisissez un nouveau mot de passe : {link}",
@@ -432,9 +459,9 @@ export const platformFr: PlatformDictionary = {
       ],
     },
     declined: {
-      subject: "Votre demande d’accès à mainframe",
+      subject: "Votre demande d’accès à Main Frame",
       body: [
-        "Merci de l’intérêt que vous portez à la plateforme omnibus mainframe.",
+        "Merci de l’intérêt que vous portez à la plateforme omnibus Main Frame.",
         "Nous ne pouvons actuellement pas créer de compte pour {company}.",
       ],
     },
@@ -449,20 +476,20 @@ export const platformFr: PlatformDictionary = {
     meetingReceived: {
       subject: "Nous avons bien reçu votre demande de rendez-vous",
       body: [
-        "Merci d’avoir demandé un rendez-vous avec l’équipe mainframe.",
+        "Merci d’avoir demandé un rendez-vous avec l’équipe Main Frame.",
         "Nous vous répondrons par e-mail pour convenir d’un créneau qui vous convient.",
       ],
     },
     meetingBooked: {
-      subject: "Votre rendez-vous avec mainframe : {when}",
+      subject: "Votre rendez-vous avec Main Frame : {when}",
       body: [
-        "Votre rendez-vous avec l’équipe mainframe est confirmé : {when}.",
+        "Votre rendez-vous avec l’équipe Main Frame est confirmé : {when}.",
         "{how}",
         "Si vous souhaitez un autre créneau, répondez simplement à cet e-mail.",
       ],
     },
     meetingCancelled: {
-      subject: "Votre rendez-vous avec mainframe est annulé",
+      subject: "Votre rendez-vous avec Main Frame est annulé",
       body: [
         "Nous avons malheureusement dû annuler votre rendez-vous du {when}.",
         "Choisissez un autre créneau ici : {link}",
@@ -472,13 +499,26 @@ export const platformFr: PlatformDictionary = {
       subject: "{actor} a réservé : {country}, {month}",
       body: [
         "Votre collègue {actor} a réservé la vague omnibus ({country}) pour votre équipe.",
+        "Questions : {count}\nTotal de l’équipe : {price} HT",
         "Vous pouvez consulter les questions et ajouter les vôtres jusqu’au {date} : {link}",
       ],
+    },
+    weekly: {
+      subject: "Vagues omnibus ouvertes à la réservation : {months}",
+      body: [
+        "Voici les vagues omnibus ouvertes à la réservation ce mois-ci et le mois prochain.",
+        "{waves}",
+        "Réserver une vague : {link}",
+        "Le marché dont vous avez besoin ne figure pas dans la liste ? Vous pouvez nous demander une vague pour ce marché.",
+        "Demander une vague : {requestLink}",
+        "Vous recevez cet e-mail chaque lundi. Vous pouvez le désactiver depuis la page Compte de votre espace client.",
+      ],
+      none: "Aucune vague n’est encore ouverte à la réservation ce mois-ci ni le mois prochain.",
     },
     cancelledByTeam: {
       subject: "Réservation annulée : {country}, {month}",
       body: [
-        "L’équipe mainframe a annulé la réservation de votre équipe pour la vague omnibus ({country}). Ses questions ont été retirées.",
+        "L’équipe Main Frame a annulé la réservation de votre équipe pour la vague omnibus ({country}). Ses questions ont été retirées.",
         "{note}",
         "Voir la vague dans votre espace : {link}",
         "Pour toute question, répondez simplement à cet e-mail.",

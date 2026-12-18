@@ -29,6 +29,9 @@ export const DEFAULT_SETTINGS: Settings = {
   freeQuestions: DEFAULT_TERMS.free.includedQuestions,
   sampleSize: 1000,
   notifyEmails: "",
+  // Ray, December 2026: the team's inbox gets a copy of what clients are sent
+  bccEmail: "omnibus@mainframemr.com",
+  weeklyEmail: true,
   // Ray's Cal.com page: visitors book a 30-minute Teams call there
   meetingLink: "https://cal.com/raycho-garnenkov/30min",
   meetingDays: "1,2,3,4,5",
@@ -50,7 +53,14 @@ const NUMBERS = [
   "meetingWeeksAhead",
 ] as const;
 
-const TEXTS = ["notifyEmails", "meetingLink", "meetingDays", "meetingHours", "meetingClosedDates"] as const;
+const TEXTS = [
+  "notifyEmails",
+  "bccEmail",
+  "meetingLink",
+  "meetingDays",
+  "meetingHours",
+  "meetingClosedDates",
+] as const;
 
 export async function getSettings(sql: Sql): Promise<Settings> {
   const rows = await sql.all<{ key: string; value: string }>(`select key, value from settings`);
@@ -61,6 +71,7 @@ export async function getSettings(sql: Sql): Promise<Settings> {
     if (stored.has(key) && Number.isInteger(value)) settings[key] = value;
   }
   for (const key of TEXTS) settings[key] = stored.get(key) ?? DEFAULT_SETTINGS[key];
+  if (stored.has("weeklyEmail")) settings.weeklyEmail = stored.get("weeklyEmail") !== "false";
   const prices = stored.get("marketPrices");
   if (prices) settings.marketPrices = readPrices(prices) ?? DEFAULT_SETTINGS.marketPrices;
   return settings;

@@ -3,9 +3,9 @@ import type { Dictionary } from "./en";
 // Spanish, informal address (tú). Four-digit numbers take no separator.
 export const es: Dictionary = {
   meta: {
-    title: "mainframe — Tú escribes las preguntas, nosotros hacemos el trabajo de campo",
+    title: "Main Frame — Tú escribes las preguntas, nosotros hacemos el trabajo de campo",
     description:
-      "Obtén valiosos insights del consumidor en múltiples mercados con la plataforma ómnibus de mainframe. 1000 entrevistas representativas a nivel nacional por mercado.",
+      "Obtén valiosos insights del consumidor en múltiples mercados con la plataforma ómnibus de Main Frame. 1000 entrevistas representativas a nivel nacional por mercado.",
   },
   header: {
     nav: {
@@ -17,7 +17,7 @@ export const es: Dictionary = {
     login: "Iniciar sesión",
     access: "Solicitar acceso",
     cta: "Reservar reunión",
-    home: "mainframe — inicio",
+    home: "Main Frame — inicio",
     openMenu: "Abrir menú",
     closeMenu: "Cerrar menú",
     language: "Idioma",
@@ -112,7 +112,7 @@ export const es: Dictionary = {
     },
   },
   why: {
-    eyebrow: "Por qué los equipos eligen mainframe",
+    eyebrow: "Por qué los equipos eligen Main Frame",
     title: "Un socio de confianza para la investigación de consumidores, en Europa y más allá.",
     reasons: [
       {
@@ -134,11 +134,14 @@ export const es: Dictionary = {
     body: "Solicita acceso para empezar a reservar oleadas, o reserva antes una reunión con nuestro equipo.",
     meeting: "Reservar reunión",
     access: "Solicitar acceso",
+    bodyClient:
+      "Elige tu próximo mercado y envía tus preguntas, o reserva una reunión para hablar con nuestro equipo.",
+    book: "Reservar oleada",
   },
   register: {
-    metaTitle: "Solicitar acceso — mainframe",
+    metaTitle: "Solicitar acceso — Main Frame",
     metaDescription:
-      "Solicita acceso a la plataforma ómnibus de mainframe. Cuéntanos quién eres y cuál es tu empresa, y nuestro equipo creará tu cuenta.",
+      "Solicita acceso a la plataforma ómnibus de Main Frame. Cuéntanos quién eres y cuál es tu empresa, y nuestro equipo creará tu cuenta.",
     eyebrow: "Solicitud de acceso",
     title: "Accede a",
     accent: "la plataforma ómnibus.",
@@ -185,12 +188,12 @@ export const es: Dictionary = {
     },
   },
   login: {
-    metaTitle: "Iniciar sesión — mainframe",
+    metaTitle: "Iniciar sesión — Main Frame",
     metaDescription:
-      "Inicia sesión en la plataforma ómnibus de mainframe para reservar tu plaza en las próximas oleadas ómnibus.",
+      "Inicia sesión en la plataforma ómnibus de Main Frame para reservar tu plaza en las próximas oleadas ómnibus.",
     eyebrow: "Iniciar sesión",
     title: "Hola de nuevo",
-    accent: "en mainframe.",
+    accent: "en Main Frame.",
     intro: "Inicia sesión para reservar tu plaza en las próximas oleadas ómnibus.",
     formTitle: "Inicia sesión en tu cuenta",
     fields: {
@@ -223,6 +226,6 @@ export const es: Dictionary = {
     rights: "Todos los derechos reservados.",
     privacy: "Privacidad",
     terms: "Términos",
-    top: "mainframe — volver arriba",
+    top: "Main Frame — volver arriba",
   },
 };

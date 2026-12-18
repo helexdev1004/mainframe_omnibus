@@ -31,9 +31,9 @@ export const platformEn = {
   // meeting's day and time; {date} a day. The name, company and email
   // fields use the registration page's labels.
   meeting: {
-    metaTitle: "Book a meeting — mainframe",
+    metaTitle: "Book a meeting — Main Frame",
     metaDescription:
-      "Book a meeting with the mainframe team to talk about your consumer research and the omnibus.",
+      "Book a meeting with the Main Frame team to talk about your consumer research and the omnibus.",
     eyebrow: "Book a meeting",
     title: "Let’s talk about",
     accent: "your research.",
@@ -77,7 +77,7 @@ export const platformEn = {
     submitRequest: "Send meeting request",
     howVideo: "We will email you the link to join the call before the meeting.",
     howPhone: "We will call you on {phone}.",
-    calendarTitle: "Meeting with mainframe",
+    calendarTitle: "Meeting with Main Frame",
     openExternal: "Open the calendar in a new tab",
     booked: {
       title: "Meeting booked",
@@ -161,9 +161,9 @@ export const platformEn = {
 
   // The full schedule page.
   schedule: {
-    metaTitle: "Omnibus schedule — mainframe",
+    metaTitle: "Omnibus schedule — Main Frame",
     metaDescription:
-      "Every upcoming mainframe omnibus wave by market, with its deadlines, fieldwork dates and price.",
+      "Every upcoming Main Frame omnibus wave by market, with its deadlines, fieldwork dates and price.",
     eyebrow: "Omnibus schedule",
     title: "Every upcoming wave,",
     accent: "market by market.",
@@ -183,8 +183,8 @@ export const platformEn = {
   // The password page: asking for a reset link, and choosing a password
   // from a link (account activation or reset).
   password: {
-    metaTitle: "Password — mainframe",
-    metaDescription: "Choose or reset the password of your mainframe omnibus account.",
+    metaTitle: "Password — Main Frame",
+    metaDescription: "Choose or reset the password of your Main Frame omnibus account.",
     eyebrow: "Password",
     forgot: {
       title: "Forgot your",
@@ -218,13 +218,13 @@ export const platformEn = {
     aside: [
       "Accounts are set up by our team once your request for access is approved.",
       "A link from our emails can be used once.",
-      "Your password is stored encrypted: nobody at mainframe can read it.",
+      "Your password is stored encrypted: nobody at Main Frame can read it.",
     ],
   },
 
   // The client portal.
   portal: {
-    metaTitle: "Client portal — mainframe",
+    metaTitle: "Client portal — Main Frame",
     metaDescription:
       "Book omnibus waves, send your questions and follow your team's bookings.",
     nav: {
@@ -234,7 +234,7 @@ export const platformEn = {
     },
     menu: "Account menu",
     adminNotice:
-      "You are logged in as a mainframe admin. Waves are booked from client accounts.",
+      "You are logged in as a Main Frame admin. Waves are booked from client accounts.",
     adminLink: "Open the admin dashboard",
     overview: {
       hello: "Hello, {name}",
@@ -264,11 +264,39 @@ export const platformEn = {
       open: "Open",
       book: "Book",
       booked: "Booked by your team",
+      // a wave the team has booked, on the homepage and in "Book a wave"
+      includedLeft: "Questions still included in your price: {count}",
+      freeLeft: "Free questions left: {count}",
+      extraEach: "Each additional question: {price}",
+      addQuestions: "Add questions",
     },
     waves: {
       title: "Book a wave",
       intro:
         "Choose a market. Waves your team has already booked are marked: you can add your questions to them.",
+    },
+    // "Request a wave": a market the client needs has no wave scheduled.
+    // {market} and {month} are the market's and the month's names.
+    request: {
+      title: "Request a wave",
+      body: "The market you need doesn't have a wave this month? You can request a wave.",
+      button: "Request a wave",
+      intro:
+        "Tell us which market and month you need. Our team will look into scheduling a wave and get back to you.",
+      market: "Market",
+      chooseMarket: "Choose a market",
+      other: "Another market",
+      month: "Month",
+      note: "Anything else we should know?",
+      noteHint: "For example, how many questions you plan to send.",
+      noteOther: "Which market? Please write its name here.",
+      submit: "Send request",
+      sent: "Request sent. Our team will get back to you.",
+      yours: "Your team's requests",
+      line: "{market}, {month}",
+      by: "Requested by {name} on {date}",
+      waiting: "Waiting for our team",
+      done: "Answered",
     },
     wave: {
       back: "All waves",
@@ -283,7 +311,7 @@ export const platformEn = {
       language: "Language of the questions",
       languageBody:
         "Fieldwork in {country} is done in {language}. Please send your questions in {language}.",
-      notes: "Notes from mainframe",
+      notes: "Notes from Main Frame",
       notBookable: "Booking for this wave has closed.",
     },
     book: {
@@ -306,9 +334,9 @@ export const platformEn = {
       text: "Question wording, in {language}",
       answers: "Answer options",
       answersHint: "One per line. Leave empty for an open-ended question.",
-      english: "English version",
-      englishHint:
-        "It helps our team check the question. It is not used in fieldwork.",
+      instructions: "Question type / instructions (single choice, multiple choice, etc.)",
+      instructionsHint:
+        "For example: single choice; multiple choice, up to 3 answers; open-ended; a scale from 1 to 10.",
       languageConfirm: "I confirm that the questions are written in {language}.",
       by: "Added by {name} on {date}",
       edited: "edited on {date}",
@@ -357,6 +385,8 @@ export const platformEn = {
       email: "Email address",
       emailHint: "To change your email address, please contact us.",
       language: "Language of the emails we send you",
+      weekly: "Email me the upcoming waves every Monday",
+      weeklyHint: "The waves open for booking this month and next.",
       save: "Save",
       saved: "Your details have been saved.",
       company: "Company",
@@ -411,7 +441,7 @@ export const platformEn = {
   // Emails to clients, in their language. Each paragraph is one string.
   emails: {
     greeting: "Hello {name},",
-    signature: "The mainframe team",
+    signature: "The Main Frame team",
     // the designed (HTML) emails: each email's link is a button with this label
     buttons: {
       existingAccount: "Log in",
@@ -429,28 +459,28 @@ export const platformEn = {
     requestReceived: {
       subject: "We received your access request",
       body: [
-        "Thank you for requesting access to the mainframe omnibus platform for {company}.",
+        "Thank you for requesting access to the Main Frame omnibus platform for {company}.",
         "Our team will review your details and email you once your account is ready.",
       ],
     },
     existingAccount: {
-      subject: "You already have a mainframe account",
+      subject: "You already have a Main Frame account",
       body: [
-        "Access to the mainframe omnibus platform was requested with this email address, which already has an account.",
+        "Access to the Main Frame omnibus platform was requested with this email address, which already has an account.",
         "You can log in here: {link}",
         "If you forgot your password, you can choose a new one from the login page.",
       ],
     },
     invite: {
-      subject: "Your mainframe account is ready",
+      subject: "Your Main Frame account is ready",
       body: [
-        "Your access to the mainframe omnibus platform has been set up.",
+        "Your access to the Main Frame omnibus platform has been set up.",
         "Choose your password to activate your account: {link}",
         "This link is valid for {days} days and can be used once.",
       ],
     },
     reset: {
-      subject: "Choose a new mainframe password",
+      subject: "Choose a new Main Frame password",
       body: [
         "We received a request to reset the password of your account.",
         "Choose a new password: {link}",
@@ -458,9 +488,9 @@ export const platformEn = {
       ],
     },
     declined: {
-      subject: "Your mainframe access request",
+      subject: "Your Main Frame access request",
       body: [
-        "Thank you for your interest in the mainframe omnibus platform.",
+        "Thank you for your interest in the Main Frame omnibus platform.",
         "We are not able to set up an account for {company} at the moment.",
       ],
     },
@@ -475,20 +505,20 @@ export const platformEn = {
     meetingReceived: {
       subject: "We received your meeting request",
       body: [
-        "Thank you for asking to meet the mainframe team.",
+        "Thank you for asking to meet the Main Frame team.",
         "We will reply by email to agree a time that suits you.",
       ],
     },
     meetingBooked: {
-      subject: "Your meeting with mainframe: {when}",
+      subject: "Your meeting with Main Frame: {when}",
       body: [
-        "Your meeting with the mainframe team is booked for {when}.",
+        "Your meeting with the Main Frame team is booked for {when}.",
         "{how}",
         "If you need another time, simply reply to this email.",
       ],
     },
     meetingCancelled: {
-      subject: "Your meeting with mainframe has been cancelled",
+      subject: "Your meeting with Main Frame has been cancelled",
       body: [
         "Unfortunately we have had to cancel your meeting on {when}.",
         "Please choose another time here: {link}",
@@ -498,14 +528,32 @@ export const platformEn = {
       subject: "{actor} booked {country}, {month}",
       body: [
         "Your colleague {actor} booked the omnibus wave in {country} for your team.",
+        "Questions: {count}\nTeam total: {price} excl. VAT",
         "You can see the questions and add your own until {date}: {link}",
       ],
     },
-    // the mainframe team cancelled the team's booking; {note} is the admin's message, if any
+    // Every Monday at 10:00: the waves open for booking this month and next.
+    // {months} is "December 2026 – January 2027"; {waves} is the list (one
+    // block per month, filled in by the code). The two lines with a link
+    // become buttons labelled with their first words, so keep those short.
+    weekly: {
+      subject: "Omnibus waves open for booking: {months}",
+      body: [
+        "These omnibus waves are open for booking this month and next.",
+        "{waves}",
+        "Book a wave: {link}",
+        "Is the market you need not in the list? You can ask us for a wave there.",
+        "Request a wave: {requestLink}",
+        "You receive this email every Monday. You can turn it off on the Account page of your portal.",
+      ],
+      // instead of the list, when no wave is open
+      none: "No waves are open for booking this month or next yet.",
+    },
+    // the Main Frame team cancelled the team's booking; {note} is the admin's message, if any
     cancelledByTeam: {
       subject: "Booking cancelled: {country}, {month}",
       body: [
-        "The mainframe team has cancelled your team’s booking of the omnibus wave in {country}. Its questions have been withdrawn.",
+        "The Main Frame team has cancelled your team’s booking of the omnibus wave in {country}. Its questions have been withdrawn.",
         "{note}",
         "See the wave in your portal: {link}",
         "If you have any questions about this, simply reply to this email.",
@@ -519,7 +567,7 @@ export const platformEn = {
         "Your team can book the wave again while it is open: {link}",
       ],
     },
-    // the mainframe team called a booked wave off
+    // the Main Frame team called a booked wave off
     waveCancelled: {
       subject: "Wave cancelled: {country}, {month}",
       body: [

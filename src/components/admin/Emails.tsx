@@ -100,7 +100,8 @@ function EmailRow({
           <span className="min-w-0">
             <span className="pf-mail-subject">{email.subject}</span>
             <span className="pf-mail-meta">
-              To {email.to} · {moment(email.at)}
+              To {email.to}
+              {email.bcc && ` · Bcc ${email.bcc}`} · {moment(email.at)}
               {email.error && ` · ${email.error}`}
             </span>
           </span>
@@ -213,7 +214,7 @@ export default function Emails({ toast }: AdminView) {
     <>
       <Head
         title="Emails"
-        lede="What the platform emailed to clients and to the mainframe team: access requests, activation links, booking confirmations. Open one to see it as it was sent."
+        lede="What the platform emailed to clients and to the Main Frame team: access requests, activation links, booking confirmations. Open one to see it as it was sent."
       />
       {!delivering && !IS_DEMO && (
         <Note className="mb-6">

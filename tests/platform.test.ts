@@ -21,6 +21,7 @@ import * as meetings from "../src/platform/core/meetings";
 import { isFromCal } from "../src/platform/server/cal";
 import { handle } from "../src/platform/core/router";
 import { migrate } from "../src/platform/core/schema";
+import { weeklyDue } from "../src/platform/core/weekly";
 import { DEMO_PASSWORD, demoSchedule, ensureSettings, extendDemoSchedule, seedDemo } from "../src/platform/core/seed";
 import type { Sql } from "../src/platform/core/sql";
 import type {
@@ -37,6 +38,7 @@ import type {
   PortalOverview,
   PortalWave,
   PublicWaves,
+  WeeklyStatus,
 } from "../src/platform/core/types";
 import { SAMPLE_PEOPLE } from "../src/platform/demo/accounts";
 import { sqlJs } from "../src/platform/demo/sqljs";
@@ -124,6 +126,8 @@ describe("the designed emails", () => {
       month: "January 2027", count: "3", price: "470.00 €", date: "18 January 2027", when: "18 January 2027, 10:00",
       how: "We will call you.", actor: "Marc Dubois", note: "", due: "4 May 2027",
       fieldwork: "10 May 2027 – 19 May 2027", delivery: "26 May 2027",
+      months: "December 2026 – January 2027", waves: "January 2027\nGermany: Questions by 4 January 2027",
+      requestLink: "https://example.test/y",
     };
     for (const locale of LOCALES) {
       const copy = getDictionary(locale).emails;
@@ -136,9 +140,19 @@ describe("the designed emails", () => {
         assert.doesNotMatch([subject, ...paragraphs].join("\n"), /\{\w+\}/, where);
         const html = emailHtml({ lang: locale, subject, paragraphs, signature: copy.signature, button: buttons[name], copyLink: copy.copyLink, tagline: "t", siteUrl: "https://example.test" });
         assert.doesNotMatch(html, /\{\w+\}/, where);
-        if (template.body.some((paragraph) => paragraph.includes("{link}"))) {
+        const withLinks = template.body.filter((paragraph) => /\{(link|requestLink)\}/.test(paragraph));
+        if (withLinks.length === 1) {
           assert.ok(buttons[name], `${where}: a button label`);
           assert.ok(html.includes(`${buttons[name].replace(/&/g, "&amp;")}&nbsp;&rarr;`), `${where}: the button`);
+        }
+        // several links (the weekly email): each button is labelled with the words before its link
+        if (withLinks.length > 1) {
+          assert.ok(!buttons[name], `${where}: no one label for every button`);
+          for (const paragraph of withLinks) {
+            const lead = paragraph.slice(0, paragraph.indexOf("{")).replace(/[\s:]+$/, "");
+            assert.ok(lead.length > 0 && lead.length <= 32, `${where}: a short lead, "${lead}"`);
+            assert.ok(html.includes(`${lead.replace(/&/g, "&amp;")}&nbsp;&rarr;`), `${where}: the button "${lead}"`);
+          }
         }
       }
     }
@@ -215,8 +229,23 @@ describe("a database made before the designed emails", () => {
     );
     await migrate(sql);
     await migrate(sql); // and running it again changes nothing
-    const rows = await sql.all<{ subject: string; html: string }>(`select subject, html from emails`);
-    assert.deepEqual(rows, [{ subject: "Welcome", html: "" }]);
+    const rows = await sql.all<{ subject: string; html: string; bcc: string }>(`select subject, html, bcc from emails`);
+    assert.deepEqual(rows, [{ subject: "Welcome", html: "", bcc: "" }]);
+  });
+
+  test("users gain the weekly email's opt-out, switched on", async () => {
+    const sql = sqlJs(new (await initSqlJs()).Database());
+    await sql.run(`create table users (
+      id text primary key, email text not null unique, first_name text not null, last_name text not null,
+      role text not null, status text not null, group_id text, password_hash text,
+      locale text not null default 'en', created_at text not null, last_login_at text
+    )`);
+    await sql.run(
+      `insert into users (id, email, first_name, last_name, role, status, created_at)
+       values ('u', 'anna@example.test', 'Anna', 'K', 'client', 'active', '2026-12-01')`,
+    );
+    await migrate(sql);
+    assert.deepEqual(await sql.all(`select weekly_email from users`), [{ weekly_email: 1 }]);
   });
 });
 
@@ -362,6 +391,17 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(booked.mine, 1);
       assert.equal(booked.totalCents, 56_500);
       assert.equal(booked.by.name, "Anna Keller");
+      // the booking's own terms, for "still included in your price" on the homepage
+      assert.equal(booked.includedQuestions, 3);
+      assert.equal(booked.extraPriceCents, 9_500);
+      // when Anna booked, Marc was told which wave and how many questions, and
+      // the team's inbox got a blind copy
+      const [told] = await sql.all<{ body: string; bcc: string }>(
+        `select body, bcc from emails where to_addr = ? and kind = 'teamBooked' order by rowid desc limit 1`,
+        ["marc.dubois@northwind-foods.de"],
+      );
+      assert.match(told.body, /Questions: 3\nTeam total: 470\.00 € excl\. VAT/);
+      assert.equal(told.bcc, "omnibus@mainframemr.com");
 
       const { data: wave } = await call<PortalWave>(marc, "GET /portal/wave", { id: booked.wave.id });
       assert.deepEqual(wave.booking?.questions.map((question) => question.priceCents), [47_000, 0, 0, 9_500]);
@@ -380,7 +420,7 @@ for (const [name, open] of Object.entries(databases)) {
         call(marc, "POST /portal/book", {
           waveId: booked.wave.id,
           languageConfirmed: true,
-          questions: [{ text: "Noch eine Frage?", answers: "", textEn: "" }],
+          questions: [{ text: "Noch eine Frage?", answers: "", instructions: "Offene Frage." }],
         }),
       );
 
@@ -390,7 +430,7 @@ for (const [name, open] of Object.entries(databases)) {
         languageConfirmed: true,
         text: "Welche Verpackungsgröße bevorzugen Sie?",
         answers: "250 g\n500 g\n750 g",
-        textEn: "Which pack size do you prefer?",
+        instructions: "Single choice.",
       });
       assert.equal(after.booking?.totalCents, 66_000);
       const mine = after.booking?.questions.filter((question) => question.mine) ?? [];
@@ -398,7 +438,7 @@ for (const [name, open] of Object.entries(databases)) {
 
       // people change their own questions only
       const annas = after.booking?.questions.find((question) => !question.mine);
-      await fails("notYours", call(marc, "POST /portal/questions/update", { id: annas?.id, text: "Geändert?", answers: "", textEn: "" }));
+      await fails("notYours", call(marc, "POST /portal/questions/update", { id: annas?.id, text: "Geändert?", answers: "", instructions: "Single choice." }));
       await fails("notYours", call(marc, "POST /portal/questions/delete", { id: annas?.id }));
       // and another company sees none of it
       await fails("notFound", call(sofia, "POST /portal/questions/delete", { id: annas?.id }));
@@ -443,13 +483,15 @@ for (const [name, open] of Object.entries(databases)) {
       );
       const closed = data.waves.find((wave) => wave.phase !== "open");
       assert.ok(free && closed);
-      const question = { text: "Which of these have you used?", answers: "A\nB", textEn: "" };
+      const question = { text: "Which of these have you used?", answers: "A\nB", instructions: "Multiple choice." };
 
       await assert.rejects(
-        call(sofia, "POST /portal/book", { waveId: free.id, questions: [{ text: "", answers: "", textEn: "" }] }),
+        call(sofia, "POST /portal/book", { waveId: free.id, questions: [{ text: "", answers: "", instructions: "" }] }),
         (error: Error & { fields?: Record<string, string> }) =>
           error.message === "invalid" &&
           error.fields?.["questions.0.text"] === "required" &&
+          // the question's type and instructions are needed to set it up
+          error.fields?.["questions.0.instructions"] === "required" &&
           error.fields?.languageConfirmed === "confirm",
       );
       await fails("closed", call(sofia, "POST /portal/book", { waveId: closed.id, languageConfirmed: true, questions: [question] }));
@@ -607,7 +649,7 @@ for (const [name, open] of Object.entries(databases)) {
       assert.deepEqual(belgium.wave.languages, ["nl", "fr"]);
 
       // a booking keeps the price it was made at
-      const question = { text: "Welke merken kent u?", answers: "", textEn: "" };
+      const question = { text: "Welke merken kent u?", answers: "", instructions: "Open question." };
       await call(anna, "POST /portal/book", { waveId: created.ids[1], languageConfirmed: true, questions: [question] });
       await call(admin, "POST /admin/waves/update", { id: created.ids[1], ...terms, ...dates, status: "published", basePriceCents: 99_000 });
       const { data: detail } = await call<AdminWaveDetail>(admin, "GET /admin/wave", { id: created.ids[1] });
@@ -636,7 +678,7 @@ for (const [name, open] of Object.entries(databases)) {
       // an admin can correct a question after the client's deadline, and cancel
       const late = new Date("2027-05-05T09:00:00Z");
       const lateAdmin = (await call<Me>(null, "POST /auth/login", { email: "alex.morgan@mainframe.eu", password: DEMO_PASSWORD }, late)).session?.secret ?? "";
-      await call(lateAdmin, "POST /admin/questions/update", { id: detail.bookings[0].questions[0].id, text: "Welke merken kent u, al is het maar van naam?", answers: "", textEn: "" }, late);
+      await call(lateAdmin, "POST /admin/questions/update", { id: detail.bookings[0].questions[0].id, text: "Welke merken kent u, al is het maar van naam?", answers: "", instructions: "" }, late);
       const { data: all } = await call<AdminBookings>(lateAdmin, "GET /admin/bookings", {}, late);
       assert.ok(all.rows.some((row) => row.text.endsWith("van naam?") && row.priceCents === 50_000));
       await call(lateAdmin, "POST /admin/bookings/cancel", { id: detail.bookings[0].id, note: "The market closed early." }, late);
@@ -828,7 +870,7 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(booked.status, "booked");
       // the confirmation is in the visitor's language, with the time
       const confirmation = await lastEmail("eva@nordic.demo");
-      assert.match(confirmation.subject, /^Ihr Termin mit mainframe: Montag, 14\. Dezember 2026 um 11:00 MEZ$/);
+      assert.match(confirmation.subject, /^Ihr Termin mit Main Frame: Montag, 14\. Dezember 2026 um 11:00 MEZ$/);
       assert.match(confirmation.body, new RegExp(getDictionary("de").meeting.howVideo));
       assert.match((await lastEmail("alex.morgan@mainframe.eu")).subject, /^Meeting booked: Eva Lindqvist, Nordic Snacks AB, Monday, 14 December 2026 at 11:00 CET/);
 
@@ -995,6 +1037,203 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal((await call<Me>(null, "POST /auth/login", { email: "new.admin@mainframe.demo", password: "changed-long-password" })).data.user?.role, "admin");
     });
 
+    test("emails to clients are copied to the team's inbox, except those with a sign-in link", async () => {
+      await everyone();
+      const { data: settings } = await call<Settings>(admin, "GET /admin/settings");
+      assert.equal(settings.bccEmail, "omnibus@mainframemr.com");
+      const person = { first_name: "Someone", locale: "en", email: "copy.test@example.test" };
+      const sent: { to: string; bcc?: string }[] = [];
+      const ctx: Ctx = {
+        ...base(),
+        deliver: async (email) => {
+          sent.push({ to: email.to, bcc: email.bcc });
+          return { status: "sent" };
+        },
+      };
+      await mailClient(sql, ctx, person, "requestReceived", { company: "Example" });
+      await mailClient(sql, ctx, person, "reset", { link: "https://example.test/reset" });
+      await mailClient(sql, ctx, person, "invite", { link: "https://example.test/invite", days: "7" });
+      await flushMail(ctx);
+      assert.deepEqual(sent, [
+        { to: person.email, bcc: "omnibus@mainframemr.com" },
+        { to: person.email, bcc: undefined },
+        { to: person.email, bcc: undefined },
+      ]);
+      // the Emails page shows the copy
+      const { data } = await call<{ emails: AdminEmail[] }>(admin, "GET /admin/emails");
+      assert.deepEqual(
+        data.emails.filter((email) => email.to === person.email).map((email) => [email.kind, email.bcc]),
+        [["invite", ""], ["reset", ""], ["requestReceived", "omnibus@mainframemr.com"]],
+      );
+      // the address is a setting: a wrong one is refused, an empty one means no copies
+      await fails("invalid", call(admin, "POST /admin/settings", { ...settings, bccEmail: "not an address" }));
+      await call(admin, "POST /admin/settings", { ...settings, bccEmail: "" });
+      await mailClient(sql, base(), person, "requestReceived", { company: "Example" });
+      assert.equal((await sql.all<{ bcc: string }>(`select bcc from emails order by rowid desc limit 1`))[0].bcc, "");
+      await call(admin, "POST /admin/settings", settings);
+      // a settings page loaded before these settings existed leaves them as they are
+      const { bccEmail, weeklyEmail, ...older } = settings;
+      const { data: kept } = await call<Settings>(admin, "POST /admin/settings", older);
+      assert.deepEqual([kept.bccEmail, kept.weeklyEmail], [bccEmail, weeklyEmail]);
+      await sql.run(`delete from emails where to_addr = ?`, [person.email]);
+    });
+
+    test("many emails at once go in batches, where the email service can", async () => {
+      const batches: number[] = [];
+      const ctx: Ctx = {
+        ...base(),
+        deliver: async () => ({ status: "failed", error: "one by one was used" }),
+        deliverBatch: async (emails) => {
+          batches.push(emails.length);
+          return emails.map(() => ({ status: "sent" as const }));
+        },
+      };
+      const people = Array.from({ length: 4 }, (_, index) => ({
+        first_name: "Someone",
+        locale: "en",
+        email: `batch.${index}@example.test`,
+      }));
+      for (const person of people) await mailClient(sql, ctx, person, "requestReceived", { company: "Example" });
+      await flushMail(ctx);
+      assert.deepEqual(batches, [4]);
+      const rows = await sql.all<{ status: string }>(`select status from emails where to_addr like 'batch.%'`);
+      assert.deepEqual(rows.map((row) => row.status), ["sent", "sent", "sent", "sent"]);
+      await sql.run(`delete from emails where to_addr like 'batch.%'`);
+    });
+
+    test("a client requests a wave in a market that has none; an admin answers it", async () => {
+      await everyone();
+      const { data: overview } = await call<PortalOverview>(anna, "GET /portal/overview");
+      assert.deepEqual(overview.waveRequests, []);
+      const month = overview.today.slice(0, 7);
+
+      // the market must be one of the list, or "other" with its name in the note
+      await assert.rejects(
+        call(anna, "POST /portal/wave-requests", { market: "xx", month: "1999-01" }),
+        (error: Error & { fields?: Record<string, string> }) =>
+          error.message === "invalid" && error.fields?.market === "option" && error.fields?.month === "option",
+      );
+      await assert.rejects(
+        call(anna, "POST /portal/wave-requests", { market: "other", month, note: "" }),
+        (error: Error & { fields?: Record<string, string> }) => error.fields?.note === "required",
+      );
+      await fails("forbidden", call(admin, "POST /portal/wave-requests", { market: "pt", month }));
+
+      const { data } = await call<{ waveRequests: PortalOverview["waveRequests"] }>(anna, "POST /portal/wave-requests", {
+        market: "pt",
+        month,
+        note: "About 4 questions.",
+      });
+      assert.equal(data.waveRequests.length, 1);
+      assert.deepEqual(
+        [data.waveRequests[0].market, data.waveRequests[0].status, data.waveRequests[0].by.name],
+        ["pt", "new", "Anna Keller"],
+      );
+      // her colleague sees it; another company does not
+      // (Marc chose a new password in an earlier test)
+      marc = await signIn("marc.dubois@northwind-foods.de", "yet-another-one");
+      assert.equal((await call<PortalOverview>(marc, "GET /portal/overview")).data.waveRequests.length, 1);
+      assert.equal((await call<PortalOverview>(sofia, "GET /portal/overview")).data.waveRequests.length, 0);
+
+      // the team is told: on the dashboard, and by email
+      const { data: dashboard } = await call<AdminDashboard>(admin, "GET /admin/dashboard");
+      assert.equal(dashboard.stats.pendingWaveRequests, 1);
+      assert.ok(dashboard.notifications.some((item) => item.kind === "waveRequest.new" && item.detail.market === "pt"));
+      const team = await sql.all<{ subject: string }>(`select subject from emails where kind = 'team.waveRequest'`);
+      assert.match(team[0].subject, /^Wave requested: Northwind Foods would like Portugal, /);
+
+      // an admin marks it as done (and can open it again), or deletes it
+      const { data: requests } = await call<AdminRequests>(admin, "GET /admin/requests");
+      const request = requests.waveRequests[0];
+      assert.deepEqual([request.group.name, request.email, request.note], ["Northwind Foods", "anna.keller@northwind-foods.de", "About 4 questions."]);
+      await fails("forbidden", call(anna, "POST /admin/wave-requests/done", { id: request.id }));
+      await call(admin, "POST /admin/wave-requests/done", { id: request.id });
+      const answered = (await call<PortalOverview>(anna, "GET /portal/overview")).data.waveRequests[0];
+      assert.equal(answered.status, "done");
+      assert.equal((await call<AdminDashboard>(admin, "GET /admin/dashboard")).data.stats.pendingWaveRequests, 0);
+      await call(admin, "POST /admin/wave-requests/done", { id: request.id, done: false });
+      assert.equal((await call<AdminRequests>(admin, "GET /admin/requests")).data.waveRequests[0].handledBy, null);
+      await call(admin, "POST /admin/wave-requests/delete", { id: request.id });
+      await fails("notFound", call(admin, "POST /admin/wave-requests/delete", { id: request.id }));
+
+      // another market, named in the note; it stays for the tests that delete everything
+      await call(anna, "POST /portal/wave-requests", { market: "other", month, note: "Egypt" });
+    });
+
+    test("the weekly email: Mondays at 10:00 in Brussels, once, to clients who have not turned it off", async () => {
+      await everyone();
+      // 2026-12-14 is a Monday; Brussels is an hour ahead of UTC in winter
+      assert.equal(weeklyDue(new Date("2026-12-14T08:59:00Z")), false);
+      assert.equal(weeklyDue(new Date("2026-12-14T09:00:00Z")), true);
+      assert.equal(weeklyDue(new Date("2026-12-14T10:59:00Z")), true);
+      assert.equal(weeklyDue(new Date("2026-12-14T11:00:00Z")), false);
+      assert.equal(weeklyDue(new Date("2026-12-15T09:30:00Z")), false);
+      // in summer, two hours ahead
+      assert.equal(weeklyDue(new Date("2027-06-07T08:15:00Z")), true);
+      assert.equal(weeklyDue(new Date("2027-06-07T07:59:00Z")), false);
+
+      const monday = new Date("2026-12-14T09:20:00Z");
+      const run = async (cron: boolean, now = monday) => {
+        const ctx: Ctx = { ...base(null, now), cron };
+        const response = await handle(ctx, { method: "GET", path: "/cron/weekly/winter", query: {}, body: undefined });
+        return response;
+      };
+      // only the scheduler may run it
+      assert.equal((await run(false)).status, 403);
+      // not at another time
+      assert.deepEqual((await run(true, new Date("2026-12-14T15:00:00Z"))).body, { sent: 0, reason: "notNow" });
+
+      // Marc has turned it off
+      const marcSession = await signIn("marc.dubois@northwind-foods.de", "yet-another-one");
+      const { data: me } = await call<Me>(marcSession, "POST /auth/profile", { firstName: "Marc", lastName: "Dubois", locale: "fr", weeklyEmail: false });
+      assert.equal(me.user?.weeklyEmail, false);
+      const { data: status } = await call<WeeklyStatus>(admin, "GET /admin/weekly");
+      assert.ok(status.enabled && status.waves > 0 && status.lastSentOn === null);
+
+      const sentBefore = (await sql.all<{ count: number }>(`select count(*) as count from emails where kind = 'weekly'`))[0].count;
+      const first = await run(true);
+      assert.equal(first.status, 200);
+      const { sent } = first.body as { sent: number };
+      assert.equal(sent, status.recipients);
+      const weekly = await sql.all<{ to_addr: string; subject: string; body: string; bcc: string }>(
+        `select to_addr, subject, body, bcc from emails where kind = 'weekly' order by rowid desc limit ?`,
+        [sent],
+      );
+      assert.equal(weekly.length, sent);
+      assert.ok(!weekly.some((email) => email.to_addr === "marc.dubois@northwind-foods.de"));
+      const annas = weekly.find((email) => email.to_addr === "anna.keller@northwind-foods.de");
+      assert.ok(annas, "Anna gets it");
+      assert.match(annas.subject, /^Omnibus waves open for booking: December 2026 – January 2027$/);
+      assert.match(annas.body, /\nDecember 2026\n[A-Z][^\n]+: Questions by /);
+      // a wave her team has booked says so, instead of its price
+      const { data: annaView } = await call<PortalOverview>(anna, "GET /portal/overview");
+      if (annaView.bookings.some((item) => item.wave.phase === "open" && item.wave.fieldworkStart < "2027-02-01")) {
+        assert.match(annas.body, /Booked by your team/);
+      }
+      assert.match(annas.body, /Request a wave: https:\/\/example\.test\/portal\/\?view=waves&request=1/);
+      assert.equal(annas.bcc, "omnibus@mainframemr.com");
+      // once a week, however often it is called
+      assert.deepEqual((await run(true, new Date("2026-12-14T09:50:00Z"))).body, { sent: 0, reason: "alreadySent" });
+      assert.equal(
+        (await sql.all<{ count: number }>(`select count(*) as count from emails where kind = 'weekly'`))[0].count,
+        sentBefore + sent,
+      );
+      assert.equal((await call<WeeklyStatus>(admin, "GET /admin/weekly")).data.lastSentOn, "2026-12-14");
+
+      // an admin can switch it off, and can send themselves a preview
+      const { data: settings } = await call<Settings>(admin, "GET /admin/settings");
+      await call(admin, "POST /admin/settings", { ...settings, weeklyEmail: false });
+      assert.deepEqual((await run(true, new Date("2026-12-21T09:20:00Z"))).body, { sent: 0, reason: "off" });
+      await call(admin, "POST /admin/settings", settings);
+      const { data: preview } = await call<{ to: string }>(admin, "POST /admin/weekly/preview");
+      assert.equal(preview.to, "alex.morgan@mainframe.eu");
+      const [previewEmail] = await sql.all<{ bcc: string }>(`select bcc from emails where kind = 'weekly' order by rowid desc limit 1`);
+      assert.equal(previewEmail.bcc, "");
+      await fails("forbidden", call(anna, "POST /admin/weekly/preview"));
+
+      await call(marcSession, "POST /auth/profile", { firstName: "Marc", lastName: "Dubois", locale: "fr", weeklyEmail: true });
+    });
+
     // ---- deleting what testing leaves behind (these tests empty the database: they run last) ----
     /** Rows that point at a row that is gone: there must never be any. */
     const orphans = async () => {
@@ -1013,6 +1252,7 @@ for (const [name, open] of Object.entries(databases)) {
         ["links without a person", `select count(*) as count from tokens where user_id not in (select id from users)`],
         ["requests linked to no one", `select count(*) as count from access_requests where (user_id is not null and user_id not in (select id from users)) or (decided_by is not null and decided_by not in (select id from users))`],
         ["meetings handled by no one", `select count(*) as count from meeting_requests where handled_by is not null and handled_by not in (select id from users)`],
+        ["wave requests from no one", `select count(*) as count from wave_requests where user_id not in (select id from users) or group_id not in (select id from client_groups) or (handled_by is not null and handled_by not in (select id from users))`],
       ];
       const found: string[] = [];
       for (const [name, query] of checks) {
@@ -1139,7 +1379,7 @@ for (const [name, open] of Object.entries(databases)) {
       const { data: left } = await call<Record<string, number>>(admin, "GET /admin/data");
       assert.deepEqual(
         { ...left, waves: 0 },
-        { clients: 0, groups: 0, bookings: 0, questions: 0, requests: 0, meetings: 0, notifications: 0, emails: 0, waves: 0 },
+        { clients: 0, groups: 0, bookings: 0, questions: 0, requests: 0, waveRequests: 0, meetings: 0, notifications: 0, emails: 0, waves: 0 },
       );
       assert.equal(left.waves, counts.waves);
       // the admin is still logged in, the settings are kept

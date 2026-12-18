@@ -11,7 +11,8 @@ import type { Sql } from "./sql";
 // 4: free waves: 5 free questions, then the extra price (no question limit)
 // 5: markets outside Europe in the sample schedule
 // 6: base prices per market (settings.marketPrices)
-export const DATA_VERSION = 6;
+// 7: questions carry their type and instructions (questions.text_en); wave requests
+export const DATA_VERSION = 7;
 
 const TABLES = [
   `create table if not exists settings (
@@ -39,7 +40,9 @@ const TABLES = [
     password_hash text,
     locale text not null default 'en',
     created_at text not null,
-    last_login_at text
+    last_login_at text,
+    -- 1: a client gets the weekly email of upcoming waves (see weekly.ts)
+    weekly_email integer not null default 1
   )`,
 
   // What the registration form sends. Becomes a user only when approved.
@@ -149,6 +152,9 @@ const TABLES = [
     position integer not null,
     text text not null,
     answers text not null default '',
+    -- the question's type and instructions ("Single choice", "Multiple
+    -- choice, up to 3"…). Until December 2026 this was an optional English
+    -- version of the question, hence the column's name.
     text_en text not null default '',
     created_by text not null references users (id),
     created_at text not null,
@@ -187,7 +193,23 @@ const TABLES = [
     kind text not null,
     status text not null check (status in ('sent', 'logged', 'failed')),
     error text not null default '',
-    html text not null default ''
+    html text not null default '',
+    -- the copy sent to the team's own inbox (settings.bccEmail), if any
+    bcc text not null default ''
+  )`,
+
+  // A client asking for a wave in a market (and month) that has none.
+  `create table if not exists wave_requests (
+    id text primary key,
+    group_id text not null references client_groups (id),
+    user_id text not null references users (id),
+    market text not null,
+    month text not null,
+    note text not null default '',
+    status text not null check (status in ('new', 'done')),
+    created_at text not null,
+    handled_at text,
+    handled_by text references users (id)
   )`,
 
   `create table if not exists rate_limits (
@@ -214,6 +236,14 @@ export async function migrate(sql: Sql) {
   const emailColumns = await sql.all<{ name: string }>(`select name from pragma_table_info('emails')`);
   if (!emailColumns.some((column) => column.name === "html")) {
     await sql.run(`alter table emails add column html text not null default ''`);
+  }
+  // December 2026: the Bcc copy of client emails, and the weekly email's opt-out
+  if (!emailColumns.some((column) => column.name === "bcc")) {
+    await sql.run(`alter table emails add column bcc text not null default ''`);
+  }
+  const userColumns = await sql.all<{ name: string }>(`select name from pragma_table_info('users')`);
+  if (!userColumns.some((column) => column.name === "weekly_email")) {
+    await sql.run(`alter table users add column weekly_email integer not null default 1`);
   }
   // one meeting per time in the platform's own calendar; Cal.com keeps its
   // own calendar free of double bookings, and its meetings must never be

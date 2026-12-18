@@ -104,7 +104,8 @@ export default function LoginForm({
       } catch {
         // nothing to clear
       }
-      // "Book now" on a wave sent the visitor here with ?next=wave:<id>
+      // "Book now" on a wave sent the visitor here with ?next=wave:<id>,
+      // "Request a wave" with ?next=request
       const next = new URLSearchParams(window.location.search).get("next") ?? "";
       const wave = next.startsWith("wave:") ? next.slice(5) : "";
       window.location.assign(
@@ -112,7 +113,9 @@ export default function LoginForm({
           ? `${BASE_PATH}/admin/`
           : wave
             ? `${portalHref}?view=wave&id=${encodeURIComponent(wave)}`
-            : portalHref,
+            : next === "request"
+              ? `${portalHref}?view=waves&request=1`
+              : portalHref,
       );
       // the button stays busy until the next page takes over
     } catch (error) {

@@ -197,12 +197,12 @@ export async function seedDemo(ctx: Ctx) {
         {
           text: "Parmi les marques de céréales suivantes, lesquelles connaissez-vous, ne serait-ce que de nom ?",
           answers: "Northwind Crunch\nKellogg's\nNestlé Fitness\nJordans\nAucune de ces marques",
-          textEn: "Which of the following cereal brands have you heard of, even if only by name?",
+          instructions: "Multiple choice: tick all that apply. Show the brands in random order.",
         },
         {
           text: "À quelle fréquence prenez-vous un petit-déjeuner à la maison ?",
           answers: "Tous les jours\nPlusieurs fois par semaine\nUne fois par semaine\nMoins souvent\nJamais",
-          textEn: "How often do you have breakfast at home?",
+          instructions: "Single choice.",
         },
       ],
     }),
@@ -228,7 +228,7 @@ export async function seedDemo(ctx: Ctx) {
             answers: german
               ? "Mindestens einmal pro Woche\nZwei- bis dreimal im Monat\nEinmal im Monat\nSeltener\nNie"
               : "At least once a week\nTwo or three times a month\nOnce a month\nLess often\nNever",
-            textEn: "How often do you buy breakfast cereals for your household?",
+            instructions: "Single choice.",
           },
           {
             text: german
@@ -237,7 +237,7 @@ export async function seedDemo(ctx: Ctx) {
             answers: german
               ? "Geschmack\nPreis\nWenig Zucker\nBio-Qualität\nMarke\nVerpackungsgröße"
               : "Taste\nPrice\nLow sugar\nOrganic\nBrand\nPack size",
-            textEn: "Which of the following matter most to you when buying cereals?",
+            instructions: "Multiple choice, up to 3 answers. Random order.",
           },
           {
             text: german
@@ -246,7 +246,7 @@ export async function seedDemo(ctx: Ctx) {
             answers: german
               ? "Sehr wahrscheinlich\nEher wahrscheinlich\nEher unwahrscheinlich\nSehr unwahrscheinlich"
               : "Very likely\nFairly likely\nFairly unlikely\nVery unlikely",
-            textEn: "How likely are you to try a new cereal brand in the next three months?",
+            instructions: "Single choice, a 4-point scale.",
           },
         ],
       }),
@@ -259,7 +259,7 @@ export async function seedDemo(ctx: Ctx) {
           ? "Was fällt Ihnen spontan ein, wenn Sie an die Marke Northwind denken?"
           : "What comes to mind first when you think of the Northwind brand?",
         answers: "",
-        textEn: "What comes to mind first when you think of the Northwind brand?",
+        instructions: "Open-ended: one text answer.",
       }),
     );
   }
@@ -282,9 +282,7 @@ export async function seedDemo(ctx: Ctx) {
             answers: italian
               ? "Auto propria\nMezzi pubblici\nMonopattino in sharing\nBicicletta in sharing\nTaxi o ride-hailing\nNessuno di questi"
               : "Own car\nPublic transport\nShared e-scooter\nShared bicycle\nTaxi or ride-hailing\nNone of these",
-            textEn: italian
-              ? "Which of these ways of getting around town have you used in the past month?"
-              : "",
+            instructions: "Multiple choice: tick all that apply. Keep the last answer at the end.",
           },
         ],
       }),

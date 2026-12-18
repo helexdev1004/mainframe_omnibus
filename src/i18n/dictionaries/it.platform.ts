@@ -17,9 +17,9 @@ export const platformIt: PlatformDictionary = {
   },
 
   meeting: {
-    metaTitle: "Prenota un incontro — mainframe",
+    metaTitle: "Prenota un incontro — Main Frame",
     metaDescription:
-      "Prenota un incontro con il team mainframe per parlare della tua ricerca sui consumatori e dell’omnibus.",
+      "Prenota un incontro con il team Main Frame per parlare della tua ricerca sui consumatori e dell’omnibus.",
     eyebrow: "Prenota un incontro",
     title: "Parliamo della",
     accent: "tua ricerca.",
@@ -63,7 +63,7 @@ export const platformIt: PlatformDictionary = {
     submitRequest: "Invia la richiesta",
     howVideo: "Prima dell’incontro ti invieremo via e-mail il link per partecipare alla chiamata.",
     howPhone: "Ti chiameremo a questo numero: {phone}.",
-    calendarTitle: "Incontro con mainframe",
+    calendarTitle: "Incontro con Main Frame",
     openExternal: "Apri il calendario in una nuova scheda",
     booked: {
       title: "Incontro prenotato",
@@ -138,9 +138,9 @@ export const platformIt: PlatformDictionary = {
   },
 
   schedule: {
-    metaTitle: "Calendario omnibus — mainframe",
+    metaTitle: "Calendario omnibus — Main Frame",
     metaDescription:
-      "Tutte le prossime rilevazioni omnibus di mainframe per mercato, con scadenze, date del fieldwork e prezzo.",
+      "Tutte le prossime rilevazioni omnibus di Main Frame per mercato, con scadenze, date del fieldwork e prezzo.",
     eyebrow: "Calendario omnibus",
     title: "Tutte le prossime rilevazioni,",
     accent: "mercato per mercato.",
@@ -158,8 +158,8 @@ export const platformIt: PlatformDictionary = {
   },
 
   password: {
-    metaTitle: "Password — mainframe",
-    metaDescription: "Scegli o reimposta la password del tuo account omnibus di mainframe.",
+    metaTitle: "Password — Main Frame",
+    metaDescription: "Scegli o reimposta la password del tuo account omnibus di Main Frame.",
     eyebrow: "Password",
     forgot: {
       title: "Password",
@@ -194,12 +194,12 @@ export const platformIt: PlatformDictionary = {
     aside: [
       "Gli account vengono creati dal nostro team una volta approvata la tua richiesta di accesso.",
       "Ogni link ricevuto nelle nostre e-mail può essere usato una sola volta.",
-      "La tua password è conservata in forma cifrata: nessuno in mainframe può leggerla.",
+      "La tua password è conservata in forma cifrata: nessuno in Main Frame può leggerla.",
     ],
   },
 
   portal: {
-    metaTitle: "Area clienti — mainframe",
+    metaTitle: "Area clienti — Main Frame",
     metaDescription:
       "Prenota le rilevazioni omnibus, invia le tue domande e segui le prenotazioni del tuo team.",
     nav: {
@@ -209,7 +209,7 @@ export const platformIt: PlatformDictionary = {
     },
     menu: "Menu dell’account",
     adminNotice:
-      "Hai effettuato l’accesso come admin di mainframe. Le rilevazioni si prenotano dagli account dei clienti.",
+      "Hai effettuato l’accesso come admin di Main Frame. Le rilevazioni si prenotano dagli account dei clienti.",
     adminLink: "Apri la dashboard admin",
     overview: {
       hello: "Ciao, {name}",
@@ -239,11 +239,36 @@ export const platformIt: PlatformDictionary = {
       open: "Apri",
       book: "Prenota",
       booked: "Prenotata dal tuo team",
+      includedLeft: "Domande ancora incluse nel tuo prezzo: {count}",
+      freeLeft: "Domande gratuite rimaste: {count}",
+      extraEach: "Ogni domanda aggiuntiva: {price}",
+      addQuestions: "Aggiungi domande",
     },
     waves: {
       title: "Prenota una rilevazione",
       intro:
         "Scegli un mercato. Le rilevazioni già prenotate dal tuo team sono contrassegnate: puoi aggiungervi le tue domande.",
+    },
+    request: {
+      title: "Richiedi una rilevazione",
+      body: "Nel mercato che ti interessa non c’è una rilevazione questo mese? Puoi richiederne una.",
+      button: "Richiedi una rilevazione",
+      intro:
+        "Indicaci il mercato e il mese che ti servono. Il nostro team valuterà se programmare una rilevazione e ti risponderà.",
+      market: "Mercato",
+      chooseMarket: "Scegli un mercato",
+      other: "Un altro mercato",
+      month: "Mese",
+      note: "C’è altro che dovremmo sapere?",
+      noteHint: "Ad esempio, quante domande pensi di inviare.",
+      noteOther: "Quale mercato? Scrivine qui il nome.",
+      submit: "Invia la richiesta",
+      sent: "Richiesta inviata. Il nostro team ti risponderà.",
+      yours: "Le richieste del tuo team",
+      line: "{market}, {month}",
+      by: "Richiesta da {name} in data {date}",
+      waiting: "In attesa del nostro team",
+      done: "Risposta inviata",
     },
     wave: {
       back: "Tutte le rilevazioni",
@@ -258,7 +283,7 @@ export const platformIt: PlatformDictionary = {
       language: "Lingua delle domande",
       languageBody:
         "Per questo mercato ({country}) il fieldwork si svolge in {language}. Invia le tue domande in {language}.",
-      notes: "Note di mainframe",
+      notes: "Note di Main Frame",
       notBookable: "Le prenotazioni per questa rilevazione sono chiuse.",
     },
     book: {
@@ -281,8 +306,9 @@ export const platformIt: PlatformDictionary = {
       text: "Testo della domanda, in {language}",
       answers: "Opzioni di risposta",
       answersHint: "Una per riga. Lascia vuoto per una domanda aperta.",
-      english: "Versione inglese",
-      englishHint: "Aiuta il nostro team a verificare la domanda. Non viene usata nel fieldwork.",
+      instructions: "Tipo di domanda / istruzioni (risposta singola, risposta multipla, ecc.)",
+      instructionsHint:
+        "Ad esempio: risposta singola; risposta multipla, fino a 3 risposte; domanda aperta; scala da 1 a 10.",
       languageConfirm: "Confermo che le domande sono scritte in {language}.",
       by: "Aggiunta da {name} in data {date}",
       edited: "modificata in data {date}",
@@ -331,6 +357,8 @@ export const platformIt: PlatformDictionary = {
       email: "Indirizzo e-mail",
       emailHint: "Per cambiare il tuo indirizzo e-mail, contattaci.",
       language: "Lingua delle e-mail che ti inviamo",
+      weekly: "Inviami ogni lunedì un’e-mail con le prossime rilevazioni",
+      weeklyHint: "Le rilevazioni aperte alle prenotazioni questo mese e il prossimo.",
       save: "Salva",
       saved: "I tuoi dati sono stati salvati.",
       company: "Azienda",
@@ -384,7 +412,7 @@ export const platformIt: PlatformDictionary = {
 
   emails: {
     greeting: "Ciao {name},",
-    signature: "Il team di mainframe",
+    signature: "Il team di Main Frame",
     buttons: {
       existingAccount: "Accedi",
       invite: "Attiva il tuo account",
@@ -401,28 +429,28 @@ export const platformIt: PlatformDictionary = {
     requestReceived: {
       subject: "Abbiamo ricevuto la tua richiesta di accesso",
       body: [
-        "Grazie per aver richiesto l’accesso alla piattaforma omnibus di mainframe per {company}.",
+        "Grazie per aver richiesto l’accesso alla piattaforma omnibus di Main Frame per {company}.",
         "Il nostro team esaminerà i tuoi dati e ti scriverà via e-mail non appena il tuo account sarà pronto.",
       ],
     },
     existingAccount: {
-      subject: "Hai già un account mainframe",
+      subject: "Hai già un account Main Frame",
       body: [
-        "È stato richiesto l’accesso alla piattaforma omnibus di mainframe con questo indirizzo e-mail, a cui è già associato un account.",
+        "È stato richiesto l’accesso alla piattaforma omnibus di Main Frame con questo indirizzo e-mail, a cui è già associato un account.",
         "Puoi accedere qui: {link}",
         "Se hai dimenticato la password, puoi sceglierne una nuova dalla pagina di accesso.",
       ],
     },
     invite: {
-      subject: "Il tuo account mainframe è pronto",
+      subject: "Il tuo account Main Frame è pronto",
       body: [
-        "Il tuo accesso alla piattaforma omnibus di mainframe è stato creato.",
+        "Il tuo accesso alla piattaforma omnibus di Main Frame è stato creato.",
         "Scegli la tua password per attivare l’account: {link}",
         "Il link è valido per {days} giorni e può essere usato una sola volta.",
       ],
     },
     reset: {
-      subject: "Scegli una nuova password per mainframe",
+      subject: "Scegli una nuova password per Main Frame",
       body: [
         "Abbiamo ricevuto una richiesta di reimpostazione della password del tuo account.",
         "Scegli una nuova password: {link}",
@@ -430,9 +458,9 @@ export const platformIt: PlatformDictionary = {
       ],
     },
     declined: {
-      subject: "La tua richiesta di accesso a mainframe",
+      subject: "La tua richiesta di accesso a Main Frame",
       body: [
-        "Grazie per l’interesse dimostrato per la piattaforma omnibus di mainframe.",
+        "Grazie per l’interesse dimostrato per la piattaforma omnibus di Main Frame.",
         "Al momento non ci è possibile creare un account per {company}.",
       ],
     },
@@ -447,20 +475,20 @@ export const platformIt: PlatformDictionary = {
     meetingReceived: {
       subject: "Abbiamo ricevuto la tua richiesta di incontro",
       body: [
-        "Grazie per aver chiesto di incontrare il team mainframe.",
+        "Grazie per aver chiesto di incontrare il team Main Frame.",
         "Ti risponderemo via e-mail per fissare un orario adatto a te.",
       ],
     },
     meetingBooked: {
-      subject: "Il tuo incontro con mainframe: {when}",
+      subject: "Il tuo incontro con Main Frame: {when}",
       body: [
-        "Il tuo incontro con il team mainframe è confermato: {when}.",
+        "Il tuo incontro con il team Main Frame è confermato: {when}.",
         "{how}",
         "Se hai bisogno di un altro orario, rispondi semplicemente a questa e-mail.",
       ],
     },
     meetingCancelled: {
-      subject: "Il tuo incontro con mainframe è stato annullato",
+      subject: "Il tuo incontro con Main Frame è stato annullato",
       body: [
         "Purtroppo abbiamo dovuto annullare il tuo incontro previsto per {when}.",
         "Scegli un altro orario qui: {link}",
@@ -470,13 +498,26 @@ export const platformIt: PlatformDictionary = {
       subject: "{actor} ha prenotato: {country}, {month}",
       body: [
         "{actor} ha prenotato la rilevazione omnibus ({country}) per il tuo team.",
+        "Domande: {count}\nTotale del team: {price} IVA esclusa",
         "Puoi vedere le domande e aggiungere le tue fino alla scadenza ({date}): {link}",
       ],
+    },
+    weekly: {
+      subject: "Rilevazioni omnibus aperte alle prenotazioni: {months}",
+      body: [
+        "Ecco le rilevazioni omnibus aperte alle prenotazioni questo mese e il prossimo.",
+        "{waves}",
+        "Prenota una rilevazione: {link}",
+        "Il mercato che ti interessa non è nell’elenco? Puoi chiederci una rilevazione in quel mercato.",
+        "Richiedi una rilevazione: {requestLink}",
+        "Ricevi questa e-mail ogni lunedì. Puoi disattivarla nella pagina Account del tuo portale.",
+      ],
+      none: "Non ci sono ancora rilevazioni aperte alle prenotazioni questo mese o il prossimo.",
     },
     cancelledByTeam: {
       subject: "Prenotazione annullata: {country}, {month}",
       body: [
-        "Il team mainframe ha annullato la prenotazione del tuo team per la rilevazione omnibus ({country}). Le sue domande sono state ritirate.",
+        "Il team Main Frame ha annullato la prenotazione del tuo team per la rilevazione omnibus ({country}). Le sue domande sono state ritirate.",
         "{note}",
         "Vedi la rilevazione nel tuo portale: {link}",
         "Per qualsiasi domanda, rispondi semplicemente a questa email.",

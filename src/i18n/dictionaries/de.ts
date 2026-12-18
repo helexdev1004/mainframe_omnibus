@@ -3,9 +3,9 @@ import type { Dictionary } from "./en";
 // German, formal address (Sie).
 export const de: Dictionary = {
   meta: {
-    title: "mainframe — Sie stellen die Fragen, wir machen die Feldarbeit",
+    title: "Main Frame — Sie stellen die Fragen, wir machen die Feldarbeit",
     description:
-      "Gewinnen Sie wertvolle Consumer Insights in mehreren Märkten – mit der Omnibus-Plattform von mainframe. 1.000 national repräsentative Interviews pro Markt.",
+      "Gewinnen Sie wertvolle Consumer Insights in mehreren Märkten – mit der Omnibus-Plattform von Main Frame. 1.000 national repräsentative Interviews pro Markt.",
   },
   header: {
     nav: {
@@ -17,7 +17,7 @@ export const de: Dictionary = {
     login: "Anmelden",
     access: "Zugang anfordern",
     cta: "Termin buchen",
-    home: "mainframe — Startseite",
+    home: "Main Frame — Startseite",
     openMenu: "Menü öffnen",
     closeMenu: "Menü schließen",
     language: "Sprache",
@@ -112,7 +112,7 @@ export const de: Dictionary = {
     },
   },
   why: {
-    eyebrow: "Warum Teams mainframe wählen",
+    eyebrow: "Warum Teams Main Frame wählen",
     title: "Ein verlässlicher Partner für Konsumentenforschung – in Europa und darüber hinaus.",
     reasons: [
       {
@@ -134,11 +134,14 @@ export const de: Dictionary = {
     body: "Fordern Sie einen Zugang an, um Wellen zu buchen – oder sprechen Sie zuerst in einem Termin mit unserem Team.",
     meeting: "Termin buchen",
     access: "Zugang anfordern",
+    bodyClient:
+      "Wählen Sie Ihren nächsten Markt und reichen Sie Ihre Fragen ein – oder sprechen Sie in einem Termin mit unserem Team.",
+    book: "Welle buchen",
   },
   register: {
-    metaTitle: "Zugang anfordern — mainframe",
+    metaTitle: "Zugang anfordern — Main Frame",
     metaDescription:
-      "Fordern Sie Zugang zur Omnibus-Plattform von mainframe an. Nennen Sie uns Ihre Daten und Ihr Unternehmen – unser Team richtet Ihr Konto ein.",
+      "Fordern Sie Zugang zur Omnibus-Plattform von Main Frame an. Nennen Sie uns Ihre Daten und Ihr Unternehmen – unser Team richtet Ihr Konto ein.",
     eyebrow: "Zugang anfordern",
     title: "Ihr Zugang zur",
     accent: "Omnibus-Plattform.",
@@ -186,12 +189,12 @@ export const de: Dictionary = {
     },
   },
   login: {
-    metaTitle: "Anmelden — mainframe",
+    metaTitle: "Anmelden — Main Frame",
     metaDescription:
-      "Melden Sie sich bei der Omnibus-Plattform von mainframe an, um Ihren Platz in kommenden Omnibus-Wellen zu buchen.",
+      "Melden Sie sich bei der Omnibus-Plattform von Main Frame an, um Ihren Platz in kommenden Omnibus-Wellen zu buchen.",
     eyebrow: "Anmelden",
     title: "Willkommen zurück",
-    accent: "bei mainframe.",
+    accent: "bei Main Frame.",
     intro: "Melden Sie sich an, um Ihren Platz in kommenden Omnibus-Wellen zu buchen.",
     formTitle: "Bei Ihrem Konto anmelden",
     fields: {
@@ -224,6 +227,6 @@ export const de: Dictionary = {
     rights: "Alle Rechte vorbehalten.",
     privacy: "Datenschutz",
     terms: "AGB",
-    top: "mainframe — nach oben",
+    top: "Main Frame — nach oben",
   },
 };

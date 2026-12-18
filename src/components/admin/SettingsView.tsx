@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import { api, forgetAccount } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
-import type { DataCounts, Settings } from "@/platform/core/types";
+import type { DataCounts, Settings, WeeklyStatus } from "@/platform/core/types";
+import { longDate } from "@/platform/format";
 import { AREAS, MARKETS } from "@/platform/core/markets";
 import { BASE_PATH, IS_DEMO } from "@/platform/mode";
 import Field from "../Field";
@@ -28,7 +29,7 @@ const SECTIONS = [
   ["markets", "Prices per market"],
   ["free", "Free waves"],
   ["meetings", "Meetings"],
-  ["notifications", "Notifications"],
+  ["notifications", "Emails"],
   ["clear", "Clear all data"],
 ] as const;
 
@@ -41,10 +42,64 @@ const COUNT_LABELS: [keyof DataCounts, string, string][] = [
   ["bookings", "booking", "bookings"],
   ["questions", "question", "questions"],
   ["requests", "access request", "access requests"],
+  ["waveRequests", "wave request", "wave requests"],
   ["meetings", "meeting", "meetings"],
   ["notifications", "notification", "notifications"],
   ["emails", "email", "emails"],
 ];
+
+/**
+ * Where the weekly email to clients stands, and a preview of this week's,
+ * sent to the admin's own address (not to clients, and with no Bcc copy).
+ */
+function WeeklyEmail() {
+  const status = useLoad<WeeklyStatus>("GET /admin/weekly");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const data = status.data;
+
+  const preview = async () => {
+    setBusy(true);
+    setMessage(null);
+    setFailure(null);
+    try {
+      const { to } = await api<{ to: string }>("POST /admin/weekly/preview");
+      setMessage(`This week's email has been sent to ${to}. It is on the Emails page too.`);
+    } catch (error) {
+      setFailure(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-[16px] bg-cream p-4">
+      <p className="pf-label">The weekly email now</p>
+      {data ? (
+        <p className="pf-small mt-1.5">
+          It would list {data.waves} {data.waves === 1 ? "wave" : "waves"} and go to {data.recipients}{" "}
+          {data.recipients === 1 ? "client" : "clients"}.{" "}
+          {data.lastSentOn
+            ? `Last run on ${longDate(data.lastSentOn, "en")}: sent to ${data.lastCount} ${data.lastCount === 1 ? "client" : "clients"}.`
+            : "It has not run yet."}
+        </p>
+      ) : (
+        <p className="pf-small pf-muted mt-1.5">{status.error ? errorMessage(status.error) : "Loading…"}</p>
+      )}
+      <button type="button" className="btn pf-btn-plain pf-btn-sm mt-3" disabled={busy} onClick={preview}>
+        {busy && <span className="pf-spinner" />}
+        Send me a preview
+      </button>
+      {message && (
+        <p className="pf-small mt-2" role="status">
+          {message}
+        </p>
+      )}
+      <Failure message={failure} />
+    </div>
+  );
+}
 
 /**
  * Empties the platform after testing: every client account and group,
@@ -168,6 +223,8 @@ function SettingsForm({
   );
   const [sample, setSample] = useState(String(initial.sampleSize));
   const [notify, setNotify] = useState(initial.notifyEmails);
+  const [bcc, setBcc] = useState(initial.bccEmail);
+  const [weekly, setWeekly] = useState(initial.weeklyEmail);
   const [link, setLink] = useState(initial.meetingLink);
   const [days, setDays] = useState(() => new Set(initial.meetingDays.split(",").filter(Boolean)));
   const [hours, setHours] = useState(initial.meetingHours);
@@ -213,6 +270,8 @@ function SettingsForm({
           marketPrices,
           sampleSize: sample,
           notifyEmails: notify,
+          bccEmail: bcc,
+          weeklyEmail: weekly,
           meetingLink: link,
           meetingDays: [...days].sort().join(","),
           meetingHours: hours,
@@ -241,6 +300,8 @@ function SettingsForm({
       .sort(),
     sample,
     notify,
+    bcc,
+    weekly,
     link,
     [...days].sort(),
     hours,
@@ -463,8 +524,8 @@ function SettingsForm({
         </section>
 
         <section className="pf-card" id={section("notifications")}>
-          <h2 className="pf-h2">Notifications</h2>
-          <div className="mt-5">
+          <h2 className="pf-h2">Emails</h2>
+          <div className="mt-5 grid gap-5">
             <Field
               id={`${id}-notify`}
               name="notify"
@@ -475,6 +536,27 @@ function SettingsForm({
               error={fieldMessage(fields.notifyEmails)}
               hint="Email addresses separated by commas. Leave empty to email every admin."
             />
+            <Field
+              id={`${id}-bcc`}
+              name="bcc"
+              type="email"
+              label="Send a blind copy (Bcc) of every email to clients to"
+              placeholder="No copies"
+              value={bcc}
+              onChange={(event) => setBcc(event.target.value)}
+              error={fieldMessage(fields.bccEmail)}
+              hint="One address. Emails with a link that signs the client in (account activation, password reset) are never copied, so that nobody else can use the link. Leave empty for no copies."
+            />
+            <div>
+              <label className="pf-check">
+                <input type="checkbox" checked={weekly} onChange={(event) => setWeekly(event.target.checked)} />
+                Every Monday at 10:00 (Brussels time), email clients the waves open for booking this month and next
+              </label>
+              <p className="field-hint">
+                Each client can turn it off on their Account page. It is not sent in a week with no waves to show.
+              </p>
+            </div>
+            <WeeklyEmail />
           </div>
         </section>
 

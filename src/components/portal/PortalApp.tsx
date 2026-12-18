@@ -53,7 +53,8 @@ export default function PortalApp({
     const toLogin = () => {
       const query = new URLSearchParams(window.location.search);
       const wave = query.get("view") === "wave" ? query.get("id") : null;
-      window.location.replace(wave ? `${links.login}?next=${encodeURIComponent(`wave:${wave}`)}` : links.login);
+      const next = wave ? `wave:${wave}` : query.get("request") ? "request" : "";
+      window.location.replace(next ? `${links.login}?next=${encodeURIComponent(next)}` : links.login);
     };
     api<Me>("GET /auth/me").then(
       (result) => {

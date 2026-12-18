@@ -3,9 +3,9 @@ import type { Dictionary } from "./en";
 // Turkish, polite address (siz).
 export const tr: Dictionary = {
   meta: {
-    title: "mainframe — Soruları siz yazın, saha çalışmasını biz yapalım",
+    title: "Main Frame — Soruları siz yazın, saha çalışmasını biz yapalım",
     description:
-      "mainframe omnibus platformuyla birçok pazarda değerli tüketici içgörüleri elde edin. Pazar başına ulusal temsili 1.000 görüşme.",
+      "Main Frame omnibus platformuyla birçok pazarda değerli tüketici içgörüleri elde edin. Pazar başına ulusal temsili 1.000 görüşme.",
   },
   header: {
     nav: {
@@ -17,7 +17,7 @@ export const tr: Dictionary = {
     login: "Giriş yap",
     access: "Erişim talep edin",
     cta: "Toplantı planlayın",
-    home: "mainframe — ana sayfa",
+    home: "Main Frame — ana sayfa",
     openMenu: "Menüyü aç",
     closeMenu: "Menüyü kapat",
     language: "Dil",
@@ -112,7 +112,7 @@ export const tr: Dictionary = {
     },
   },
   why: {
-    eyebrow: "Ekipler neden mainframe’i seçiyor",
+    eyebrow: "Ekipler neden Main Frame’i seçiyor",
     title: "Avrupa’da ve ötesinde tüketici araştırmaları için güvenilir bir iş ortağı.",
     reasons: [
       {
@@ -134,11 +134,14 @@ export const tr: Dictionary = {
     body: "Dalga ayırtmaya başlamak için erişim talep edin ya da önce ekibimizle bir toplantı planlayın.",
     meeting: "Toplantı planlayın",
     access: "Erişim talep edin",
+    bodyClient:
+      "Sıradaki pazarınızı seçip sorularınızı gönderin ya da ekibimizle konuşmak için bir toplantı planlayın.",
+    book: "Dalga ayırtın",
   },
   register: {
-    metaTitle: "Erişim talep edin — mainframe",
+    metaTitle: "Erişim talep edin — Main Frame",
     metaDescription:
-      "mainframe omnibus platformuna erişim talep edin. Kendinizi ve şirketinizi tanıtın; ekibimiz hesabınızı oluştursun.",
+      "Main Frame omnibus platformuna erişim talep edin. Kendinizi ve şirketinizi tanıtın; ekibimiz hesabınızı oluştursun.",
     eyebrow: "Erişim talebi",
     title: "Omnibus platformuna",
     accent: "erişim alın.",
@@ -184,11 +187,11 @@ export const tr: Dictionary = {
     },
   },
   login: {
-    metaTitle: "Giriş yap — mainframe",
+    metaTitle: "Giriş yap — Main Frame",
     metaDescription:
-      "Yaklaşan omnibus dalgalarında yerinizi ayırtmak için mainframe omnibus platformuna giriş yapın.",
+      "Yaklaşan omnibus dalgalarında yerinizi ayırtmak için Main Frame omnibus platformuna giriş yapın.",
     eyebrow: "Giriş",
-    title: "mainframe’e tekrar",
+    title: "Main Frame’e tekrar",
     accent: "hoş geldiniz.",
     intro: "Yaklaşan omnibus dalgalarında yerinizi ayırtmak için giriş yapın.",
     formTitle: "Hesabınıza giriş yapın",
@@ -222,6 +225,6 @@ export const tr: Dictionary = {
     rights: "Tüm hakları saklıdır.",
     privacy: "Gizlilik",
     terms: "Koşullar",
-    top: "mainframe — başa dön",
+    top: "Main Frame — başa dön",
   },
 };

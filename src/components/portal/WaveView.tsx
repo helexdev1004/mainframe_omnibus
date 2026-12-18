@@ -9,8 +9,7 @@ import type { Activity, Booking, PortalWave, Question, Wave } from "@/platform/c
 import { dateTime, longDate, money, monthYear, number } from "@/platform/format";
 import Flag from "../Flag";
 import { Alert, ArrowRight, Check } from "../Icons";
-import { downloadIcs } from "@/platform/ics";
-import { Calendar, Plus } from "../platform/icons";
+import { Plus } from "../platform/icons";
 import {
   Dialog,
   LoadProblem,
@@ -33,21 +32,44 @@ import { Deadline } from "./Overview";
 /* ------------------------------------------------------------------ */
 
 type T = ViewProps["t"];
-type Draft = { text: string; answers: string; textEn: string };
+type Draft = { text: string; answers: string; instructions: string };
 type Terms = Pick<Wave, "basePriceCents" | "includedQuestions" | "extraPriceCents">;
 
-const EMPTY: Draft = { text: "", answers: "", textEn: "" };
+const EMPTY: Draft = { text: "", answers: "", instructions: "" };
 
 // The old kind of free wave costs nothing at all; a free wave today has free
 // first questions (a base price of 0) and pays for the ones after them.
 const isFree = (terms: Terms) => allFree(terms);
 const freeBase = (terms: Terms) => terms.basePriceCents === 0;
 
-/** What is wrong with a question's wording, if anything. The platform checks again. */
-function wordingProblem(draft: Draft): "required" | "tooShort" | null {
-  const text = draft.text.trim();
-  if (!text) return "required";
-  return text.length < 5 ? "tooShort" : null;
+type Problem = "required" | "tooShort";
+
+/**
+ * What is wrong with a question, field by field: its wording, and its type
+ * and instructions, which the team needs to set it up. The platform checks again.
+ */
+function problemsOf(draft: Draft): { text: Problem | null; instructions: Problem | null } {
+  const problem = (value: string, min: number): Problem | null => {
+    const text = value.trim();
+    if (!text) return "required";
+    return text.length < min ? "tooShort" : null;
+  };
+  return { text: problem(draft.text, 5), instructions: problem(draft.instructions, 2) };
+}
+
+/** A question's first wrong field ("text", "instructions"), or null. */
+function firstProblem(draft: Draft) {
+  const problems = problemsOf(draft);
+  return problems.text ? "text" : problems.instructions ? "instructions" : null;
+}
+
+/** The messages under a question's fields once sending it has been tried. */
+function problemMessages(draft: Draft, t: T) {
+  const problems = problemsOf(draft);
+  return {
+    text: problems.text ? t.errors.field[problems.text] : null,
+    instructions: problems.instructions ? t.errors.field[problems.instructions] : null,
+  };
 }
 
 /** Text typed in the wave's language is marked as such, so spell-checking uses it. */
@@ -107,16 +129,14 @@ function QuestionFields({
         error={errors.answers}
       />
       <TextArea
-        id={`${id}-en`}
-        label={t.portal.question.english}
-        optional={t.common.optional}
-        hint={t.portal.question.englishHint}
+        id={`${id}-instructions`}
+        label={t.portal.question.instructions}
+        hint={t.portal.question.instructionsHint}
         rows={2}
         maxLength={1500}
-        lang="en"
-        value={draft.textEn}
-        onChange={(event) => onChange({ ...draft, textEn: event.target.value })}
-        error={errors.textEn}
+        value={draft.instructions}
+        onChange={(event) => onChange({ ...draft, instructions: event.target.value })}
+        error={errors.instructions}
       />
     </div>
   );
@@ -246,11 +266,11 @@ function BookForm({
   };
 
   const errorsFor = (index: number, draft: Draft) => {
-    const problem = attempted ? wordingProblem(draft) : null;
+    const local = attempted ? problemMessages(draft, t) : { text: null, instructions: null };
     return {
-      text: problem ? t.errors.field[problem] : fieldText(t.errors, fields[`questions.${index}.text`]),
+      text: local.text ?? fieldText(t.errors, fields[`questions.${index}.text`]),
       answers: fieldText(t.errors, fields[`questions.${index}.answers`]),
-      textEn: fieldText(t.errors, fields[`questions.${index}.textEn`]),
+      instructions: local.instructions ?? fieldText(t.errors, fields[`questions.${index}.instructions`]),
     };
   };
 
@@ -258,9 +278,9 @@ function BookForm({
     event.preventDefault();
     setAttempted(true);
     setFailure(null);
-    const wrong = drafts.find((draft) => wordingProblem(draft));
+    const wrong = drafts.find((draft) => firstProblem(draft));
     if (wrong) {
-      document.getElementById(`${id}-q${wrong.key}-text`)?.focus();
+      document.getElementById(`${id}-q${wrong.key}-${firstProblem(wrong)}`)?.focus();
       return;
     }
     if (!confirmed) {
@@ -273,7 +293,7 @@ function BookForm({
         waveId: wave.id,
         reference: reference.trim(),
         languageConfirmed: true,
-        questions: drafts.map(({ text, answers, textEn }) => ({ text, answers, textEn })),
+        questions: drafts.map(({ text, answers, instructions }) => ({ text, answers, instructions })),
       });
       onBooked(result);
     } catch (error) {
@@ -428,8 +448,9 @@ function QuestionItem({
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     setAttempted(true);
-    if (wordingProblem(draft)) {
-      document.getElementById(`${id}-text`)?.focus();
+    const wrong = firstProblem(draft);
+    if (wrong) {
+      document.getElementById(`${id}-${wrong}`)?.focus();
       return;
     }
     setBusy(true);
@@ -446,7 +467,7 @@ function QuestionItem({
     }
   };
 
-  const problem = attempted ? wordingProblem(draft) : null;
+  const errors = attempted ? problemMessages(draft, t) : {};
 
   return (
     <li className="pf-question">
@@ -460,7 +481,7 @@ function QuestionItem({
             wave={wave}
             locale={locale}
             t={t}
-            errors={{ text: problem ? t.errors.field[problem] : null }}
+            errors={errors}
           />
           <Failure message={failure} />
           <div className="mt-4 flex flex-wrap gap-3">
@@ -486,11 +507,7 @@ function QuestionItem({
           ) : (
             <p className="pf-small pf-muted mt-2">{copy.openEnded}</p>
           )}
-          {question.textEn && (
-            <p className="pf-question-en" lang="en">
-              {question.textEn}
-            </p>
-          )}
+          {question.instructions && <p className="pf-question-en">{question.instructions}</p>}
           <div className="pf-question-meta">
             <span>
               {fill(copy.by, { name: question.by.name, date: longDate(question.createdAt, locale) })}
@@ -505,7 +522,7 @@ function QuestionItem({
                   type="button"
                   className="pf-text-btn"
                   onClick={() => {
-                    setDraft({ text: question.text, answers: question.answers, textEn: question.textEn });
+                    setDraft({ text: question.text, answers: question.answers, instructions: question.instructions });
                     setAttempted(false);
                     setFailure(null);
                     setEditing(true);
@@ -568,8 +585,9 @@ function AddQuestion({
     event.preventDefault();
     setAttempted(true);
     setFailure(null);
-    if (wordingProblem(draft)) {
-      document.getElementById(`${id}-text`)?.focus();
+    const wrong = firstProblem(draft);
+    if (wrong) {
+      document.getElementById(`${id}-${wrong}`)?.focus();
       return;
     }
     if (!confirmed) {
@@ -596,7 +614,7 @@ function AddQuestion({
     }
   };
 
-  const problem = attempted ? wordingProblem(draft) : null;
+  const errors = attempted ? problemMessages(draft, t) : {};
 
   return (
     <form className="pf-draft mt-5" noValidate onSubmit={submit} aria-labelledby={`${id}-title`}>
@@ -610,7 +628,7 @@ function AddQuestion({
         wave={wave}
         locale={locale}
         t={t}
-        errors={{ text: problem ? t.errors.field[problem] : null }}
+        errors={errors}
       />
       <div className="mt-5">
         <LanguageConfirm
@@ -939,30 +957,6 @@ export default function WaveView({ id, locale, t, names, route, toast }: ViewPro
               {t.timings.title}
             </h2>
             <WaveTimeline wave={wave} t={t.timings} locale={locale} />
-            <button
-              type="button"
-              className="btn pf-btn-plain pf-btn-sm mt-5"
-              onClick={() =>
-                downloadIcs(
-                  `omnibus-${wave.market}-${wave.fieldworkStart}.ics`,
-                  (
-                    [
-                      ["questionsDue", t.timings.questionsDue],
-                      ["fieldworkStart", t.timings.fieldworkStart],
-                      ["fieldworkEnd", t.timings.fieldworkEnd],
-                      ["deliveryDate", t.timings.delivery],
-                    ] as const
-                  ).map(([field, label]) => ({
-                    uid: `${wave.id}-${field}`,
-                    title: `${name} omnibus: ${label}`,
-                    day: wave[field],
-                  })),
-                )
-              }
-            >
-              <Calendar size={16} />
-              {t.calendar.addToCalendar}
-            </button>
           </section>
 
           <section className="pf-card" aria-labelledby="pf-pricing">

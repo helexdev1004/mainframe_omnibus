@@ -1,4 +1,5 @@
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import ForAccount from "./ForAccount";
 import { ArrowRight } from "./Icons";
 import Reveal from "./Reveal";
 
@@ -38,18 +39,24 @@ export default function HowItWorks({
                   {t.title}
                 </h2>
               </div>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-                <a href={registerHref} className="btn btn-sun h-[54px] px-7 text-[16px]">
-                  {t.cta}
-                  <ArrowRight size={18} />
-                </a>
-                <p className="text-[15px] text-white/65">
-                  {t.haveAccount}{" "}
-                  <a href={loginHref} className="journey-login">
-                    {t.login}
-                  </a>
-                </p>
-              </div>
+              {/* for a visitor only: someone logged in has done steps 1 and 2 */}
+              <ForAccount
+                guest={
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                    <a href={registerHref} className="btn btn-sun h-[54px] px-7 text-[16px]">
+                      {t.cta}
+                      <ArrowRight size={18} />
+                    </a>
+                    <p className="text-[15px] text-white/65">
+                      {t.haveAccount}{" "}
+                      <a href={loginHref} className="journey-login">
+                        {t.login}
+                      </a>
+                    </p>
+                  </div>
+                }
+                client={null}
+              />
             </div>
 
             <ol className="journey-steps">

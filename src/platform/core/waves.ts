@@ -119,7 +119,7 @@ export async function loadBooking(sql: Sql, row: BookingRow, viewerId: string | 
     position: question.position,
     text: question.text,
     answers: question.answers,
-    textEn: question.text_en,
+    instructions: question.text_en,
     by: { id: question.created_by, name: fullName(question) },
     createdAt: question.created_at,
     updatedAt: question.updated_at,

@@ -21,9 +21,11 @@ export type SessionUser = {
   role: Role;
   locale: string;
   group: GroupRef | null;
+  /** a client gets the weekly email of upcoming waves */
+  weeklyEmail: boolean;
 };
 
-export type Me = { user: SessionUser | null; demo: boolean };
+export type Me ={ user: SessionUser | null; demo: boolean };
 
 export type Wave = {
   id: string;
@@ -55,7 +57,8 @@ export type Question = {
   position: number;
   text: string;
   answers: string;
-  textEn: string;
+  /** the question's type and instructions: "Single choice", "Multiple choice, up to 3"… */
+  instructions: string;
   by: Person;
   createdAt: string;
   updatedAt: string | null;
@@ -107,6 +110,22 @@ export type BookingSummary = {
   /** how many of them the person asking added */
   mine: number;
   totalCents: number;
+  /** the booking's price terms (copied from the wave when it was booked) */
+  includedQuestions: number;
+  extraPriceCents: number;
+};
+
+/** A team's request for a wave in a market (and month) that has none. */
+export type WaveRequest = {
+  id: string;
+  /** market code, or "other" (the note then says which) */
+  market: string;
+  /** "2027-03" */
+  month: string;
+  note: string;
+  status: "new" | "done";
+  by: Person;
+  createdAt: string;
 };
 
 export type PortalOverview = {
@@ -120,6 +139,8 @@ export type PortalOverview = {
    * waves until their results are delivered
    */
   waves: Wave[];
+  /** the team's requests for waves, newest first */
+  waveRequests: WaveRequest[];
 };
 
 export type PortalWave = {
@@ -129,7 +150,7 @@ export type PortalWave = {
   activity: Activity[];
 };
 
-export type QuestionInput = { text: string; answers: string; textEn: string };
+export type QuestionInput = { text: string; answers: string; instructions: string };
 
 /* ------------------------------------------------------------------ */
 /* Admin                                                               */
@@ -140,7 +161,8 @@ export type NotificationKind =
   | "booking.new"
   | "questions.added"
   | "booking.cancelled"
-  | "user.activated";
+  | "user.activated"
+  | "waveRequest.new";
 
 export type AdminNotification = {
   id: string;
@@ -164,6 +186,13 @@ export type Settings = {
   sampleSize: number;
   /** who is emailed about requests and bookings; empty = every admin */
   notifyEmails: string;
+  /**
+   * the team's own inbox, sent a blind copy of every email to a client
+   * (except those holding a link that signs in); empty = no copies
+   */
+  bccEmail: string;
+  /** the weekly email of upcoming waves to clients, Mondays at 10:00 (weekly.ts) */
+  weeklyEmail: boolean;
   /** an outside booking page (Cal.com) for "Book a meeting"; empty = the calendar below */
   meetingLink: string;
   /** days visitors can book a meeting on: "1,2,3,4,5" (1 = Monday … 7 = Sunday) */
@@ -201,6 +230,8 @@ export type AdminDashboard = {
   today: string;
   stats: {
     pendingRequests: number;
+    /** clients' requests for a wave, not yet marked as done */
+    pendingWaveRequests: number;
     pendingMeetings: number;
     upcomingMeetings: number;
     clients: number;
@@ -236,7 +267,19 @@ export type AdminRequest = {
   suggestions: GroupSuggestion[];
 };
 
-export type AdminRequests = { requests: AdminRequest[]; groups: GroupRef[] };
+export type AdminWaveRequest = WaveRequest & {
+  group: GroupRef;
+  email: string;
+  handledAt: string | null;
+  handledBy: string | null;
+};
+
+export type AdminRequests = {
+  requests: AdminRequest[];
+  groups: GroupRef[];
+  /** clients' requests for waves in markets that have none, newest first */
+  waveRequests: AdminWaveRequest[];
+};
 
 export type AdminUser = {
   id: string;
@@ -296,7 +339,7 @@ export type ExportRow = {
   position: number;
   text: string;
   answers: string;
-  textEn: string;
+  instructions: string;
   addedBy: string;
   addedAt: string;
   priceCents: number;
@@ -342,9 +385,23 @@ export type DataCounts = {
   bookings: number;
   questions: number;
   requests: number;
+  waveRequests: number;
   meetings: number;
   notifications: number;
   emails: number;
+  waves: number;
+};
+
+/** Where the weekly email to clients stands (admin Settings). */
+export type WeeklyStatus = {
+  enabled: boolean;
+  /** the Monday it last went out ("2026-12-21"), if ever */
+  lastSentOn: string | null;
+  /** how many clients it went to then */
+  lastCount: number;
+  /** clients who would get it now (active, and not turned off) */
+  recipients: number;
+  /** waves it would list now: this month's and next month's still open for booking */
   waves: number;
 };
 
@@ -357,6 +414,8 @@ export type AdminEmail = {
   kind: string;
   status: "sent" | "logged" | "failed";
   error: string;
+  /** the blind copy's address, if one was sent */
+  bcc: string;
   /** whether its designed version was kept (GET /admin/emails/design); not for emails recorded before December 2026 */
   designed: boolean;
 };

@@ -49,6 +49,8 @@ async function dropUsers(sql: Sql, ids: string[]) {
   await forIds(sql, `update meeting_requests set handled_by = null where handled_by in (?)`, ids);
   await forIds(sql, `update bookings set cancelled_by = null where cancelled_by in (?)`, ids);
   await forIds(sql, `update questions set updated_by = null where updated_by in (?)`, ids);
+  await forIds(sql, `delete from wave_requests where user_id in (?)`, ids);
+  await forIds(sql, `update wave_requests set handled_by = null where handled_by in (?)`, ids);
   return forIds(sql, `delete from users where id in (?)`, ids);
 }
 
@@ -108,6 +110,7 @@ export async function deleteGroup(ctx: Ctx, input: Input) {
     if (await authored(sql, people, bookings)) throw new ApiError(409, "userInUse");
     await dropBookings(sql, bookings);
     await forIds(sql, `delete from access_requests where user_id in (?)`, people);
+    await sql.run(`delete from wave_requests where group_id = ?`, [id]);
     await dropUsers(sql, people);
     await sql.run(`delete from client_groups where id = ?`, [id]);
     return { ok: true, bookings: bookings.length, people: people.length };
@@ -151,6 +154,7 @@ export async function dataCounts(sql: Sql): Promise<DataCounts> {
     bookings: await of("bookings"),
     questions: await of("questions"),
     requests: await of("access_requests"),
+    waveRequests: await of("wave_requests"),
     meetings: await of("meeting_requests"),
     notifications: await of("notifications"),
     emails: await of("emails"),
@@ -181,6 +185,7 @@ export async function clearAllData(ctx: Ctx, input: Input) {
     await sql.run(`delete from bookings`);
     if (waves) await sql.run(`delete from waves`);
     await sql.run(`delete from access_requests`);
+    await sql.run(`delete from wave_requests`);
     await sql.run(`delete from meeting_requests`);
     await sql.run(`delete from notifications`);
     await sql.run(`delete from emails`);

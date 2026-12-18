@@ -1,10 +1,10 @@
-# mainframe — omnibus platform
+# Main Frame — omnibus platform
 
-The website and booking platform for the mainframe omnibus, built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and three.js.
+The website and booking platform for the Main Frame omnibus, built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and three.js.
 
 - **Public site**: homepage with the 3D globe, the wave schedule, "Book a meeting", registration (a request for access) and login, in seven languages.
 - **Client portal**: clients book omnibus waves, send their questions in the fieldwork language, and see their team's bookings, questions and prices.
-- **Admin dashboard**: the mainframe team approves access requests into client groups, manages clients and the wave schedule, and follows bookings, questions and emails.
+- **Admin dashboard**: the Main Frame team approves access requests into client groups, manages clients and the wave schedule, and follows bookings, questions and emails.
 
 ## Run it
 
@@ -56,6 +56,7 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first admin account |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sending emails. Without a key, emails are recorded but not sent |
 | `EMAIL_REPLY_TO` | Optional: where answers to the platform's emails go, when the sending address has no mailbox |
+| `CRON_SECRET` | Optional: with it, only Vercel Cron can start the weekly email (`/api/cron/weekly/…`, see `vercel.json`) |
 | `CAL_WEBHOOK_SECRET` | The secret of the Cal.com webhook that reports bookings (see "Meetings on Cal.com"). Without it, Cal.com's reports are refused |
 | `SEED_DEMO_DATA` | `true` fills an empty database with sample data (default: on in development, off in production) |
 | `PLATFORM_MODE` | `demo` builds the in-browser demo without GitHub Pages' settings |
@@ -75,7 +76,7 @@ The tables are created on first start. Copy `.env.example` to `.env.local` for l
 
 The platform accepts only requests carrying Cal.com's signature (HMAC-SHA256 of the body with that secret). New bookings appear as "Booked on Cal.com", and reschedules and cancellations follow. Bookings made before the webhook existed are not imported. These meetings are changed or cancelled in Cal.com, not in the platform. The in-browser demo has no server, so it cannot receive them.
 
-**Calendars of waves.** The schedule page, the client portal's "Book a wave" and the admin's Waves tab show the waves on a month calendar (each wave's four dates in four colours), with a switch to the list. A date of an open wave leads to booking it. Clients can add a wave's four dates to their calendar (.ics) from the wave's page.
+**Calendars of waves.** The schedule page, the client portal's "Book a wave" and the admin's Waves tab show the waves on a month calendar (each wave's four dates in four colours), with a switch to the list. A date of an open wave leads to booking it. In the client portal, "Book a wave" opens on the list; the calendar is one click away.
 
 **Logging in.** Sessions are cookies (`HttpOnly`, `SameSite=Lax`, `Secure` in production): half a day, or 30 days with "keep me logged in". Passwords are stored as PBKDF2-SHA256 hashes, and session and link secrets only as SHA-256 hashes. Repeated failed logins are slowed down. "Forgot password" sends a reset link, valid for 2 hours, and never says whether an address has an account. Changes to data are refused when they come from another site.
 
@@ -89,7 +90,7 @@ The platform accepts only requests carrying Cal.com's signature (HMAC-SHA256 of 
 
 So 5 questions from one team in a 470.00 € market cost 470.00 + 2 × 95.00 = 660.00 €, however many colleagues wrote them. A new wave takes its market's base price unless the admin types one in the wave form. In a free wave a team's first 5 questions cost nothing, and each further question costs the extra price (95.00 €). An admin can also cap the questions per team on any wave. These are the defaults in the admin's Settings; each wave keeps the terms it was created with, and each booking keeps the terms it was made at. Prices are shown excluding VAT; there is no online payment.
 
-**Fieldwork language.** Each market has its fieldwork language(s) (`src/platform/core/markets.ts`; an admin can change them per wave). Clients see which language to write in and confirm it when they send questions; an English version is optional.
+**Fieldwork language.** Each market has its fieldwork language(s) (`src/platform/core/markets.ts`; an admin can change them per wave). Clients see which language to write in and confirm it when they send questions. Each question also needs its type and instructions (single choice, multiple choice, open-ended…), so the team knows how to set it up.
 
 **Admin dashboard** (`/admin/`, English only): a greeting with what is waiting (requests, meeting requests, new notifications, deadlines), numbers at a glance, notifications as a timeline by day (requests, meetings, bookings, added questions, cancellations, activations), and how close each wave in the next three weeks is to its questions deadline; access requests; meeting requests; clients and groups; waves with their bookings, where admins can correct or remove questions (also after the deadline) and cancel bookings; all bookings, with spreadsheets of the questions (for fieldwork) and of the bookings (for invoicing); every email sent, each viewable as it was sent (the designed version, in a frame that runs no scripts) or as plain text, filtered by clients or team and searchable, and deletable one at a time, by selection or all at once (sent emails stay in the inboxes); settings, with a panel beside them that jumps to each section and keeps "Save settings" in view.
 
@@ -104,7 +105,17 @@ Deletes go children first and clear every reference to what they remove; the tes
 
 **The signed-in look.** Every page of the portal and the dashboard opens with a dark masthead (`.pf-head` in `src/app/platform.css`): the title in white, faint gold flight threads and a dot grid behind it (inline SVG, so no file path is involved), the page's actions on the right. The client's overview greets them by name with three figures (waves booked, questions, waves open for booking).
 
-**Emails** to clients are in their language: acknowledgement of an access or meeting request, account ready (activation link), password reset, request declined, booking confirmed, and a note to colleagues when someone books for their team. Each email is kept with its designed version (`emails.html`; databases made before December 2026 gain the column on start, and their older emails show as plain text). The mainframe team is emailed about new access and meeting requests, bookings and cancellations (to the addresses in Settings, or to every admin).
+**Emails** to clients are in their language: acknowledgement of an access or meeting request, account ready (activation link), password reset, request declined, booking confirmed, and a note to colleagues when someone books for their team. Each email is kept with its designed version (`emails.html`; databases made before December 2026 gain the column on start, and their older emails show as plain text). The Main Frame team is emailed about new access, meeting and wave requests, bookings and cancellations (to the addresses in Settings, or to every admin).
+
+**The team's copy (Bcc).** Every email to a client is also sent, as a blind copy, to the address in admin Settings → Emails (`omnibus@mainframemr.com` by default), except the two that hold a link signing the client in (account activation, password reset): whoever reads that inbox could otherwise use the link. The Emails page shows each copy's address.
+
+**The sender** is `EMAIL_FROM`. Outlook shows the initials of its name, so it is "Main Frame Omnibus <omnibus@mainframemr.com>" (MO), not "Hello Omnibus"; that address's domain must be verified in Resend first.
+
+**The weekly email.** Every Monday at 10:00 in Brussels, each client gets the waves open for booking this month and next (their team's own marked as booked), with buttons to book and to request a wave (`src/platform/core/weekly.ts`). Vercel Cron calls `/api/cron/weekly/summer/` at 08:00 UTC and `/winter/` at 09:00 UTC on Mondays; the call that lands between 10:00 and 12:00 in Brussels sends, once. It is skipped in a week with no waves to show. Clients can turn it off on their Account page; an admin can switch it off and send themselves a preview in Settings → Emails.
+
+**Request a wave.** A client whose market has no wave asks for one from "Book a wave" (or the homepage, or the weekly email): market (or another one, named in a note), month and a note. The team is emailed, it shows on the dashboard and under Requests, where an admin marks it as done; the client's team sees it as waiting or answered.
+
+**Logged in, on the homepage.** Once someone is logged in, "Request access" becomes "Book a wave" (the admin dashboard for an admin), the How it works section drops its sign-up buttons, and a wave the client's team has booked shows "Booked by your team", its questions and what one more costs, instead of its price.
 
 ## Pages
 

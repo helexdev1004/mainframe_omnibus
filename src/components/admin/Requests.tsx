@@ -4,8 +4,10 @@ import { useId, useState } from "react";
 import { LANGUAGES, isLocale } from "@/i18n/config";
 import { api } from "@/platform/client/api";
 import { useLoad } from "@/platform/client/hooks";
-import type { AdminRequest, AdminRequests, GroupRef, GroupSuggestion } from "@/platform/core/types";
+import type { AdminRequest, AdminRequests, AdminWaveRequest, GroupRef, GroupSuggestion } from "@/platform/core/types";
+import { monthYear } from "@/platform/format";
 import Field from "../Field";
+import Flag from "../Flag";
 import { Check } from "../Icons";
 import { Dialog, initials, LoadProblem, Loading, Submit, TextArea } from "../platform/ui";
 import {
@@ -15,6 +17,7 @@ import {
   fieldMessage,
   fieldsOf,
   Head,
+  marketName,
   moment,
   type AdminView,
 } from "./common";
@@ -245,6 +248,163 @@ function RequestCard({
   );
 }
 
+const whereOf = (request: AdminWaveRequest) =>
+  `${request.market === "other" ? "Another market" : marketName(request.market)}, ${monthYear(`${request.month}-01`, "en")}`;
+
+/**
+ * Clients' requests for a wave in a market (and month) that has none ("Request
+ * a wave" in the portal). Marking one as done records who answered it; the
+ * client sees it as answered. Nothing is emailed from here: reply to the
+ * client directly, or schedule the wave on the Waves page.
+ */
+function WaveRequests({
+  requests,
+  onChanged,
+  toast,
+}: {
+  requests: AdminWaveRequest[];
+  onChanged: () => void;
+  toast: (message: string) => void;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<AdminWaveRequest | null>(null);
+  const waiting = requests.filter((request) => request.status === "new");
+  const answered = requests.filter((request) => request.status === "done");
+
+  const mark = async (request: AdminWaveRequest, done: boolean) => {
+    setBusy(request.id);
+    setFailure(null);
+    try {
+      await api("POST /admin/wave-requests/done", { id: request.id, done });
+      toast(done ? `${whereOf(request)}: marked as done.` : `${whereOf(request)}: waiting again.`);
+      onChanged();
+    } catch (error) {
+      setFailure(errorMessage(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="pf-section" aria-labelledby="pf-wave-requests">
+      <h2 id="pf-wave-requests" className="pf-h2">
+        Wave requests
+      </h2>
+      <p className="pf-small pf-muted mt-1 mb-4">
+        Clients asking for a wave in a market or month that has none. Reply to them by email, or schedule the wave on
+        the Waves page, then mark the request as done.
+      </p>
+      <Failure message={failure} />
+
+      {waiting.length ? (
+        <div className="pf-stack">
+          {waiting.map((request) => (
+            <article key={request.id} className="pf-card">
+              <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-[19px] font-bold tracking-[-0.015em]">
+                    {request.market !== "other" && <Flag code={request.market} size={22} />}
+                    {whereOf(request)}
+                  </p>
+                  <p className="pf-small pf-muted mt-1">
+                    {request.by.name} · {request.group.name} ·{" "}
+                    <a className="underline" href={`mailto:${request.email}`}>
+                      {request.email}
+                    </a>{" "}
+                    · {moment(request.createdAt)}
+                  </p>
+                  {request.note && <p className="mt-3 whitespace-pre-line text-[15px]">{request.note}</p>}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    className="btn btn-sun pf-btn-sm"
+                    disabled={busy === request.id}
+                    onClick={() => mark(request, true)}
+                  >
+                    {busy === request.id ? <span className="pf-spinner" /> : <Check size={15} strokeWidth={2.6} />}
+                    Mark as done
+                  </button>
+                  <button type="button" className="pf-text-btn pf-text-danger" onClick={() => setDeleting(request)}>
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="pf-empty">No wave requests are waiting.</p>
+      )}
+
+      {answered.length > 0 && (
+        <div className="pf-card mt-4">
+          <h3 className="pf-label mb-3">Done</h3>
+          <div className="pf-table-wrap">
+            <table className="pf-table">
+              <thead>
+                <tr>
+                  <th>Market and month</th>
+                  <th>Client</th>
+                  <th>Requested</th>
+                  <th>Done by</th>
+                  <th>
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {answered.map((request) => (
+                  <tr key={request.id}>
+                    <td>
+                      <strong>{whereOf(request)}</strong>
+                      {request.note && <span className="pf-small pf-muted mt-1 block">{request.note}</span>}
+                    </td>
+                    <td>
+                      {request.by.name}
+                      <span className="pf-small pf-muted block">{request.group.name}</span>
+                    </td>
+                    <td className="pf-nowrap">{moment(request.createdAt)}</td>
+                    <td>
+                      {request.handledBy ?? ""}
+                      {request.handledAt && <span className="pf-small pf-muted block">{moment(request.handledAt)}</span>}
+                    </td>
+                    <td className="pf-nowrap text-right">
+                      <button type="button" className="pf-text-btn" onClick={() => mark(request, false)}>
+                        Reopen
+                      </button>{" "}
+                      <button type="button" className="pf-text-btn pf-text-danger" onClick={() => setDeleting(request)}>
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDelete
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={`Delete the request for ${deleting ? whereOf(deleting) : ""}?`}
+        confirm="Delete request"
+        onConfirm={async () => {
+          if (!deleting) return;
+          await api("POST /admin/wave-requests/delete", { id: deleting.id });
+          setDeleting(null);
+          toast("The wave request is deleted.");
+          onChanged();
+        }}
+      >
+        <p className="pf-muted">It goes from this list and from the client&rsquo;s portal. No one is emailed.</p>
+      </ConfirmDelete>
+    </section>
+  );
+}
+
 export default function Requests({ toast, refreshCounts }: AdminView) {
   const state = useLoad<AdminRequests>("GET /admin/requests");
   const [deleting, setDeleting] = useState<AdminRequest | null>(null);
@@ -337,6 +497,8 @@ export default function Requests({ toast, refreshCounts }: AdminView) {
           </div>
         </section>
       )}
+
+      <WaveRequests requests={state.data.waveRequests} onChanged={done} toast={toast} />
 
       <ConfirmDelete
         open={deleting !== null}

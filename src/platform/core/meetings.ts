@@ -118,8 +118,8 @@ export async function requestMeeting(ctx: Ctx, input: Input) {
       startsAt ? `Meeting booked: ${name}, ${company}, ${when}` : `Meeting request: ${name}, ${company}`,
       [
         startsAt
-          ? `${name} (${company}) booked a meeting with the mainframe team: ${when}.`
-          : `${name} (${company}) would like to meet the mainframe team. No time could be booked online.`,
+          ? `${name} (${company}) booked a meeting with the Main Frame team: ${when}.`
+          : `${name} (${company}) would like to meet the Main Frame team. No time could be booked online.`,
         [
           `Email: ${email}`,
           phone && `Phone: ${phone}`,

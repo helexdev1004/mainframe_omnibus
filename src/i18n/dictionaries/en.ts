@@ -7,9 +7,9 @@
 
 export const en = {
   meta: {
-    title: "mainframe — You write the questions, we do the fieldwork",
+    title: "Main Frame — You write the questions, we do the fieldwork",
     description:
-      "Gain valuable consumer insights across multiple markets through the mainframe omnibus platform. 1,000 nationally representative interviews per market.",
+      "Gain valuable consumer insights across multiple markets through the Main Frame omnibus platform. 1,000 nationally representative interviews per market.",
   },
   header: {
     nav: {
@@ -22,7 +22,7 @@ export const en = {
     // the first step for a new client, beside "Log in"
     access: "Request access",
     cta: "Book a meeting",
-    home: "mainframe — home",
+    home: "Main Frame — home",
     openMenu: "Open menu",
     closeMenu: "Close menu",
     language: "Language",
@@ -123,7 +123,7 @@ export const en = {
     },
   },
   why: {
-    eyebrow: "Why teams choose mainframe",
+    eyebrow: "Why teams choose Main Frame",
     title: "A trusted partner for consumer research, in Europe and beyond.",
     reasons: [
       {
@@ -145,14 +145,17 @@ export const en = {
     body: "Request access to start booking waves, or book a meeting to talk to our team first.",
     meeting: "Book a meeting",
     access: "Request access",
+    // for someone who is logged in: they have an account already
+    bodyClient: "Choose your next market and send your questions, or book a meeting to talk to our team.",
+    book: "Book a wave",
   },
   // The registration page. Accounts are created by the team, so this is a
   // request for access rather than a sign-up.
   // {name}, {company} and {email} in success.body are what the visitor typed.
   register: {
-    metaTitle: "Request access — mainframe",
+    metaTitle: "Request access — Main Frame",
     metaDescription:
-      "Request access to the mainframe omnibus platform. Tell us about you and your company and our team will set up your account.",
+      "Request access to the Main Frame omnibus platform. Tell us about you and your company and our team will set up your account.",
     eyebrow: "Request access",
     title: "Get access to",
     accent: "the omnibus platform.",
@@ -200,12 +203,12 @@ export const en = {
   // The login page. There is no sign-in behind it yet: a correctly filled
   // form shows `notice` instead of logging anyone in.
   login: {
-    metaTitle: "Log in — mainframe",
+    metaTitle: "Log in — Main Frame",
     metaDescription:
-      "Log in to the mainframe omnibus platform to book your place in upcoming omnibus waves.",
+      "Log in to the Main Frame omnibus platform to book your place in upcoming omnibus waves.",
     eyebrow: "Log in",
     title: "Welcome back",
-    accent: "to mainframe.",
+    accent: "to Main Frame.",
     intro: "Log in to book your place in upcoming omnibus waves.",
     formTitle: "Log in to your account",
     fields: {
@@ -238,7 +241,7 @@ export const en = {
     rights: "All rights reserved.",
     privacy: "Privacy",
     terms: "Terms",
-    top: "mainframe — back to top",
+    top: "Main Frame — back to top",
   },
 };
 

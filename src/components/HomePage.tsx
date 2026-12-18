@@ -2,7 +2,7 @@ import { pageHref, type Locale } from "@/i18n/config";
 import { getDictionary, getMarketNames, getMarkets } from "@/i18n";
 import { todayIn } from "@/platform/core/dates";
 import { demoSchedule } from "@/platform/core/demoSchedule";
-import { IS_DEMO } from "@/platform/mode";
+import { BASE_PATH, IS_DEMO } from "@/platform/mode";
 import CallToAction from "./CallToAction";
 import Footer from "./Footer";
 import Header from "./Header";
@@ -23,6 +23,11 @@ export default function HomePage({ locale }: { locale: Locale }) {
   // built with it already in place; a real schedule is only known live.
   const initial = IS_DEMO ? toMonthViews(demoSchedule(todayIn(new Date())), locale, names, t) : null;
   const nextWave = initial?.[0]?.waves[0];
+  // for someone logged in, in place of "Request access"
+  const signedIn = {
+    book: { label: t.portal.nav.waves, href: `${pageHref(locale, "portal")}?view=waves` },
+    admin: { label: t.portal.adminLink, href: `${BASE_PATH}/admin/` },
+  };
 
   return (
     <>
@@ -38,6 +43,7 @@ export default function HomePage({ locale }: { locale: Locale }) {
           registerHref={pageHref(locale, "register")}
           scheduleHref={pageHref(locale, "schedule")}
           waves={t.waves}
+          signedIn={signedIn}
         />
         <UpcomingWaves
           locale={locale}
@@ -47,6 +53,15 @@ export default function HomePage({ locale }: { locale: Locale }) {
             wavesLive: t.wavesLive,
             bookPrompt: t.bookPrompt,
             common: t.common,
+            team: {
+              booked: t.portal.card.booked,
+              questions: t.portal.card.questions,
+              includedLeft: t.portal.card.includedLeft,
+              freeLeft: t.portal.card.freeLeft,
+              extraEach: t.portal.card.extraEach,
+              addQuestions: t.portal.card.addQuestions,
+            },
+            request: { title: t.portal.request.title, body: t.portal.request.body },
           }}
           names={names}
           initial={initial}
@@ -68,6 +83,7 @@ export default function HomePage({ locale }: { locale: Locale }) {
           t={t.cta}
           registerHref={pageHref(locale, "register")}
           meetingHref={pageHref(locale, "meeting")}
+          signedIn={signedIn}
         />
       </main>
       <Footer locale={locale} t={t.footer} header={t.header} />

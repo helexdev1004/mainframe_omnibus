@@ -17,9 +17,9 @@ export const platformPl: PlatformDictionary = {
   },
 
   meeting: {
-    metaTitle: "Umów spotkanie — mainframe",
+    metaTitle: "Umów spotkanie — Main Frame",
     metaDescription:
-      "Umów spotkanie z zespołem mainframe i porozmawiaj o swoich badaniach konsumenckich i omnibusie.",
+      "Umów spotkanie z zespołem Main Frame i porozmawiaj o swoich badaniach konsumenckich i omnibusie.",
     eyebrow: "Umów spotkanie",
     title: "Porozmawiajmy o",
     accent: "Twoim badaniu.",
@@ -63,7 +63,7 @@ export const platformPl: PlatformDictionary = {
     submitRequest: "Wyślij prośbę",
     howVideo: "Przed spotkaniem wyślemy Ci e-mailem link do rozmowy.",
     howPhone: "Zadzwonimy pod numer: {phone}.",
-    calendarTitle: "Spotkanie z mainframe",
+    calendarTitle: "Spotkanie z Main Frame",
     openExternal: "Otwórz kalendarz w nowej karcie",
     booked: {
       title: "Spotkanie zarezerwowane",
@@ -138,9 +138,9 @@ export const platformPl: PlatformDictionary = {
   },
 
   schedule: {
-    metaTitle: "Harmonogram omnibusa — mainframe",
+    metaTitle: "Harmonogram omnibusa — Main Frame",
     metaDescription:
-      "Wszystkie nadchodzące fale omnibusa mainframe według rynków – z terminami, datami realizacji terenowej i ceną.",
+      "Wszystkie nadchodzące fale omnibusa Main Frame według rynków – z terminami, datami realizacji terenowej i ceną.",
     eyebrow: "Harmonogram omnibusa",
     title: "Wszystkie nadchodzące fale,",
     accent: "rynek po rynku.",
@@ -158,8 +158,8 @@ export const platformPl: PlatformDictionary = {
   },
 
   password: {
-    metaTitle: "Hasło — mainframe",
-    metaDescription: "Ustaw lub zresetuj hasło do swojego konta na platformie omnibusowej mainframe.",
+    metaTitle: "Hasło — Main Frame",
+    metaDescription: "Ustaw lub zresetuj hasło do swojego konta na platformie omnibusowej Main Frame.",
     eyebrow: "Hasło",
     forgot: {
       title: "Nie pamiętasz",
@@ -193,12 +193,12 @@ export const platformPl: PlatformDictionary = {
     aside: [
       "Konta zakłada nasz zespół po zaakceptowaniu Twojej prośby o dostęp.",
       "Link z naszych e-maili działa tylko raz.",
-      "Twoje hasło przechowujemy w postaci zaszyfrowanej: nikt w mainframe nie może go odczytać.",
+      "Twoje hasło przechowujemy w postaci zaszyfrowanej: nikt w Main Frame nie może go odczytać.",
     ],
   },
 
   portal: {
-    metaTitle: "Portal klienta — mainframe",
+    metaTitle: "Portal klienta — Main Frame",
     metaDescription:
       "Rezerwuj fale omnibusa, przesyłaj pytania i śledź rezerwacje swojego zespołu.",
     nav: {
@@ -208,7 +208,7 @@ export const platformPl: PlatformDictionary = {
     },
     menu: "Menu konta",
     adminNotice:
-      "Korzystasz z konta admina mainframe. Fale rezerwuje się z kont klientów.",
+      "Korzystasz z konta admina Main Frame. Fale rezerwuje się z kont klientów.",
     adminLink: "Otwórz panel admina",
     overview: {
       hello: "Cześć, {name}",
@@ -236,11 +236,36 @@ export const platformPl: PlatformDictionary = {
       open: "Otwórz",
       book: "Rezerwuj",
       booked: "Zarezerwowana przez Twój zespół",
+      includedLeft: "Pozostałe pytania w cenie: {count}",
+      freeLeft: "Pozostałe bezpłatne pytania: {count}",
+      extraEach: "Każde dodatkowe pytanie: {price}",
+      addQuestions: "Dodaj pytania",
     },
     waves: {
       title: "Zarezerwuj falę",
       intro:
         "Wybierz rynek. Fale zarezerwowane już przez Twój zespół są oznaczone – możesz dodać do nich swoje pytania.",
+    },
+    request: {
+      title: "Poproś o falę",
+      body: "Na rynku, którego potrzebujesz, nie ma w tym miesiącu fali? Możesz poprosić o jej zorganizowanie.",
+      button: "Poproś o falę",
+      intro:
+        "Napisz, jaki rynek i miesiąc Cię interesują. Nasz zespół sprawdzi, czy da się zaplanować falę, i odezwie się do Ciebie.",
+      market: "Rynek",
+      chooseMarket: "Wybierz rynek",
+      other: "Inny rynek",
+      month: "Miesiąc",
+      note: "Czy jest coś jeszcze, o czym powinniśmy wiedzieć?",
+      noteHint: "Na przykład, ile pytań planujesz przesłać.",
+      noteOther: "Jaki rynek? Wpisz tutaj jego nazwę.",
+      submit: "Wyślij prośbę",
+      sent: "Prośba wysłana. Nasz zespół odezwie się do Ciebie.",
+      yours: "Prośby Twojego zespołu",
+      line: "{market}, {month}",
+      by: "{name} · wysłano: {date}",
+      waiting: "Oczekuje na odpowiedź naszego zespołu",
+      done: "Odpowiedziano",
     },
     wave: {
       back: "Wszystkie fale",
@@ -255,7 +280,7 @@ export const platformPl: PlatformDictionary = {
       language: "Język pytań",
       languageBody:
         "Rynek: {country}. Język realizacji terenowej to {language} – prześlij pytania w tym języku.",
-      notes: "Uwagi od mainframe",
+      notes: "Uwagi od Main Frame",
       notBookable: "Rezerwacja tej fali została zamknięta.",
     },
     book: {
@@ -278,9 +303,9 @@ export const platformPl: PlatformDictionary = {
       text: "Treść pytania – język: {language}",
       answers: "Odpowiedzi do wyboru",
       answersHint: "Każda w osobnym wierszu. Dla pytania otwartego zostaw to pole puste.",
-      english: "Wersja angielska",
-      englishHint:
-        "Ułatwia naszemu zespołowi sprawdzenie pytania. Nie jest używana w realizacji terenowej.",
+      instructions: "Typ pytania / instrukcje (jednokrotny wybór, wielokrotny wybór itp.)",
+      instructionsHint:
+        "Na przykład: jednokrotny wybór; wielokrotny wybór, maksymalnie 3 odpowiedzi; pytanie otwarte; skala od 1 do 10.",
       languageConfirm: "Potwierdzam, że język pytań to {language}.",
       by: "{name} · dodano: {date}",
       edited: "edytowano: {date}",
@@ -329,6 +354,8 @@ export const platformPl: PlatformDictionary = {
       email: "Adres e-mail",
       emailHint: "Aby zmienić adres e-mail, skontaktuj się z nami.",
       language: "Język e-maili, które do Ciebie wysyłamy",
+      weekly: "Wysyłaj mi w każdy poniedziałek e-mail z nadchodzącymi falami",
+      weeklyHint: "Fale dostępne do rezerwacji w tym i w przyszłym miesiącu.",
       save: "Zapisz",
       saved: "Twoje dane zostały zapisane.",
       company: "Firma",
@@ -381,7 +408,7 @@ export const platformPl: PlatformDictionary = {
 
   emails: {
     greeting: "Cześć {name},",
-    signature: "Zespół mainframe",
+    signature: "Zespół Main Frame",
     buttons: {
       existingAccount: "Zaloguj się",
       invite: "Aktywuj konto",
@@ -398,28 +425,28 @@ export const platformPl: PlatformDictionary = {
     requestReceived: {
       subject: "Otrzymaliśmy Twoją prośbę o dostęp",
       body: [
-        "Dziękujemy za prośbę o dostęp do platformy omnibusowej mainframe dla firmy {company}.",
+        "Dziękujemy za prośbę o dostęp do platformy omnibusowej Main Frame dla firmy {company}.",
         "Nasz zespół sprawdzi podane dane i napisze do Ciebie, gdy konto będzie gotowe.",
       ],
     },
     existingAccount: {
-      subject: "Masz już konto mainframe",
+      subject: "Masz już konto Main Frame",
       body: [
-        "Otrzymaliśmy prośbę o dostęp do platformy omnibusowej mainframe z tym adresem e-mail, a jest on już przypisany do konta.",
+        "Otrzymaliśmy prośbę o dostęp do platformy omnibusowej Main Frame z tym adresem e-mail, a jest on już przypisany do konta.",
         "Zaloguj się tutaj: {link}",
         "Jeśli nie pamiętasz hasła, możesz ustawić nowe na stronie logowania.",
       ],
     },
     invite: {
-      subject: "Twoje konto mainframe jest gotowe",
+      subject: "Twoje konto Main Frame jest gotowe",
       body: [
-        "Twój dostęp do platformy omnibusowej mainframe jest już gotowy.",
+        "Twój dostęp do platformy omnibusowej Main Frame jest już gotowy.",
         "Ustaw hasło, aby aktywować konto: {link}",
         "Link jest ważny przez {days} dni i można go użyć tylko raz.",
       ],
     },
     reset: {
-      subject: "Ustaw nowe hasło do mainframe",
+      subject: "Ustaw nowe hasło do Main Frame",
       body: [
         "Otrzymaliśmy prośbę o zresetowanie hasła do Twojego konta.",
         "Ustaw nowe hasło: {link}",
@@ -427,9 +454,9 @@ export const platformPl: PlatformDictionary = {
       ],
     },
     declined: {
-      subject: "Twoja prośba o dostęp do mainframe",
+      subject: "Twoja prośba o dostęp do Main Frame",
       body: [
-        "Dziękujemy za zainteresowanie platformą omnibusową mainframe.",
+        "Dziękujemy za zainteresowanie platformą omnibusową Main Frame.",
         "Obecnie nie możemy założyć konta dla firmy {company}.",
       ],
     },
@@ -444,20 +471,20 @@ export const platformPl: PlatformDictionary = {
     meetingReceived: {
       subject: "Otrzymaliśmy Twoją prośbę o spotkanie",
       body: [
-        "Dziękujemy za prośbę o spotkanie z zespołem mainframe.",
+        "Dziękujemy za prośbę o spotkanie z zespołem Main Frame.",
         "Odpowiemy e-mailem, aby ustalić dogodny dla Ciebie termin.",
       ],
     },
     meetingBooked: {
-      subject: "Twoje spotkanie z mainframe: {when}",
+      subject: "Twoje spotkanie z Main Frame: {when}",
       body: [
-        "Termin spotkania z zespołem mainframe został zarezerwowany: {when}.",
+        "Termin spotkania z zespołem Main Frame został zarezerwowany: {when}.",
         "{how}",
         "Jeśli potrzebujesz innego terminu, po prostu odpowiedz na tego e-maila.",
       ],
     },
     meetingCancelled: {
-      subject: "Twoje spotkanie z mainframe zostało odwołane",
+      subject: "Twoje spotkanie z Main Frame zostało odwołane",
       body: [
         "Niestety musieliśmy odwołać spotkanie. Termin: {when}.",
         "Wybierz nowy termin tutaj: {link}",
@@ -467,13 +494,26 @@ export const platformPl: PlatformDictionary = {
       subject: "{actor} – nowa rezerwacja: {country}, {month}",
       body: [
         "Twój zespół ma nową rezerwację fali omnibusa. Rynek: {country}. Osoba rezerwująca: {actor}.",
+        "Pytania: {count}\nŁącznie dla zespołu: {price} netto",
         "Możesz zobaczyć pytania i dodać własne. Termin: {date}. Rezerwacja: {link}",
       ],
+    },
+    weekly: {
+      subject: "Fale omnibusa dostępne do rezerwacji: {months}",
+      body: [
+        "Oto fale omnibusa dostępne do rezerwacji w tym i w przyszłym miesiącu.",
+        "{waves}",
+        "Zarezerwuj falę: {link}",
+        "Na liście nie ma rynku, którego potrzebujesz? Możesz poprosić nas o falę na tym rynku.",
+        "Poproś o falę: {requestLink}",
+        "Ten e-mail otrzymujesz w każdy poniedziałek. Możesz go wyłączyć na stronie Konto w swoim portalu.",
+      ],
+      none: "W tym i w przyszłym miesiącu nie ma jeszcze fal dostępnych do rezerwacji.",
     },
     cancelledByTeam: {
       subject: "Rezerwacja anulowana: {country}, {month}",
       body: [
-        "Zespół mainframe anulował rezerwację fali omnibusa dla Twojego zespołu. Rynek: {country}. Pytania zostały wycofane.",
+        "Zespół Main Frame anulował rezerwację fali omnibusa dla Twojego zespołu. Rynek: {country}. Pytania zostały wycofane.",
         "{note}",
         "Fala w Twoim portalu: {link}",
         "Jeśli masz pytania, po prostu odpowiedz na tę wiadomość.",

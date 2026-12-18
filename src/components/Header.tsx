@@ -88,7 +88,7 @@ export default function Header({
           <Image src={logoCompact} alt="Hello! Omnibus" preload className="h-[22px] w-auto sm:hidden" />
           <Image
             src={logo}
-            alt="Hello! Omnibus – a product by mainframe"
+            alt="Hello! Omnibus – a product by Main Frame"
             preload
             className="hidden h-[40px] w-auto sm:block lg:h-[44px]"
           />

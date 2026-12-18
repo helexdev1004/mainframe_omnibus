@@ -85,7 +85,8 @@
 }
 
 .wave-slot[data-featured],
-.wave-more-slot {
+.wave-more-slot,
+.wave-request-slot {
   grid-column: 1 / -1;
 }
 
@@ -505,6 +506,32 @@
   font-size: 22px;
   font-weight: 500;
   line-height: 1;
+}
+
+/* "Request a wave": the same shape, with a yellow plus */
+.wave-more[data-tone="request"] .wave-more-plus {
+  background: var(--color-sun);
+  color: #141414;
+}
+
+/* a wave the visitor's team has booked (logged in) */
+.wave-booked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--color-sun);
+  color: #141414;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.wave-booked-mark {
+  border-radius: 6px;
+  background: var(--color-sun);
+  padding: 1px 6px;
 }
 
 .wave-more > svg {

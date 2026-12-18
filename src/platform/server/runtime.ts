@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { Ctx, Deliver } from "../core/context";
+import type { Ctx, Deliver, DeliverBatch } from "../core/context";
 import { migrate } from "../core/schema";
 import { DEMO_PASSWORD, ensureAdmin, ensureSettings, seedDemo } from "../core/seed";
 import { one, type Sql } from "../core/sql";
@@ -18,6 +18,8 @@ import { openLibsql } from "./libsql";
 /*   ADMIN_EMAIL / ADMIN_PASSWORD   the first admin account            */
 /*   RESEND_API_KEY / EMAIL_FROM    to really send emails (resend.com) */
 /*   EMAIL_REPLY_TO       where answers to those emails go (optional)  */
+/*   CRON_SECRET          optional: what Vercel Cron sends with its    */
+/*                        calls (the weekly email: core/weekly.ts)     */
 /*   SEED_DEMO_DATA       "true" fills an empty database with samples  */
 /* ------------------------------------------------------------------ */
 
@@ -44,26 +46,45 @@ function databaseUrl() {
 // Resend, so a test can see exactly what would be sent.
 const RESEND_URL = (process.env.RESEND_API_URL ?? "https://api.resend.com").replace(/\/+$/, "");
 
+/** An email as Resend takes it. */
+const resendEmail = (email: Parameters<Deliver>[0]) => ({
+  // e.g. "Main Frame Omnibus <omnibus@mainframemr.com>": the address's domain
+  // must be verified in Resend
+  from: process.env.EMAIL_FROM ?? "Main Frame Omnibus <onboarding@resend.dev>",
+  to: [email.to],
+  ...(email.bcc && { bcc: [email.bcc] }),
+  // where answers go: the sending domain may have no mailbox of its own
+  ...(process.env.EMAIL_REPLY_TO && { reply_to: process.env.EMAIL_REPLY_TO }),
+  subject: email.subject,
+  text: email.text,
+  ...(email.html && { html: email.html }),
+});
+
+const toResend = (path: string, body: unknown) =>
+  fetch(`${RESEND_URL}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+
 const deliver: Deliver | null = process.env.RESEND_API_KEY
   ? async (email) => {
-      const response = await fetch(`${RESEND_URL}/emails`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: process.env.EMAIL_FROM ?? "mainframe omnibus <onboarding@resend.dev>",
-          to: [email.to],
-          // where answers go: the sending domain may have no mailbox of its own
-          ...(process.env.EMAIL_REPLY_TO && { reply_to: process.env.EMAIL_REPLY_TO }),
-          subject: email.subject,
-          text: email.text,
-          ...(email.html && { html: email.html }),
-        }),
-      });
+      const response = await toResend("/emails", resendEmail(email));
       if (response.ok) return { status: "sent" };
       return { status: "failed", error: `${response.status} ${await response.text()}` };
+    }
+  : null;
+
+// up to 100 emails in one call (Resend's batch endpoint): all go, or none
+const deliverBatch: DeliverBatch | null = process.env.RESEND_API_KEY
+  ? async (emails) => {
+      const response = await toResend("/emails/batch", emails.map(resendEmail));
+      if (response.ok) return emails.map(() => ({ status: "sent" as const }));
+      const error = `${response.status} ${await response.text()}`;
+      return emails.map(() => ({ status: "failed" as const, error }));
     }
   : null;
 
@@ -76,6 +97,7 @@ const contextFor = (sql: Sql, siteUrl: string, session: string | null, ip: strin
   demo: false,
   passwordIterations: PASSWORD_ITERATIONS,
   deliver,
+  deliverBatch,
   outbox: [],
   out: {},
 });
@@ -100,7 +122,7 @@ async function start(): Promise<Sql> {
     const created = await ensureAdmin(ctx, {
       email: ADMIN_EMAIL,
       password: ADMIN_PASSWORD,
-      firstName: "mainframe",
+      firstName: "Main Frame",
       lastName: "Admin",
     });
     if (created) console.log(`[omnibus] admin account created for ${ADMIN_EMAIL}`);
@@ -134,15 +156,33 @@ function originOf(request: Request) {
   return host ? `${protocol}://${host}` : new URL(request.url).origin;
 }
 
+/**
+ * Whether a request may start the scheduled work (the weekly email). With a
+ * CRON_SECRET only Vercel Cron may: it sends "Authorization: Bearer
+ * <CRON_SECRET>". Without one, anyone may call it, which is harmless: the
+ * weekly email goes only on Mondays between 10:00 and 12:00 in Brussels, and
+ * only once (see core/weekly.ts).
+ */
+function fromScheduler(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return true;
+  const given = request.headers.get("authorization") ?? "";
+  const expected = `Bearer ${secret}`;
+  // compared in full, whatever the first difference, so timing tells nothing
+  let difference = given.length ^ expected.length;
+  for (let index = 0; index < expected.length; index++) {
+    difference |= (given.charCodeAt(index) || 0) ^ expected.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
 export async function serverContext(request: Request): Promise<Ctx> {
   const siteUrl = (process.env.APP_URL ?? originOf(request)).replace(/\/+$/, "");
   const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  return contextFor(
-    await database(),
-    siteUrl,
-    cookieValue(request.headers.get("cookie"), SESSION_COOKIE),
-    ip,
-  );
+  return {
+    ...contextFor(await database(), siteUrl, cookieValue(request.headers.get("cookie"), SESSION_COOKIE), ip),
+    cron: fromScheduler(request),
+  };
 }
 
 /** The Set-Cookie header that starts (or, with null, ends) a session. */

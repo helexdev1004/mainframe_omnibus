@@ -1,5 +1,5 @@
 import { isLocale } from "@/i18n/config";
-import { isVat, normaliseVat } from "@/lib/validation";
+import { isEmail, isVat, normaliseVat } from "@/lib/validation";
 import { longDate, monthYear } from "../format";
 import { checkPassword, sendInvite, sendReset } from "./accounts";
 import {
@@ -23,6 +23,7 @@ import { priceOfQuestion } from "./pricing";
 import { parseDates, parseDays, parseHours } from "./meetingSlots";
 import { basePriceFor, getSettings, saveSettings } from "./settings";
 import { one, type Sql } from "./sql";
+import { allWaveRequests } from "./waveRequests";
 import type {
   AdminBookingRow,
   AdminBookings,
@@ -124,6 +125,7 @@ export async function dashboard(ctx: Ctx): Promise<AdminDashboard> {
         sql,
         `select count(*) as count from access_requests where status = 'pending'`,
       ),
+      pendingWaveRequests: await count(sql, `select count(*) as count from wave_requests where status = 'new'`),
       pendingMeetings: await count(
         sql,
         `select count(*) as count from meeting_requests where status = 'pending'`,
@@ -280,6 +282,7 @@ export async function requests(ctx: Ctx): Promise<AdminRequests> {
       }),
     ),
     groups: await sql.all<GroupRef>(`select id, name from client_groups order by name`),
+    waveRequests: await allWaveRequests(sql),
   };
 }
 
@@ -324,6 +327,7 @@ async function createUser(
     locale: user.locale,
     created_at: ctx.now.toISOString(),
     last_login_at: null,
+    weekly_email: 1,
   };
   await sql.run(
     `insert into users (id, email, first_name, last_name, role, status, group_id, password_hash, locale, created_at)
@@ -820,14 +824,14 @@ const anyQuestion = async (sql: Sql, id: unknown) => {
 export async function updateQuestionByAdmin(ctx: Ctx, input: Input) {
   const admin = await requireAdmin(ctx);
   const check = new Check(input);
-  const next = readQuestion(input, check);
+  const next = readQuestion(input, check, { instructions: false });
   check.done();
   await ctx.sql.tx(async (sql) => {
     const question = await anyQuestion(sql, input.id);
     await sql.run(
       `update questions set text = ?, answers = ?, text_en = ?, updated_at = ?, updated_by = ?
         where id = ?`,
-      [next.text, next.answers, next.textEn, ctx.now.toISOString(), admin.id, question.id],
+      [next.text, next.answers, next.instructions, ctx.now.toISOString(), admin.id, question.id],
     );
     await logActivity(sql, ctx, admin.id, question.booking_id, "question.updated", {
       position: question.position,
@@ -970,7 +974,7 @@ export async function bookings(ctx: Ctx): Promise<AdminBookings> {
       position: question.position,
       text: question.text,
       answers: question.answers,
-      textEn: question.text_en,
+      instructions: question.text_en,
       addedBy: fullName(question),
       addedAt: question.created_at,
       priceCents: priceOfQuestion(termsOf(booking), question.position),
@@ -1006,9 +1010,10 @@ export async function listEmails(sql: Sql, max: number): Promise<AdminEmail[]> {
     kind: string;
     status: AdminEmail["status"];
     error: string;
+    bcc: string;
     designed: number;
   }>(
-    `select id, at, to_addr, subject, body, kind, status, error, html <> '' as designed
+    `select id, at, to_addr, subject, body, kind, status, error, bcc, html <> '' as designed
        from emails order by at desc, rowid desc limit ?`,
     [max],
   );
@@ -1021,6 +1026,7 @@ export async function listEmails(sql: Sql, max: number): Promise<AdminEmail[]> {
     kind: row.kind,
     status: row.status,
     error: row.error,
+    bcc: row.bcc,
     designed: Boolean(row.designed),
   }));
 }
@@ -1084,6 +1090,10 @@ function readMarketPrices(input: Input, check: Check): Record<string, number> {
 
 export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> {
   await requireAdmin(ctx);
+  // a settings page loaded before a setting existed does not send it: it keeps its value
+  const current = await getSettings(ctx.sql);
+  if (input.bccEmail === undefined) input.bccEmail = current.bccEmail;
+  if (input.weeklyEmail === undefined) input.weeklyEmail = current.weeklyEmail;
   const check = new Check(input);
   const next: Settings = {
     basePriceCents: check.int("basePriceCents"),
@@ -1093,6 +1103,8 @@ export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> 
     marketPrices: readMarketPrices(input, check),
     sampleSize: check.int("sampleSize", { min: 1, max: 1_000_000 }),
     notifyEmails: check.text("notifyEmails", { min: 0, max: 500 }),
+    bccEmail: check.text("bccEmail", { min: 0, max: 254 }).toLowerCase(),
+    weeklyEmail: check.bool("weeklyEmail"),
     meetingLink: check.text("meetingLink", { min: 0, max: 300 }),
     meetingDays: check.text("meetingDays", { min: 0, max: 40 }),
     meetingHours: check.text("meetingHours", { min: 0, max: 200 }),
@@ -1105,6 +1117,7 @@ export async function updateSettings(ctx: Ctx, input: Input): Promise<Settings> 
   if (addresses.some((address) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))) {
     check.fail("notifyEmails", "email");
   }
+  if (next.bccEmail && !isEmail(next.bccEmail)) check.fail("bccEmail", "email");
   // an outside booking page must be a web address the visitor's browser can open
   if (next.meetingLink && !isWebLink(next.meetingLink)) check.fail("meetingLink", "link");
   // no days means no meetings can be booked online, which is allowed

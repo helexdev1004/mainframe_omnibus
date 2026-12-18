@@ -237,7 +237,7 @@ export default function MeetingForm({
               type="button"
               className="btn btn-ink mt-8 h-[54px] w-full text-[16px]"
               onClick={() =>
-                downloadIcs("mainframe-meeting.ics", [
+                downloadIcs("omnibus-meeting.ics", [
                   {
                     uid: `meeting-${sent.id}`,
                     title: t.calendarTitle,

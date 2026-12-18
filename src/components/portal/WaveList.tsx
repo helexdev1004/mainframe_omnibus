@@ -9,19 +9,23 @@ import { ArrowRight } from "../Icons";
 import { LoadProblem, Loading } from "../platform/ui";
 import { byMonth, filterWaves, MonthHeading, WaveFilters, WaveRow } from "../platform/wave";
 import WaveCalendar, { useWavesView, ViewSwitch } from "../platform/WaveCalendar";
+import { bookedNote } from "../waves-view";
 import type { ViewProps } from "./copy";
 import { totalText } from "./Overview";
+import RequestWave from "./RequestWave";
 
 /**
  * "Book a wave": every wave whose fieldwork has not ended, with the team's
  * bookings marked; the team's own waves stay until their results arrive.
+ * It opens on the list (Ray's wish); the calendar is one click away. At the
+ * top, a market that has no wave can be requested.
  */
 export default function WaveList(props: ViewProps) {
-  const { locale, t, names, route } = props;
+  const { locale, t, names, route, toast } = props;
   const state = useLoad<PortalOverview>("GET /portal/overview");
   const [market, setMarket] = useState("");
   const [type, setType] = useState("");
-  const [view, choose] = useWavesView();
+  const [view, choose] = useWavesView("list", { forVisit: true });
 
   if (!state.data) {
     return state.error ? (
@@ -35,7 +39,8 @@ export default function WaveList(props: ViewProps) {
     );
   }
 
-  const { waves, bookings } = state.data;
+  const data = state.data;
+  const { waves, bookings } = data;
   const bookedBy = new Map(bookings.map((booking) => [booking.wave.id, booking]));
   const shown = filterWaves(waves, market, type);
 
@@ -47,6 +52,17 @@ export default function WaveList(props: ViewProps) {
           <p className="pf-lede">{t.portal.waves.intro}</p>
         </div>
       </div>
+
+      <RequestWave
+        t={t}
+        locale={locale}
+        names={names}
+        toast={toast}
+        today={data.today}
+        requests={data.waveRequests}
+        startOpen={route.get("request") === "1"}
+        onSent={(waveRequests) => state.setData({ ...data, waveRequests })}
+      />
 
       <WaveFilters
         waves={waves}
@@ -82,6 +98,7 @@ export default function WaveList(props: ViewProps) {
             {list.map((wave) => {
               const booking = bookedBy.get(wave.id);
               const link = route.link({ view: "wave", id: wave.id });
+              const open = wave.phase === "open";
               return (
                 <WaveRow
                   key={wave.id}
@@ -89,11 +106,14 @@ export default function WaveList(props: ViewProps) {
                   name={names[wave.market] ?? wave.market}
                   locale={locale}
                   t={t}
+                  // a booked wave shows what the team has, not the price to book it
+                  price={booking ? fill(t.portal.card.questions, { count: String(booking.questions) }) : undefined}
                   note={
                     booking
-                      ? fill(t.portal.card.total, {
-                          price: totalText(booking.totalCents, wave, t, locale),
-                        })
+                      ? [
+                          fill(t.portal.card.total, { price: totalText(booking.totalCents, wave, t, locale) }),
+                          open ? bookedNote(booking, wave, t.portal.card, locale) : null,
+                        ]
                       : undefined
                   }
                 >
@@ -103,11 +123,11 @@ export default function WaveList(props: ViewProps) {
                         {t.portal.card.booked}
                       </span>
                       <a {...link} className="btn btn-ink pf-btn-sm">
-                        {t.portal.card.open}
+                        {open ? t.portal.card.addQuestions : t.portal.card.open}
                         <ArrowRight size={15} />
                       </a>
                     </>
-                  ) : wave.phase === "open" ? (
+                  ) : open ? (
                     <a {...link} className="btn btn-sun pf-btn-sm">
                       {t.portal.card.book}
                       <ArrowRight size={15} />

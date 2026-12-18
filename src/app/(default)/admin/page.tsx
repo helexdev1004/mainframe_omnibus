@@ -5,7 +5,7 @@ import AdminApp from "@/components/admin/AdminApp";
 // the default language's tree alone.
 
 export const metadata: Metadata = {
-  title: "Admin — mainframe omnibus",
+  title: "Admin — Main Frame Omnibus",
   robots: { index: false, follow: false },
 };
 

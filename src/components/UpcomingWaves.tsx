@@ -4,14 +4,15 @@ import { useMemo, useState } from "react";
 import shapes from "@/data/market-shapes.json";
 import { fill } from "@/i18n/fill";
 import type { Dictionary } from "@/i18n";
-import { readAccount } from "@/platform/client/api";
+import { useAccountNote, useTeamBookings } from "@/platform/client/account";
 import { usePublicWaves } from "@/platform/client/publicWaves";
+import type { BookingSummary } from "@/platform/core/types";
 import Flag from "./Flag";
-import { ArrowRight, People, Rosette } from "./Icons";
+import { ArrowRight, Check, People, Rosette } from "./Icons";
 import BookPrompt from "./platform/BookPrompt";
-import { Calendar } from "./platform/icons";
+import { Calendar, Plus } from "./platform/icons";
 import Reveal from "./Reveal";
-import { toMonthViews, type MonthView, type WaveView } from "./waves-view";
+import { bookedNote, toMonthViews, type MonthView, type WaveView } from "./waves-view";
 
 /* ------------------------------------------------------------------ */
 /* The homepage's schedule: the next months' waves, from the platform. */
@@ -21,7 +22,15 @@ import { toMonthViews, type MonthView, type WaveView } from "./waves-view";
 /* ends with a link to the rest, so the list never reads as complete.  */
 /* ------------------------------------------------------------------ */
 
-type Copy = Pick<Dictionary, "waves" | "price" | "wavesLive" | "bookPrompt" | "common">;
+type Copy = Pick<Dictionary, "waves" | "price" | "wavesLive" | "bookPrompt" | "common"> & {
+  /** a wave the visitor's team has booked */
+  team: Pick<
+    Dictionary["portal"]["card"],
+    "booked" | "questions" | "includedLeft" | "freeLeft" | "extraEach" | "addQuestions"
+  >;
+  /** "Request a wave", for a market with no wave */
+  request: Pick<Dictionary["portal"]["request"], "title" | "body">;
+};
 
 export type WaveLinks = {
   schedule: string;
@@ -105,12 +114,25 @@ function CountryDots({ code, tone }: { code: string; tone: "ink" | "sun" }) {
 type CardProps = {
   wave: WaveView;
   t: Copy["waves"];
+  team: Copy["team"];
+  /** the visitor's team's booking of this wave, if it has one */
+  booking: BookingSummary | undefined;
+  locale: string;
   href: string;
   onBook: (event: React.MouseEvent, wave: WaveView) => void;
 };
 
+/** "Questions: 2" and what one more costs, for a wave the team has booked. */
+function bookedLines(booking: BookingSummary, team: Copy["team"], locale: string) {
+  return {
+    questions: fill(team.questions, { count: String(booking.questions) }),
+    next: bookedNote(booking, booking.wave, team, locale),
+  };
+}
+
 /** The next wave: a dark card led by the country's dot map. */
-function FeaturedWave({ wave, t, href, onBook }: CardProps) {
+function FeaturedWave({ wave, t, team, booking, locale, href, onBook }: CardProps) {
+  const booked = booking && bookedLines(booking, team, locale);
   return (
     <article className="wave-card wave-card-featured">
       <div className="flex items-center justify-between">
@@ -134,30 +156,49 @@ function FeaturedWave({ wave, t, href, onBook }: CardProps) {
       </div>
 
       <div>
-        <p className="wave-price">{wave.price}</p>
+        {booked ? (
+          <>
+            <p className="wave-booked">
+              <Check size={14} strokeWidth={3} />
+              {team.booked}
+            </p>
+            <p className="wave-price mt-2.5">{booked.questions}</p>
+          </>
+        ) : (
+          <p className="wave-price">{wave.price}</p>
+        )}
         <div className="wave-feature-facts mt-2.5">
           <p className="wave-fact">
             <Calendar size={16} strokeWidth={1.9} />
             {wave.deadline}
           </p>
-          <p className="wave-fact">
-            <People size={16} strokeWidth={1.9} />
-            {t.interviews}
-          </p>
-          <p className="wave-fact">
-            <Rosette size={16} strokeWidth={1.9} />
-            {t.representative}
-          </p>
+          {booked?.next ? (
+            <p className="wave-fact">
+              <Plus size={16} strokeWidth={2.2} />
+              {booked.next}
+            </p>
+          ) : (
+            <>
+              <p className="wave-fact">
+                <People size={16} strokeWidth={1.9} />
+                {t.interviews}
+              </p>
+              <p className="wave-fact">
+                <Rosette size={16} strokeWidth={1.9} />
+                {t.representative}
+              </p>
+            </>
+          )}
         </div>
       </div>
 
       <a
         href={href}
         onClick={(event) => onBook(event, wave)}
-        aria-label={bookLabel(wave, t)}
+        aria-label={booked ? `${team.addQuestions}: ${wave.country}, ${wave.when}` : bookLabel(wave, t)}
         className="btn btn-sun h-12 w-full text-[15.5px]"
       >
-        {t.book}
+        {booked ? team.addQuestions : t.book}
         <ArrowRight size={18} />
       </a>
     </article>
@@ -165,7 +206,8 @@ function FeaturedWave({ wave, t, href, onBook }: CardProps) {
 }
 
 /** Any other wave: a compact card, so a month can hold several. */
-function WaveCard({ wave, t, href, onBook }: CardProps) {
+function WaveCard({ wave, t, team, booking, locale, href, onBook }: CardProps) {
+  const booked = booking && bookedLines(booking, team, locale);
   return (
     <article className="wave-card wave-row">
       <div className="wave-thumb">
@@ -178,7 +220,15 @@ function WaveCard({ wave, t, href, onBook }: CardProps) {
       <span className="wave-type" data-type={wave.type}>
         {typeLabel(wave, t)}
       </span>
-      <p className="wave-price wave-fact-rep">{wave.price}</p>
+      {booked ? (
+        <p className="wave-price wave-fact-rep">
+          <span className="wave-booked-mark">{team.booked}</span> · {booked.questions}
+        </p>
+      ) : (
+        <p className="wave-price wave-fact-rep">{wave.price}</p>
+      )}
+      {/* (what one more question costs is on the large card and in the
+          portal: here it would not fit beside the button) */}
       <p className="wave-fact wave-fact-n">
         <Calendar size={15} strokeWidth={1.9} />
         {wave.deadline}
@@ -186,13 +236,29 @@ function WaveCard({ wave, t, href, onBook }: CardProps) {
       <a
         href={href}
         onClick={(event) => onBook(event, wave)}
-        aria-label={bookLabel(wave, t)}
+        aria-label={booked ? `${team.addQuestions}: ${wave.country}, ${wave.when}` : bookLabel(wave, t)}
         className="btn btn-sun wave-book"
       >
-        {t.book}
+        {booked ? team.addQuestions : t.book}
         <ArrowRight size={15} />
       </a>
     </article>
+  );
+}
+
+/** "Request a wave": the market the visitor needs has no wave. */
+function RequestLink({ href, t }: { href: string; t: Copy["request"] }) {
+  return (
+    <a href={href} className="wave-more" data-tone="request">
+      <span aria-hidden className="wave-more-plus">
+        +
+      </span>
+      <span>
+        {t.title}
+        <small>{t.body}</small>
+      </span>
+      <ArrowRight size={17} />
+    </a>
   );
 }
 
@@ -229,6 +295,11 @@ export default function UpcomingWaves({
 }) {
   const { data, failed } = usePublicWaves({ whenIdle: true });
   const [prompt, setPrompt] = useState<WaveView | null>(null);
+  // a logged-in client sees which waves their team has booked
+  const note = useAccountNote();
+  const team = useTeamBookings(note);
+  // the portal's "Book a wave", with the request form open (via the login page if need be)
+  const requestHref = `${links.portal}?view=waves&request=1`;
 
   const live = useMemo(
     () => (data ? toMonthViews(data.waves, locale, names, t) : null),
@@ -238,7 +309,7 @@ export default function UpcomingWaves({
 
   // Booking needs an account: a visitor who is not logged in is told so.
   const onBook = (event: React.MouseEvent, wave: WaveView) => {
-    if (readAccount()) return; // logged in: the link leads to the wave in the portal
+    if (note) return; // logged in: the link leads to the wave in the portal
     event.preventDefault();
     setPrompt(wave);
   };
@@ -276,7 +347,10 @@ export default function UpcomingWaves({
         {months === null && !failed && <Placeholder />}
 
         {months !== null && months.length === 0 && (
-          <p className="pf-empty mt-12">{t.wavesLive.empty}</p>
+          <div className="mt-12 grid max-w-[520px] gap-5">
+            <p className="pf-empty">{t.wavesLive.empty}</p>
+            <RequestLink href={requestHref} t={t.request} />
+          </div>
         )}
 
         {/* one column per month, read left to right */}
@@ -302,6 +376,9 @@ export default function UpcomingWaves({
                           <Card
                             wave={wave}
                             t={t.waves}
+                            team={t.team}
+                            booking={team.get(wave.id)}
+                            locale={locale}
                             href={`${links.portal}?view=wave&id=${wave.id}`}
                             onBook={onBook}
                           />
@@ -322,6 +399,13 @@ export default function UpcomingWaves({
                         <ArrowRight size={17} />
                       </a>
                     </li>
+
+                    {/* the market they need has no wave: they can ask for one */}
+                    {index === 0 && (
+                      <li className="wave-request-slot">
+                        <RequestLink href={requestHref} t={t.request} />
+                      </li>
+                    )}
                   </ul>
                 </Reveal>
               );

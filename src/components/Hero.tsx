@@ -1,6 +1,7 @@
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import { fill } from "@/i18n/fill";
 import CountUp from "./CountUp";
+import ForAccount from "./ForAccount";
 import GlobeCanvas from "./globe/GlobeCanvas";
 import HeroWaves from "./HeroWaves";
 import { ArrowRight, DragArrows, Globe, People, Rosette } from "./Icons";
@@ -11,6 +12,12 @@ import OpenWaves from "./OpenWaves";
 const delay = (seconds: number) => ({ "--d": `${seconds}s` }) as React.CSSProperties;
 
 const STAT_ICONS = [Globe, People, Rosette];
+
+/** Where someone logged in goes instead of "Request access". */
+export type SignedInLinks = {
+  book: { label: string; href: string };
+  admin: { label: string; href: string };
+};
 
 /**
  * On desktop each headline line stays on one line beside the globe, so the
@@ -33,8 +40,11 @@ export default function Hero({
   registerHref,
   scheduleHref,
   waves,
+  signedIn,
 }: {
   t: Dictionary["hero"];
+  /** the first button for someone logged in: "Book a wave", or the admin dashboard */
+  signedIn: SignedInLinks;
   /** the "Book a meeting" page in this language */
   meetingHref: string;
   /** the "Request access" page in this language: a new client's first step */
@@ -91,10 +101,27 @@ export default function Hero({
           </p>
 
           <div className="fade-up mt-9 flex flex-wrap items-center gap-4" style={delay(0.72)}>
-            <a href={registerHref} className="btn btn-sun h-[54px] px-7 text-[16px]">
-              {t.access}
-              <ArrowRight size={18} />
-            </a>
+            {/* someone logged in has an account already: they book instead */}
+            <ForAccount
+              guest={
+                <a href={registerHref} className="btn btn-sun h-[54px] px-7 text-[16px]">
+                  {t.access}
+                  <ArrowRight size={18} />
+                </a>
+              }
+              client={
+                <a href={signedIn.book.href} className="btn btn-sun h-[54px] px-7 text-[16px]">
+                  {signedIn.book.label}
+                  <ArrowRight size={18} />
+                </a>
+              }
+              admin={
+                <a href={signedIn.admin.href} className="btn btn-sun h-[54px] px-7 text-[16px]">
+                  {signedIn.admin.label}
+                  <ArrowRight size={18} />
+                </a>
+              }
+            />
             <a href={meetingHref} className="btn btn-ghost h-[54px] px-7 text-[16px]">
               {t.meeting}
             </a>

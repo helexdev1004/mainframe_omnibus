@@ -133,21 +133,27 @@ export type WavesView = "list" | "calendar";
 
 const VIEW_KEY = "mainframe:waves-view";
 
-/** List or calendar: the calendar first, and whichever the visitor chose since. */
-export function useWavesView() {
-  const [view, setView] = useState<WavesView>("calendar");
+/**
+ * List or calendar: `first` to begin with, then whichever the visitor chose.
+ * The choice is remembered between visits; with `forVisit`, only until the
+ * tab is closed, so that each visit starts with `first` again (the client
+ * portal starts with the list, as Ray asked).
+ */
+export function useWavesView(first: WavesView = "calendar", { forVisit = false } = {}) {
+  const [view, setView] = useState<WavesView>(first);
+  const key = forVisit ? `${VIEW_KEY}:visit` : VIEW_KEY;
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(VIEW_KEY);
+      const saved = (forVisit ? sessionStorage : localStorage).getItem(key);
       if (saved === "list" || saved === "calendar") setView(saved);
     } catch {
-      // no storage: the calendar it is
+      // no storage: the first view it is
     }
-  }, []);
+  }, [forVisit, key]);
   const choose = (next: WavesView) => {
     setView(next);
     try {
-      localStorage.setItem(VIEW_KEY, next);
+      (forVisit ? sessionStorage : localStorage).setItem(key, next);
     } catch {
       // the choice is a convenience only
     }

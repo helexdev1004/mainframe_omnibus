@@ -37,6 +37,7 @@ function Profile({
   const [firstName, setFirstName] = useState(user.firstName);
   const [lastName, setLastName] = useState(user.lastName);
   const [locale, setLocale] = useState(user.locale);
+  const [weekly, setWeekly] = useState(user.weeklyEmail);
   const [busy, setBusy] = useState(false);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -48,7 +49,12 @@ function Profile({
     setFailure(null);
     setFields({});
     try {
-      const { user: saved } = await api<Me>("POST /auth/profile", { firstName, lastName, locale });
+      const { user: saved } = await api<Me>("POST /auth/profile", {
+        firstName,
+        lastName,
+        locale,
+        ...(user.role === "client" && { weeklyEmail: weekly }),
+      });
       if (saved) {
         rememberAccount(saved);
         onUser(saved);
@@ -113,6 +119,15 @@ function Profile({
             ))}
           </SelectField>
         </div>
+        {user.role === "client" && (
+          <div className="pf-span-all">
+            <label className="pf-check">
+              <input type="checkbox" checked={weekly} onChange={(event) => setWeekly(event.target.checked)} />
+              {copy.weekly}
+            </label>
+            <p className="field-hint">{copy.weeklyHint}</p>
+          </div>
+        )}
       </div>
       <Failure message={failure} />
       <Submit busy={busy} className="btn btn-ink pf-btn mt-6">

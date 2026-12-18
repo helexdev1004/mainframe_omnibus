@@ -29,12 +29,14 @@ const KIND_ICON: Record<AdminNotification["kind"], IconType> = {
   "questions.added": Chat,
   "booking.cancelled": Close,
   "user.activated": UserCheck,
+  "waveRequest.new": Globe,
 };
 
 /** What a notification says (names in bold), a line under it, and where it leads. */
 function describe(item: AdminNotification): { body: React.ReactNode; meta?: string; target: Target } {
   const detail = item.detail;
-  const wave = detail.market ? (
+  // a wave's notifications carry its start; a wave request has a month instead
+  const wave = detail.market && detail.start ? (
     <strong className="pf-feed-wave">
       <Flag code={detail.market} size={15} />
       {marketName(detail.market)}, {monthYear(detail.start, "en")}
@@ -106,6 +108,21 @@ function describe(item: AdminNotification): { body: React.ReactNode; meta?: stri
           </>
         ),
         target: { tab: "clients" },
+      };
+    case "waveRequest.new":
+      return {
+        body: (
+          <>
+            <strong>{detail.by}</strong> requested a wave in{" "}
+            <strong className="pf-feed-wave">
+              {detail.market !== "other" && <Flag code={detail.market} size={15} />}
+              {detail.market === "other" ? "another market" : marketName(detail.market)},{" "}
+              {monthYear(`${detail.month}-01`, "en")}
+            </strong>
+          </>
+        ),
+        meta: detail.note ? `${detail.group} · “${detail.note.slice(0, 80)}”` : detail.group,
+        target: { tab: "requests" },
       };
   }
 }

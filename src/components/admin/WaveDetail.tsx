@@ -49,7 +49,7 @@ function QuestionEditor({
   const id = useId();
   const [text, setText] = useState(question.text);
   const [answers, setAnswers] = useState(question.answers);
-  const [textEn, setTextEn] = useState(question.textEn);
+  const [instructions, setInstructions] = useState(question.instructions);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -59,7 +59,7 @@ function QuestionEditor({
     setBusy(true);
     setFailure(null);
     try {
-      await api("POST /admin/questions/update", { id: question.id, text, answers, textEn });
+      await api("POST /admin/questions/update", { id: question.id, text, answers, instructions });
       onSaved();
     } catch (error) {
       setFields(fieldsOf(error));
@@ -89,13 +89,12 @@ function QuestionEditor({
         onChange={(event) => setAnswers(event.target.value)}
       />
       <TextArea
-        id={`${id}-en`}
-        label="English version"
-        optional="optional"
+        id={`${id}-instructions`}
+        label="Question type / instructions"
         rows={2}
         maxLength={1500}
-        value={textEn}
-        onChange={(event) => setTextEn(event.target.value)}
+        value={instructions}
+        onChange={(event) => setInstructions(event.target.value)}
       />
       <p className="pf-small pf-muted">The change is recorded in the booking&rsquo;s activity, which the client sees.</p>
       <Failure message={failure} />
@@ -164,7 +163,7 @@ function BookingCard({
                       ))}
                     </ul>
                   )}
-                  {question.textEn && <p className="pf-question-en">{question.textEn}</p>}
+                  {question.instructions && <p className="pf-question-en">{question.instructions}</p>}
                   <div className="pf-question-meta">
                     <span>
                       {question.by.name} · {moment(question.createdAt)}
@@ -289,7 +288,7 @@ export default function WaveDetail({ id, route, toast }: AdminView & { id: strin
         position: item.position,
         text: item.text,
         answers: item.answers,
-        textEn: item.textEn,
+        instructions: item.instructions,
         addedBy: item.by.name,
         addedAt: item.createdAt,
         priceCents: item.priceCents,

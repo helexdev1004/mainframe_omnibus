@@ -18,6 +18,7 @@ import { mailClient, mailTeam } from "./mail";
 import { marketName, marketNameIn } from "./markets";
 import { totalFor } from "./pricing";
 import { one, type Sql } from "./sql";
+import { teamWaveRequests } from "./waveRequests";
 import type {
   BookingSummary,
   PortalOverview,
@@ -50,11 +51,16 @@ type Client = UserRow & { group_id: string };
 /** The most questions accepted in one request. */
 const MAX_AT_ONCE = 30;
 
-export function readQuestion(input: Input, check: Check): QuestionInput {
+/**
+ * A question as sent: its wording, its answers and its type and instructions
+ * ("Single choice", …), which the team needs to set it up. Clients must give
+ * the instructions; an admin correcting an older question need not.
+ */
+export function readQuestion(input: Input, check: Check, { instructions = true } = {}): QuestionInput {
   return {
     text: check.lines("text", { min: 5, max: 1500 }),
     answers: check.lines("answers", { max: 2000 }),
-    textEn: check.lines("textEn", { max: 1500 }),
+    instructions: check.lines("instructions", { min: instructions ? 2 : 0, max: 1500 }),
   };
 }
 
@@ -97,6 +103,8 @@ export async function overview(ctx: Ctx): Promise<PortalOverview> {
       questions: booking.questions,
       mine: mine?.count ?? 0,
       totalCents: totalOf(booking),
+      includedQuestions: booking.included_questions,
+      extraPriceCents: booking.extra_price_cents,
     });
   }
   bookings.sort((a, b) => a.wave.fieldworkStart.localeCompare(b.wave.fieldworkStart));
@@ -132,6 +140,7 @@ export async function overview(ctx: Ctx): Promise<PortalOverview> {
     },
     bookings,
     waves: waves.map((wave) => toWave(wave, today)),
+    waveRequests: await teamWaveRequests(sql, user.group_id, ctx.now),
   };
 }
 
@@ -183,7 +192,7 @@ const insertQuestion = (
       position,
       question.text,
       question.answers,
-      question.textEn,
+      question.instructions,
       userId,
       ctx.now.toISOString(),
     ],
@@ -356,7 +365,7 @@ export async function updateQuestion(ctx: Ctx, input: Input): Promise<PortalWave
     await sql.run(
       `update questions set text = ?, answers = ?, text_en = ?, updated_at = ?, updated_by = ?
         where id = ?`,
-      [next.text, next.answers, next.textEn, ctx.now.toISOString(), user.id, question.id],
+      [next.text, next.answers, next.instructions, ctx.now.toISOString(), user.id, question.id],
     );
     await logActivity(sql, ctx, user.id, question.booking_id, "question.updated", {
       position: question.position,

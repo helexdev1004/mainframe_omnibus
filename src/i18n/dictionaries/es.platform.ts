@@ -15,9 +15,9 @@ export const platformEs: PlatformDictionary = {
     logout: "Cerrar sesión",
   },
   meeting: {
-    metaTitle: "Reservar reunión — mainframe",
+    metaTitle: "Reservar reunión — Main Frame",
     metaDescription:
-      "Reserva una reunión con el equipo de mainframe para hablar de tu investigación de consumidores y del ómnibus.",
+      "Reserva una reunión con el equipo de Main Frame para hablar de tu investigación de consumidores y del ómnibus.",
     eyebrow: "Reservar reunión",
     title: "Hablemos de",
     accent: "tu investigación.",
@@ -61,7 +61,7 @@ export const platformEs: PlatformDictionary = {
     submitRequest: "Enviar solicitud",
     howVideo: "Antes de la reunión te enviaremos por correo el enlace para unirte a la llamada.",
     howPhone: "Te llamaremos a este número: {phone}.",
-    calendarTitle: "Reunión con mainframe",
+    calendarTitle: "Reunión con Main Frame",
     openExternal: "Abrir el calendario en una pestaña nueva",
     booked: {
       title: "Reunión reservada",
@@ -131,9 +131,9 @@ export const platformEs: PlatformDictionary = {
     empty: "Estamos programando nuevas oleadas. Vuelve a consultarlo pronto.",
   },
   schedule: {
-    metaTitle: "Calendario ómnibus — mainframe",
+    metaTitle: "Calendario ómnibus — Main Frame",
     metaDescription:
-      "Todas las próximas oleadas ómnibus de mainframe por mercado, con sus plazos, fechas de trabajo de campo y precio.",
+      "Todas las próximas oleadas ómnibus de Main Frame por mercado, con sus plazos, fechas de trabajo de campo y precio.",
     eyebrow: "Calendario ómnibus",
     title: "Todas las próximas oleadas,",
     accent: "mercado a mercado.",
@@ -150,9 +150,9 @@ export const platformEs: PlatformDictionary = {
     language: "Preguntas en {language}",
   },
   password: {
-    metaTitle: "Contraseña — mainframe",
+    metaTitle: "Contraseña — Main Frame",
     metaDescription:
-      "Elige o restablece la contraseña de tu cuenta de la plataforma ómnibus de mainframe.",
+      "Elige o restablece la contraseña de tu cuenta de la plataforma ómnibus de Main Frame.",
     eyebrow: "Contraseña",
     forgot: {
       title: "¿Has olvidado",
@@ -187,11 +187,11 @@ export const platformEs: PlatformDictionary = {
     aside: [
       "Nuestro equipo crea las cuentas una vez aprobada tu solicitud de acceso.",
       "Cada enlace de nuestros correos solo se puede usar una vez.",
-      "Tu contraseña se guarda cifrada: nadie en mainframe puede leerla.",
+      "Tu contraseña se guarda cifrada: nadie en Main Frame puede leerla.",
     ],
   },
   portal: {
-    metaTitle: "Portal de clientes — mainframe",
+    metaTitle: "Portal de clientes — Main Frame",
     metaDescription:
       "Reserva oleadas ómnibus, envía tus preguntas y sigue las reservas de tu equipo.",
     nav: {
@@ -201,7 +201,7 @@ export const platformEs: PlatformDictionary = {
     },
     menu: "Menú de la cuenta",
     adminNotice:
-      "Has iniciado sesión como admin de mainframe. Las oleadas se reservan desde las cuentas de cliente.",
+      "Has iniciado sesión como admin de Main Frame. Las oleadas se reservan desde las cuentas de cliente.",
     adminLink: "Abrir el panel de administración",
     overview: {
       hello: "Hola, {name}",
@@ -231,11 +231,36 @@ export const platformEs: PlatformDictionary = {
       open: "Abrir",
       book: "Reservar",
       booked: "Reservada por tu equipo",
+      includedLeft: "Preguntas aún incluidas en tu precio: {count}",
+      freeLeft: "Preguntas gratuitas restantes: {count}",
+      extraEach: "Cada pregunta adicional: {price}",
+      addQuestions: "Añadir preguntas",
     },
     waves: {
       title: "Reservar una oleada",
       intro:
         "Elige un mercado. Las oleadas que tu equipo ya ha reservado están marcadas: puedes añadirles tus preguntas.",
+    },
+    request: {
+      title: "Solicitar una oleada",
+      body: "¿El mercado que necesitas no tiene oleada este mes? Puedes solicitar una.",
+      button: "Solicitar una oleada",
+      intro:
+        "Dinos qué mercado y qué mes necesitas. Nuestro equipo estudiará si es posible programar una oleada y se pondrá en contacto contigo.",
+      market: "Mercado",
+      chooseMarket: "Elige un mercado",
+      other: "Otro mercado",
+      month: "Mes",
+      note: "¿Hay algo más que debamos saber?",
+      noteHint: "Por ejemplo, cuántas preguntas tienes previsto enviar.",
+      noteOther: "¿Qué mercado? Escribe aquí su nombre.",
+      submit: "Enviar solicitud",
+      sent: "Solicitud enviada. Nuestro equipo se pondrá en contacto contigo.",
+      yours: "Solicitudes de tu equipo",
+      line: "{market}, {month}",
+      by: "Solicitada por {name} el {date}",
+      waiting: "Pendiente de nuestro equipo",
+      done: "Respondida",
     },
     wave: {
       back: "Todas las oleadas",
@@ -250,7 +275,7 @@ export const platformEs: PlatformDictionary = {
       language: "Idioma de las preguntas",
       languageBody:
         "El trabajo de campo en {country} se realiza en {language}. Envía tus preguntas en {language}.",
-      notes: "Notas de mainframe",
+      notes: "Notas de Main Frame",
       notBookable: "Esta oleada ya no admite reservas.",
     },
     book: {
@@ -273,9 +298,9 @@ export const platformEs: PlatformDictionary = {
       text: "Texto de la pregunta, en {language}",
       answers: "Opciones de respuesta",
       answersHint: "Una por línea. Déjalo vacío para una pregunta abierta.",
-      english: "Versión en inglés",
-      englishHint:
-        "Ayuda a nuestro equipo a revisar la pregunta. No se usa en el trabajo de campo.",
+      instructions: "Tipo de pregunta / instrucciones (respuesta única, respuesta múltiple, etc.)",
+      instructionsHint:
+        "Por ejemplo: respuesta única; respuesta múltiple, hasta 3 respuestas; pregunta abierta; escala del 1 al 10.",
       languageConfirm: "Confirmo que las preguntas están escritas en {language}.",
       by: "Añadida por {name} el {date}",
       edited: "editada el {date}",
@@ -325,6 +350,8 @@ export const platformEs: PlatformDictionary = {
       email: "Correo electrónico",
       emailHint: "Para cambiar tu correo electrónico, ponte en contacto con nosotros.",
       language: "Idioma de los correos que te enviamos",
+      weekly: "Enviarme cada lunes por correo las próximas oleadas",
+      weeklyHint: "Las oleadas abiertas para reservar este mes y el siguiente.",
       save: "Guardar",
       saved: "Tus datos se han guardado.",
       company: "Empresa",
@@ -376,7 +403,7 @@ export const platformEs: PlatformDictionary = {
   },
   emails: {
     greeting: "Hola, {name}:",
-    signature: "El equipo de mainframe",
+    signature: "El equipo de Main Frame",
     buttons: {
       existingAccount: "Iniciar sesión",
       invite: "Activar tu cuenta",
@@ -393,28 +420,28 @@ export const platformEs: PlatformDictionary = {
     requestReceived: {
       subject: "Hemos recibido tu solicitud de acceso",
       body: [
-        "Gracias por solicitar acceso a la plataforma ómnibus de mainframe para {company}.",
+        "Gracias por solicitar acceso a la plataforma ómnibus de Main Frame para {company}.",
         "Nuestro equipo revisará tus datos y te escribirá en cuanto tu cuenta esté lista.",
       ],
     },
     existingAccount: {
-      subject: "Ya tienes una cuenta de mainframe",
+      subject: "Ya tienes una cuenta de Main Frame",
       body: [
-        "Se ha solicitado acceso a la plataforma ómnibus de mainframe con este correo electrónico, que ya tiene una cuenta.",
+        "Se ha solicitado acceso a la plataforma ómnibus de Main Frame con este correo electrónico, que ya tiene una cuenta.",
         "Puedes iniciar sesión aquí: {link}",
         "Si has olvidado tu contraseña, puedes elegir una nueva desde la página de inicio de sesión.",
       ],
     },
     invite: {
-      subject: "Tu cuenta de mainframe está lista",
+      subject: "Tu cuenta de Main Frame está lista",
       body: [
-        "Ya hemos creado tu acceso a la plataforma ómnibus de mainframe.",
+        "Ya hemos creado tu acceso a la plataforma ómnibus de Main Frame.",
         "Elige tu contraseña para activar tu cuenta: {link}",
         "Este enlace es válido durante {days} días y solo se puede usar una vez.",
       ],
     },
     reset: {
-      subject: "Elige una nueva contraseña para mainframe",
+      subject: "Elige una nueva contraseña para Main Frame",
       body: [
         "Hemos recibido una solicitud para restablecer la contraseña de tu cuenta.",
         "Elige una nueva contraseña: {link}",
@@ -422,9 +449,9 @@ export const platformEs: PlatformDictionary = {
       ],
     },
     declined: {
-      subject: "Tu solicitud de acceso a mainframe",
+      subject: "Tu solicitud de acceso a Main Frame",
       body: [
-        "Gracias por tu interés en la plataforma ómnibus de mainframe.",
+        "Gracias por tu interés en la plataforma ómnibus de Main Frame.",
         "Por el momento no podemos crear una cuenta para {company}.",
       ],
     },
@@ -439,20 +466,20 @@ export const platformEs: PlatformDictionary = {
     meetingReceived: {
       subject: "Hemos recibido tu solicitud de reunión",
       body: [
-        "Gracias por pedir una reunión con el equipo de mainframe.",
+        "Gracias por pedir una reunión con el equipo de Main Frame.",
         "Te responderemos por correo electrónico para acordar un horario que te venga bien.",
       ],
     },
     meetingBooked: {
-      subject: "Tu reunión con mainframe: {when}",
+      subject: "Tu reunión con Main Frame: {when}",
       body: [
-        "Tu reunión con el equipo de mainframe está confirmada: {when}.",
+        "Tu reunión con el equipo de Main Frame está confirmada: {when}.",
         "{how}",
         "Si necesitas otra hora, responde a este correo.",
       ],
     },
     meetingCancelled: {
-      subject: "Tu reunión con mainframe se ha cancelado",
+      subject: "Tu reunión con Main Frame se ha cancelado",
       body: [
         "Lamentablemente hemos tenido que cancelar tu reunión prevista para {when}.",
         "Elige otra hora aquí: {link}",
@@ -462,13 +489,26 @@ export const platformEs: PlatformDictionary = {
       subject: "{actor} ha reservado {country}, {month}",
       body: [
         "{actor} ha reservado la oleada ómnibus en {country} para tu equipo.",
+        "Preguntas: {count}\nTotal del equipo: {price} (IVA no incluido)",
         "Puedes ver las preguntas y añadir las tuyas hasta el {date}: {link}",
       ],
+    },
+    weekly: {
+      subject: "Oleadas ómnibus abiertas para reservar: {months}",
+      body: [
+        "Estas son las oleadas ómnibus abiertas para reservar este mes y el siguiente.",
+        "{waves}",
+        "Reservar una oleada: {link}",
+        "¿El mercado que necesitas no está en la lista? Puedes pedirnos una oleada en ese mercado.",
+        "Solicitar una oleada: {requestLink}",
+        "Recibes este correo cada lunes. Puedes desactivarlo en la página Cuenta de tu portal.",
+      ],
+      none: "Todavía no hay oleadas abiertas para reservar este mes ni el siguiente.",
     },
     cancelledByTeam: {
       subject: "Reserva cancelada: {country}, {month}",
       body: [
-        "El equipo de mainframe ha cancelado la reserva de tu equipo de la oleada ómnibus en {country}. Sus preguntas se han retirado.",
+        "El equipo de Main Frame ha cancelado la reserva de tu equipo de la oleada ómnibus en {country}. Sus preguntas se han retirado.",
         "{note}",
         "Consulta la oleada en tu portal: {link}",
         "Si tienes alguna duda, simplemente responde a este correo.",

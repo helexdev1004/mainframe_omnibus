@@ -297,15 +297,21 @@ export async function updateProfile(ctx: Ctx, input: Input): Promise<Me> {
   const firstName = check.text("firstName", { max: 60 });
   const lastName = check.text("lastName", { max: 60 });
   const locale = isLocale(String(input.locale)) ? String(input.locale) : user.locale;
+  // the weekly email of upcoming waves: left as it was unless given
+  const weekly = typeof input.weeklyEmail === "boolean" ? Number(input.weeklyEmail) : user.weekly_email;
   check.done();
-  await ctx.sql.run(`update users set first_name = ?, last_name = ?, locale = ? where id = ?`, [
-    firstName,
-    lastName,
-    locale,
-    user.id,
-  ]);
+  await ctx.sql.run(
+    `update users set first_name = ?, last_name = ?, locale = ?, weekly_email = ? where id = ?`,
+    [firstName, lastName, locale, weekly, user.id],
+  );
   return {
-    user: await toSessionUser(ctx.sql, { ...user, first_name: firstName, last_name: lastName, locale }),
+    user: await toSessionUser(ctx.sql, {
+      ...user,
+      first_name: firstName,
+      last_name: lastName,
+      locale,
+      weekly_email: weekly,
+    }),
     demo: ctx.demo,
   };
 }

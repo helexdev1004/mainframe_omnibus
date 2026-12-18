@@ -3,9 +3,9 @@ import type { Dictionary } from "./en";
 // Italian, informal address (tu). "Wave" is rendered as "rilevazione".
 export const it: Dictionary = {
   meta: {
-    title: "mainframe — Tu scrivi le domande, noi pensiamo al fieldwork",
+    title: "Main Frame — Tu scrivi le domande, noi pensiamo al fieldwork",
     description:
-      "Ottieni preziosi insight sui consumatori in più mercati con la piattaforma omnibus di mainframe. 1.000 interviste rappresentative a livello nazionale per mercato.",
+      "Ottieni preziosi insight sui consumatori in più mercati con la piattaforma omnibus di Main Frame. 1.000 interviste rappresentative a livello nazionale per mercato.",
   },
   header: {
     nav: {
@@ -17,7 +17,7 @@ export const it: Dictionary = {
     login: "Accedi",
     access: "Richiedi l’accesso",
     cta: "Prenota un incontro",
-    home: "mainframe — home",
+    home: "Main Frame — home",
     openMenu: "Apri il menu",
     closeMenu: "Chiudi il menu",
     language: "Lingua",
@@ -112,7 +112,7 @@ export const it: Dictionary = {
     },
   },
   why: {
-    eyebrow: "Perché i team scelgono mainframe",
+    eyebrow: "Perché i team scelgono Main Frame",
     title: "Un partner affidabile per la ricerca sui consumatori, in Europa e oltre.",
     reasons: [
       {
@@ -134,11 +134,14 @@ export const it: Dictionary = {
     body: "Richiedi l’accesso per iniziare a prenotare le rilevazioni, oppure prenota prima un incontro con il nostro team.",
     meeting: "Prenota un incontro",
     access: "Richiedi l’accesso",
+    bodyClient:
+      "Scegli il tuo prossimo mercato e invia le tue domande, oppure prenota un incontro per parlarne con il nostro team.",
+    book: "Prenota una rilevazione",
   },
   register: {
-    metaTitle: "Richiedi l’accesso — mainframe",
+    metaTitle: "Richiedi l’accesso — Main Frame",
     metaDescription:
-      "Richiedi l’accesso alla piattaforma omnibus di mainframe. Parlaci di te e della tua azienda: il nostro team creerà il tuo account.",
+      "Richiedi l’accesso alla piattaforma omnibus di Main Frame. Parlaci di te e della tua azienda: il nostro team creerà il tuo account.",
     eyebrow: "Richiesta di accesso",
     title: "Accedi alla",
     accent: "piattaforma omnibus.",
@@ -185,12 +188,12 @@ export const it: Dictionary = {
     },
   },
   login: {
-    metaTitle: "Accedi — mainframe",
+    metaTitle: "Accedi — Main Frame",
     metaDescription:
-      "Accedi alla piattaforma omnibus di mainframe per prenotare il tuo posto nelle prossime rilevazioni omnibus.",
+      "Accedi alla piattaforma omnibus di Main Frame per prenotare il tuo posto nelle prossime rilevazioni omnibus.",
     eyebrow: "Accesso",
     title: "Bentornati",
-    accent: "su mainframe.",
+    accent: "su Main Frame.",
     intro: "Accedi per prenotare il tuo posto nelle prossime rilevazioni omnibus.",
     formTitle: "Accedi al tuo account",
     fields: {
@@ -223,6 +226,6 @@ export const it: Dictionary = {
     rights: "Tutti i diritti riservati.",
     privacy: "Privacy",
     terms: "Termini",
-    top: "mainframe — torna su",
+    top: "Main Frame — torna su",
   },
 };

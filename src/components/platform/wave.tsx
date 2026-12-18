@@ -64,6 +64,7 @@ export function WaveRow({
   name,
   locale,
   t,
+  price,
   note,
   children,
 }: {
@@ -72,8 +73,10 @@ export function WaveRow({
   name: string;
   locale: string;
   t: WaveRowCopy;
-  /** a line under the price, e.g. "Team total: 565.00 €" */
-  note?: string;
+  /** the line in place of the price, e.g. "Questions: 2" for a wave the team booked */
+  price?: string;
+  /** lines under the price, e.g. "Team total: 565.00 €" */
+  note?: string | (string | null)[];
   children?: React.ReactNode;
 }) {
   const open = wave.phase === "open";
@@ -110,8 +113,8 @@ export function WaveRow({
 
       <div className="pf-wave-end">
         <p className="pf-wave-price">
-          {priceLine(wave, t.price, locale)}
-          {note && <small>{note}</small>}
+          {price ?? priceLine(wave, t.price, locale)}
+          {[note ?? []].flat().map((line) => line && <small key={line}>{line}</small>)}
         </p>
         {children}
       </div>

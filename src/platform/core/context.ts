@@ -13,7 +13,14 @@ export type Deliver = (email: {
   text: string;
   /** the designed version (emailHtml.ts); the text is its plain fallback */
   html?: string;
+  /** a blind copy for the team's own inbox */
+  bcc?: string;
 }) => Promise<{ status: "sent" | "failed"; error?: string }>;
+
+/** Sends up to 100 emails in one call (the weekly email); a result per email, in order. */
+export type DeliverBatch = (
+  emails: Parameters<Deliver>[0][],
+) => Promise<{ status: "sent" | "failed"; error?: string }[]>;
 
 export type Ctx = {
   sql: Sql;
@@ -30,8 +37,15 @@ export type Ctx = {
   passwordIterations: number;
   /** sends an email for real; null when emails are only recorded */
   deliver: Deliver | null;
+  /** sends many at once, where the email service can; used for 3 or more */
+  deliverBatch?: DeliverBatch | null;
   /** emails recorded by this request, sent once its work is saved (see mail.ts) */
-  outbox: { id: string; to: string; subject: string; text: string; html?: string }[];
+  outbox: { id: string; to: string; subject: string; text: string; html?: string; bcc?: string }[];
+  /**
+   * the request is the scheduler's (Vercel Cron, with the CRON_SECRET), for
+   * the weekly email; false for every visitor
+   */
+  cron?: boolean;
   /** a handler sets this to start (secret) or end (null) the visitor's session */
   out: { session?: { secret: string; persistent: boolean } | null };
 };
@@ -160,6 +174,7 @@ export type UserRow = {
   locale: string;
   created_at: string;
   last_login_at: string | null;
+  weekly_email: number;
 };
 
 export const fullName = (row: { first_name: string; last_name: string }) =>
@@ -209,6 +224,7 @@ export async function toSessionUser(sql: Sql, row: UserRow): Promise<SessionUser
     role: row.role,
     locale: row.locale,
     group: await groupRef(sql, row.group_id),
+    weeklyEmail: row.weekly_email !== 0,
   };
 }
 

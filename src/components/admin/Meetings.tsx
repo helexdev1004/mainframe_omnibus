@@ -20,7 +20,7 @@ const languageName = (code: string) => (isLocale(code) ? LANGUAGES[code].label :
 
 /** An email to the visitor, ready in the admin's own mail program. */
 const replyLink = (meeting: AdminMeeting) =>
-  `mailto:${meeting.email}?subject=${encodeURIComponent("Your meeting with mainframe")}`;
+  `mailto:${meeting.email}?subject=${encodeURIComponent("Your meeting with Main Frame")}`;
 
 /** "09:30", in the team's time zone. */
 const clock = (iso: string) =>

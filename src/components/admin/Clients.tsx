@@ -125,7 +125,7 @@ function UserDialog({
           onChange={(event) => setRole(event.target.value as "client" | "admin")}
         >
           <option value="client">Client</option>
-          <option value="admin">mainframe admin</option>
+          <option value="admin">Main Frame admin</option>
         </SelectField>
         <SelectField
           id={`${id}-locale`}

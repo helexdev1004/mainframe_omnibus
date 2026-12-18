@@ -7,7 +7,9 @@ import { flushMail } from "./mail";
 import * as meetings from "./meetings";
 import * as portal from "./portal";
 import type { ApiFailure, PublicWaves } from "./types";
+import * as waveRequests from "./waveRequests";
 import { toWave, type WaveRow } from "./waves";
+import * as weekly from "./weekly";
 
 // The platform's API: every call the pages can make, in one table.
 // GET reads, POST changes something.
@@ -47,12 +49,20 @@ const ROUTES: Record<string, Handler> = {
   "POST /portal/questions/update": portal.updateQuestion,
   "POST /portal/questions/delete": portal.deleteQuestion,
   "POST /portal/booking/cancel": portal.cancelBooking,
+  "POST /portal/wave-requests": waveRequests.requestWave,
+
+  // the scheduler (Vercel Cron, vercel.json): the weekly email to clients, on
+  // Mondays at 08:00 UTC (10:00 in Brussels in summer) and 09:00 UTC (winter)
+  "GET /cron/weekly/summer": weekly.runWeekly,
+  "GET /cron/weekly/winter": weekly.runWeekly,
 
   "GET /admin/dashboard": admin.dashboard,
   "POST /admin/notifications/read": admin.readNotifications,
   "GET /admin/requests": admin.requests,
   "POST /admin/requests/approve": admin.approveRequest,
   "POST /admin/requests/reject": admin.rejectRequest,
+  "POST /admin/wave-requests/done": waveRequests.markWaveRequest,
+  "POST /admin/wave-requests/delete": waveRequests.deleteWaveRequest,
   "GET /admin/meetings": meetings.meetings,
   "POST /admin/meetings/update": meetings.updateMeeting,
   "GET /admin/clients": admin.clients,
@@ -83,6 +93,8 @@ const ROUTES: Record<string, Handler> = {
   "POST /admin/emails/delete": admin.deleteEmails,
   "GET /admin/settings": admin.settings,
   "POST /admin/settings": admin.updateSettings,
+  "GET /admin/weekly": weekly.weeklyStatus,
+  "POST /admin/weekly/preview": weekly.previewWeekly,
 };
 
 export type ApiRequest = {

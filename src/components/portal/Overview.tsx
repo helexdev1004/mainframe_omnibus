@@ -10,6 +10,7 @@ import Flag from "../Flag";
 import { ArrowRight } from "../Icons";
 import { initials, LoadProblem, Loading, PhaseChip } from "../platform/ui";
 import { WaveRow } from "../platform/wave";
+import { bookedNote } from "../waves-view";
 import type { ViewProps } from "./copy";
 
 /** How long is left to send questions, while that is still possible. */
@@ -67,6 +68,10 @@ function BookingCard({
       <p className="pf-small pf-muted font-semibold">
         {fill(card.yours, { count: String(booking.mine) })} · {fill(card.bookedBy, { name: booking.by.name })}
       </p>
+      {/* while questions can be added: what one more costs */}
+      {wave.phase === "open" && bookedNote(booking, wave, card, locale) && (
+        <p className="pf-small font-semibold">{bookedNote(booking, wave, card, locale)}</p>
+      )}
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
         <Deadline wave={wave} today={today} t={t} />

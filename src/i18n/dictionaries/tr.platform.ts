@@ -17,9 +17,9 @@ export const platformTr: PlatformDictionary = {
   },
 
   meeting: {
-    metaTitle: "Toplantı planlayın — mainframe",
+    metaTitle: "Toplantı planlayın — Main Frame",
     metaDescription:
-      "Tüketici araştırmanız ve omnibus hakkında konuşmak için mainframe ekibiyle bir toplantı planlayın.",
+      "Tüketici araştırmanız ve omnibus hakkında konuşmak için Main Frame ekibiyle bir toplantı planlayın.",
     eyebrow: "Toplantı planlayın",
     title: "Araştırmanızı",
     accent: "konuşalım.",
@@ -63,7 +63,7 @@ export const platformTr: PlatformDictionary = {
     submitRequest: "Talebi gönder",
     howVideo: "Görüşmeye katılma bağlantısını toplantıdan önce size e-postayla göndereceğiz.",
     howPhone: "Sizi şu numaradan arayacağız: {phone}.",
-    calendarTitle: "mainframe ile toplantı",
+    calendarTitle: "Main Frame ile toplantı",
     openExternal: "Takvimi yeni sekmede aç",
     booked: {
       title: "Toplantınız ayırtıldı",
@@ -138,9 +138,9 @@ export const platformTr: PlatformDictionary = {
   },
 
   schedule: {
-    metaTitle: "Omnibus takvimi — mainframe",
+    metaTitle: "Omnibus takvimi — Main Frame",
     metaDescription:
-      "Yaklaşan tüm mainframe omnibus dalgaları; pazar pazar, son tarihleri, saha çalışması tarihleri ve fiyatlarıyla.",
+      "Yaklaşan tüm Main Frame omnibus dalgaları; pazar pazar, son tarihleri, saha çalışması tarihleri ve fiyatlarıyla.",
     eyebrow: "Omnibus takvimi",
     title: "Yaklaşan tüm dalgalar,",
     accent: "pazar pazar.",
@@ -158,8 +158,8 @@ export const platformTr: PlatformDictionary = {
   },
 
   password: {
-    metaTitle: "Şifre — mainframe",
-    metaDescription: "mainframe omnibus hesabınızın şifresini belirleyin veya sıfırlayın.",
+    metaTitle: "Şifre — Main Frame",
+    metaDescription: "Main Frame omnibus hesabınızın şifresini belirleyin veya sıfırlayın.",
     eyebrow: "Şifre",
     forgot: {
       title: "Şifrenizi mi",
@@ -193,12 +193,12 @@ export const platformTr: PlatformDictionary = {
     aside: [
       "Hesaplar, erişim talebiniz onaylandıktan sonra ekibimiz tarafından oluşturulur.",
       "E-postalarımızdaki bir bağlantı yalnızca bir kez kullanılabilir.",
-      "Şifreniz şifrelenmiş olarak saklanır: mainframe’de hiç kimse onu okuyamaz.",
+      "Şifreniz şifrelenmiş olarak saklanır: Main Frame’de hiç kimse onu okuyamaz.",
     ],
   },
 
   portal: {
-    metaTitle: "Müşteri portalı — mainframe",
+    metaTitle: "Müşteri portalı — Main Frame",
     metaDescription:
       "Omnibus dalgalarını ayırtın, sorularınızı gönderin ve ekibinizin rezervasyonlarını takip edin.",
     nav: {
@@ -208,7 +208,7 @@ export const platformTr: PlatformDictionary = {
     },
     menu: "Hesap menüsü",
     adminNotice:
-      "mainframe admin hesabıyla giriş yaptınız. Dalgalar müşteri hesaplarından ayırtılır.",
+      "Main Frame admin hesabıyla giriş yaptınız. Dalgalar müşteri hesaplarından ayırtılır.",
     adminLink: "Admin panelini aç",
     overview: {
       hello: "Merhaba {name}",
@@ -236,11 +236,36 @@ export const platformTr: PlatformDictionary = {
       open: "Aç",
       book: "Ayırtın",
       booked: "Ekibiniz ayırttı",
+      includedLeft: "Fiyatınıza dahil kalan sorular: {count}",
+      freeLeft: "Kalan ücretsiz sorular: {count}",
+      extraEach: "Her ek soru: {price}",
+      addQuestions: "Soru ekleyin",
     },
     waves: {
       title: "Dalga ayırtın",
       intro:
         "Bir pazar seçin. Ekibinizin daha önce ayırttığı dalgalar işaretlidir; bunlara kendi sorularınızı ekleyebilirsiniz.",
+    },
+    request: {
+      title: "Dalga talep edin",
+      body: "İhtiyacınız olan pazarda bu ay dalga yok mu? Bir dalga talep edebilirsiniz.",
+      button: "Dalga talep edin",
+      intro:
+        "Hangi pazar ve ay için dalgaya ihtiyacınız olduğunu bize bildirin. Ekibimiz bir dalga planlama olanağını değerlendirip size dönüş yapacak.",
+      market: "Pazar",
+      chooseMarket: "Bir pazar seçin",
+      other: "Başka bir pazar",
+      month: "Ay",
+      note: "Bilmemiz gereken başka bir şey var mı?",
+      noteHint: "Örneğin, kaç soru göndermeyi planladığınız.",
+      noteOther: "Hangi pazar? Lütfen adını buraya yazın.",
+      submit: "Talebi gönder",
+      sent: "Talebiniz gönderildi. Ekibimiz size dönüş yapacak.",
+      yours: "Ekibinizin talepleri",
+      line: "{market}, {month}",
+      by: "Talep eden: {name} · {date}",
+      waiting: "Ekibimizin yanıtı bekleniyor",
+      done: "Yanıtlandı",
     },
     wave: {
       back: "Tüm dalgalar",
@@ -255,7 +280,7 @@ export const platformTr: PlatformDictionary = {
       language: "Soruların dili",
       languageBody:
         "Pazar: {country}. Saha çalışmasının dili: {language}. Lütfen sorularınızı bu dilde gönderin.",
-      notes: "mainframe’den notlar",
+      notes: "Main Frame’den notlar",
       notBookable: "Bu dalga için rezervasyon kapandı.",
     },
     book: {
@@ -278,9 +303,9 @@ export const platformTr: PlatformDictionary = {
       text: "Soru metni ({language})",
       answers: "Yanıt seçenekleri",
       answersHint: "Her satıra bir seçenek yazın. Açık uçlu soru için boş bırakın.",
-      english: "İngilizce versiyon",
-      englishHint:
-        "Ekibimizin soruyu kontrol etmesine yardımcı olur. Saha çalışmasında kullanılmaz.",
+      instructions: "Soru tipi / talimatlar (tek seçimli, çok seçimli vb.)",
+      instructionsHint:
+        "Örneğin: tek seçimli; çok seçimli, en fazla 3 yanıt; açık uçlu; 1 ile 10 arası bir ölçek.",
       languageConfirm: "Soruların şu dilde yazıldığını onaylıyorum: {language}.",
       by: "Ekleyen: {name} · {date}",
       edited: "düzenlendi: {date}",
@@ -329,6 +354,8 @@ export const platformTr: PlatformDictionary = {
       email: "E-posta adresi",
       emailHint: "E-posta adresinizi değiştirmek için lütfen bizimle iletişime geçin.",
       language: "Size gönderdiğimiz e-postaların dili",
+      weekly: "Yaklaşan dalgaları her pazartesi bana e-postayla gönderin",
+      weeklyHint: "Bu ay ve gelecek ay rezervasyona açık dalgalar.",
       save: "Kaydet",
       saved: "Bilgileriniz kaydedildi.",
       company: "Şirket",
@@ -381,7 +408,7 @@ export const platformTr: PlatformDictionary = {
 
   emails: {
     greeting: "Merhaba {name},",
-    signature: "mainframe ekibi",
+    signature: "Main Frame ekibi",
     buttons: {
       existingAccount: "Giriş yapın",
       invite: "Hesabınızı etkinleştirin",
@@ -398,28 +425,28 @@ export const platformTr: PlatformDictionary = {
     requestReceived: {
       subject: "Erişim talebinizi aldık",
       body: [
-        "{company} için mainframe omnibus platformuna erişim talep ettiğiniz için teşekkür ederiz.",
+        "{company} için Main Frame omnibus platformuna erişim talep ettiğiniz için teşekkür ederiz.",
         "Ekibimiz bilgilerinizi inceleyecek ve hesabınız hazır olduğunda size e-posta gönderecek.",
       ],
     },
     existingAccount: {
-      subject: "Zaten bir mainframe hesabınız var",
+      subject: "Zaten bir Main Frame hesabınız var",
       body: [
-        "Bu e-posta adresiyle mainframe omnibus platformuna erişim talep edildi; ancak bu adresin zaten bir hesabı var.",
+        "Bu e-posta adresiyle Main Frame omnibus platformuna erişim talep edildi; ancak bu adresin zaten bir hesabı var.",
         "Buradan giriş yapabilirsiniz: {link}",
         "Şifrenizi unuttuysanız giriş sayfasından yeni bir şifre belirleyebilirsiniz.",
       ],
     },
     invite: {
-      subject: "mainframe hesabınız hazır",
+      subject: "Main Frame hesabınız hazır",
       body: [
-        "mainframe omnibus platformuna erişiminiz tanımlandı.",
+        "Main Frame omnibus platformuna erişiminiz tanımlandı.",
         "Hesabınızı etkinleştirmek için şifrenizi belirleyin: {link}",
         "Bu bağlantı {days} gün geçerlidir ve yalnızca bir kez kullanılabilir.",
       ],
     },
     reset: {
-      subject: "Yeni mainframe şifrenizi belirleyin",
+      subject: "Yeni Main Frame şifrenizi belirleyin",
       body: [
         "Hesabınızın şifresini sıfırlamak için bir talep aldık.",
         "Yeni bir şifre belirleyin: {link}",
@@ -427,9 +454,9 @@ export const platformTr: PlatformDictionary = {
       ],
     },
     declined: {
-      subject: "mainframe erişim talebiniz",
+      subject: "Main Frame erişim talebiniz",
       body: [
-        "mainframe omnibus platformuna gösterdiğiniz ilgi için teşekkür ederiz.",
+        "Main Frame omnibus platformuna gösterdiğiniz ilgi için teşekkür ederiz.",
         "Şu anda {company} için bir hesap oluşturamıyoruz.",
       ],
     },
@@ -444,20 +471,20 @@ export const platformTr: PlatformDictionary = {
     meetingReceived: {
       subject: "Toplantı talebinizi aldık",
       body: [
-        "mainframe ekibiyle görüşme talebiniz için teşekkür ederiz.",
+        "Main Frame ekibiyle görüşme talebiniz için teşekkür ederiz.",
         "Size uygun bir zamanı belirlemek için e-postayla dönüş yapacağız.",
       ],
     },
     meetingBooked: {
-      subject: "mainframe ile toplantınız: {when}",
+      subject: "Main Frame ile toplantınız: {when}",
       body: [
-        "mainframe ekibiyle toplantınız ayırtıldı: {when}.",
+        "Main Frame ekibiyle toplantınız ayırtıldı: {when}.",
         "{how}",
         "Başka bir zaman isterseniz bu e-postayı yanıtlamanız yeterli.",
       ],
     },
     meetingCancelled: {
-      subject: "mainframe ile toplantınız iptal edildi",
+      subject: "Main Frame ile toplantınız iptal edildi",
       body: [
         "Maalesef toplantınızı iptal etmek zorunda kaldık: {when}.",
         "Yeni bir zaman seçin: {link}",
@@ -467,13 +494,26 @@ export const platformTr: PlatformDictionary = {
       subject: "{actor} bir dalga ayırttı: {country}, {month}",
       body: [
         "Ekip arkadaşınız {actor}, ekibiniz için bir omnibus dalgası ayırttı. Pazar: {country}.",
+        "Sorular: {count}\nEkip toplamı: {price} (KDV hariç)",
         "Soruları görebilir ve {date} tarihine kadar kendi sorularınızı ekleyebilirsiniz: {link}",
       ],
+    },
+    weekly: {
+      subject: "Rezervasyona açık omnibus dalgaları: {months}",
+      body: [
+        "Bu ay ve gelecek ay rezervasyona açık omnibus dalgaları aşağıdadır.",
+        "{waves}",
+        "Dalga ayırtın: {link}",
+        "İhtiyacınız olan pazar listede yok mu? O pazar için bizden bir dalga talep edebilirsiniz.",
+        "Dalga talep edin: {requestLink}",
+        "Bu e-postayı her pazartesi alırsınız. Portalınızdaki Hesap sayfasından bu e-postaları kapatabilirsiniz.",
+      ],
+      none: "Bu ay ve gelecek ay için henüz rezervasyona açık dalga yok.",
     },
     cancelledByTeam: {
       subject: "Rezervasyon iptal edildi: {country}, {month}",
       body: [
-        "mainframe ekibi, ekibinizin omnibus dalgası rezervasyonunu iptal etti. Pazar: {country}. Bu rezervasyondaki sorular geri çekildi.",
+        "Main Frame ekibi, ekibinizin omnibus dalgası rezervasyonunu iptal etti. Pazar: {country}. Bu rezervasyondaki sorular geri çekildi.",
         "{note}",
         "Dalgayı portalınızda görün: {link}",
         "Sorularınız için bu e-postayı yanıtlamanız yeterli.",

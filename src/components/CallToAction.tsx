@@ -1,4 +1,6 @@
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import ForAccount from "./ForAccount";
+import type { SignedInLinks } from "./Hero";
 import { ArrowRight } from "./Icons";
 import Reveal from "./Reveal";
 
@@ -6,13 +8,22 @@ export default function CallToAction({
   t,
   registerHref,
   meetingHref,
+  signedIn,
 }: {
   t: Dictionary["cta"];
   /** the registration page in this language */
   registerHref: string;
   /** the "Book a meeting" page in this language */
   meetingHref: string;
+  /** for someone logged in: "Book a wave" (or the admin dashboard) instead of "Request access" */
+  signedIn: SignedInLinks;
 }) {
+  const button = (label: string, href: string) => (
+    <a href={href} className="btn btn-ink h-[58px] px-8 text-[16.5px]">
+      {label}
+      <ArrowRight size={18} />
+    </a>
+  );
   return (
     <section id="cta" className="relative bg-paper">
       <div className="relative isolate overflow-hidden rounded-t-[36px] bg-sun sm:rounded-t-[44px]">
@@ -63,16 +74,18 @@ export default function CallToAction({
               {t.title}
             </h2>
             <p className="mt-4 max-w-[520px] text-[18.5px] leading-[1.5] text-[#2b2700]">
-              {t.body}
+              <ForAccount guest={t.body} client={t.bodyClient} />
             </p>
           </Reveal>
 
-          {/* requesting access comes first: it is how a client starts */}
+          {/* requesting access comes first: it is how a client starts; once
+              logged in, booking a wave takes its place */}
           <Reveal delay={0.12} className="flex flex-wrap gap-4 lg:gap-6">
-            <a href={registerHref} className="btn btn-ink h-[58px] px-8 text-[16.5px]">
-              {t.access}
-              <ArrowRight size={18} />
-            </a>
+            <ForAccount
+              guest={button(t.access, registerHref)}
+              client={button(t.book, signedIn.book.href)}
+              admin={button(signedIn.admin.label, signedIn.admin.href)}
+            />
             <a href={meetingHref} className="btn btn-outline-ink h-[58px] px-8 text-[16.5px]">
               {t.meeting}
             </a>

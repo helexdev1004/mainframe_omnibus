@@ -86,7 +86,7 @@ export default function AdminApp() {
     try {
       const data = await api<AdminDashboard>("GET /admin/dashboard");
       setCounts({
-        requests: data.stats.pendingRequests,
+        requests: data.stats.pendingRequests + data.stats.pendingWaveRequests,
         meetings: data.stats.pendingMeetings,
         unread: data.unread,
       });
@@ -130,7 +130,7 @@ export default function AdminApp() {
   } else if (!admin) {
     body = (
       <Note>
-        <p>This page is for the mainframe team. Your bookings are in the client portal.</p>
+        <p>This page is for the Main Frame team. Your bookings are in the client portal.</p>
         <a href={`${BASE_PATH}/portal/`} className="pf-link mt-2">
           Open the client portal
           <ArrowRight size={15} />
@@ -145,7 +145,7 @@ export default function AdminApp() {
   return (
     <AppShell
       homeHref={`${BASE_PATH}/`}
-      homeLabel="mainframe — home"
+      homeLabel="Main Frame — home"
       badge="Admin"
       tabs={
         admin
