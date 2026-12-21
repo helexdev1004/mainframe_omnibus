@@ -46,7 +46,17 @@ const KIND_ICON: Record<AdminNotification["kind"], IconType> = {
   "booking.cancelled": Close,
   "user.activated": UserCheck,
   "waveRequest.new": Globe,
+  "waveRequest.withdrawn": Close,
 };
+
+/** A wave request's market and start, in bold: "Canada, from 1 February 2027". */
+const requestedWave = (detail: Record<string, string>) => (
+  <strong className="pf-feed-wave">
+    {detail.market !== "other" && <Flag code={detail.market} size={15} />}
+    {detail.market === "other" ? "another market" : marketName(detail.market)},{" "}
+    {detail.startDate ? `from ${longDate(detail.startDate, "en")}` : monthYear(`${detail.month}-01`, "en")}
+  </strong>
+);
 
 /** What a notification says (names in bold), a line under it, and where it leads. */
 function describe(item: AdminNotification): { body: React.ReactNode; meta?: string; target: Target } {
@@ -149,15 +159,20 @@ function describe(item: AdminNotification): { body: React.ReactNode; meta?: stri
       return {
         body: (
           <>
-            <strong>{detail.by}</strong> requested a wave in{" "}
-            <strong className="pf-feed-wave">
-              {detail.market !== "other" && <Flag code={detail.market} size={15} />}
-              {detail.market === "other" ? "another market" : marketName(detail.market)},{" "}
-              {detail.startDate ? `from ${longDate(detail.startDate, "en")}` : monthYear(`${detail.month}-01`, "en")}
-            </strong>
+            <strong>{detail.by}</strong> requested a wave in {requestedWave(detail)}
           </>
         ),
         meta: detail.note ? `${detail.group} · “${detail.note.slice(0, 80)}”` : detail.group,
+        target: { tab: "requests" },
+      };
+    case "waveRequest.withdrawn":
+      return {
+        body: (
+          <>
+            <strong>{detail.by}</strong> withdrew their request for a wave in {requestedWave(detail)}
+          </>
+        ),
+        meta: `${detail.group} · no answer needed`,
         target: { tab: "requests" },
       };
   }

@@ -282,6 +282,14 @@ export const platformFr: PlatformDictionary = {
       done: "Réponse envoyée",
       start: "Début souhaité : {date}",
       quote: "{price} pour les {count} premières questions, puis {extra} par question (HT)",
+      withdrawn: "Retirée",
+      reply: "Réponse de notre équipe",
+      withdraw: "Retirer",
+      withdrawTitle: "Retirer cette demande ?",
+      withdrawBody: "Notre équipe verra que vous n’avez plus besoin de cette vague. Vous pouvez envoyer une nouvelle demande à tout moment.",
+      withdrawConfirm: "Retirer la demande",
+      keep: "La conserver",
+      withdrawnToast: "Demande retirée.",
     },
     wave: {
       back: "Toutes les vagues",
@@ -411,6 +419,7 @@ export const platformFr: PlatformDictionary = {
     maxQuestions: "Votre équipe a atteint le nombre maximal de questions pour cette vague.",
     lastQuestion: "Une réservation doit comporter au moins une question. Annulez plutôt la réservation.",
     notYours: "Seule la personne qui a ajouté une question peut la modifier.",
+    handled: "Notre équipe a déjà répondu à cette demande. Rechargez la page pour voir la réponse.",
     passwordWrong: "Le mot de passe actuel est incorrect.",
     field: {
       required: "Ce champ est obligatoire.",

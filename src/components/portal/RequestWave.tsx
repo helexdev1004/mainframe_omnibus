@@ -18,7 +18,8 @@ import type { ViewProps } from "./copy";
 /* their choice, at the standard price the form shows. The request     */
 /* waits for the team's approval, on "Book a wave" and the dashboard.  */
 /* ?request=1 (the homepage's link, the weekly email's button) opens   */
-/* the form at once.                                                   */
+/* the form at once. While it waits, the one who asked can withdraw    */
+/* it; once answered, the team's message shows with it.                */
 /* ------------------------------------------------------------------ */
 
 /** The market is not in the list: the note names it (as in core/waveRequests.ts). */
@@ -29,8 +30,11 @@ type Terms = PortalOverview["requestTerms"];
 type Props = Pick<ViewProps, "t" | "locale" | "names" | "toast" | "route"> & {
   terms: Terms;
   requests: WaveRequest[];
+  /** who is logged in: they can withdraw the requests they made */
+  userId: string;
   /** open the form straight away */
   startOpen: boolean;
+  /** the team's requests after one was sent or withdrawn */
   onSent: (requests: WaveRequest[]) => void;
 };
 
@@ -43,7 +47,7 @@ export function requestName(request: WaveRequest, names: Record<string, string>,
     : fill(copy.line, { market, month: monthYear(`${request.month}-01`, locale) });
 }
 
-/** Where a request stands: waiting for approval, approved, not scheduled (or, before outcomes, answered). */
+/** Where a request stands: waiting for approval, approved, not scheduled, withdrawn (or, before outcomes, answered). */
 export function RequestStatus({ request, t }: { request: WaveRequest; t: ViewProps["t"] }) {
   const copy = t.portal.request;
   const [label, tone] =
@@ -53,7 +57,9 @@ export function RequestStatus({ request, t }: { request: WaveRequest; t: ViewPro
         ? [copy.approved, "good"]
         : request.outcome === "declined"
           ? [copy.declined, "soft"]
-          : [copy.done, "soft"];
+          : request.outcome === "withdrawn"
+            ? [copy.withdrawn, "soft"]
+            : [copy.done, "soft"];
   return (
     <span className="pf-chip" data-tone={tone}>
       {request.status === "new" && <span className="pf-dot" />}
@@ -207,20 +213,102 @@ function RequestForm({
   );
 }
 
-/** The team's requests as cards, on the dashboard: where each stands, its price, and the wave once approved. */
+type WithdrawProps = Pick<ViewProps, "names" | "locale" | "t" | "toast"> & {
+  request: WaveRequest;
+  onDone: (requests: WaveRequest[]) => void;
+};
+
+/**
+ * "Withdraw": a request still waiting, for the one who made it. It asks
+ * first; the team then sees the request withdrawn.
+ */
+function Withdraw({ request, names, locale, t, toast, onDone }: WithdrawProps) {
+  const copy = t.portal.request;
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const confirm = async () => {
+    setBusy(true);
+    setFailure(null);
+    try {
+      const result = await api<{ waveRequests: WaveRequest[] }>("POST /portal/wave-requests/withdraw", { id: request.id });
+      setOpen(false);
+      onDone(result.waveRequests);
+      toast(copy.withdrawnToast);
+    } catch (error) {
+      setFailure(problemText(t.errors, error));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <button type="button" className="pf-text-btn pf-text-danger" onClick={() => setOpen(true)}>
+        {copy.withdraw}
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title={copy.withdrawTitle} closeLabel={t.common.close}>
+        <p className="pf-muted">
+          <strong className="text-[#141414]">{requestName(request, names, locale, t)}</strong>
+          <br />
+          {copy.withdrawBody}
+        </p>
+        {failure && (
+          <p role="alert" className="field-error mt-4">
+            <Alert size={16} strokeWidth={2.2} />
+            <span>{failure}</span>
+          </p>
+        )}
+        <div className="pf-dialog-actions">
+          <button type="button" className="btn pf-btn-danger pf-btn" disabled={busy} onClick={confirm}>
+            {busy && <span className="pf-spinner" />}
+            {copy.withdrawConfirm}
+          </button>
+          <button type="button" className="btn pf-btn-plain pf-btn" onClick={() => setOpen(false)}>
+            {copy.keep}
+          </button>
+        </div>
+      </Dialog>
+    </>
+  );
+}
+
+/** The team's message with its answer to a request. */
+function Answer({ request, t }: { request: WaveRequest; t: ViewProps["t"] }) {
+  if (!request.answer) return null;
+  return (
+    <div className="pf-request-answer">
+      <p className="pf-label">{t.portal.request.reply}</p>
+      <p className="pf-small whitespace-pre-line">{request.answer}</p>
+    </div>
+  );
+}
+
+/**
+ * The team's requests as cards, on the dashboard: where each stands, its
+ * price, the team's answer, and the wave once approved.
+ */
 export function RequestCards({
   requests,
   names,
   locale,
   t,
   route,
-}: Pick<ViewProps, "names" | "locale" | "t" | "route"> & { requests: WaveRequest[] }) {
+  toast,
+  userId,
+  onChange,
+}: Pick<ViewProps, "names" | "locale" | "t" | "route" | "toast"> & {
+  requests: WaveRequest[];
+  userId: string;
+  onChange: (requests: WaveRequest[]) => void;
+}) {
   const copy = t.portal.request;
   const [before, after = ""] = copy.start.split("{date}");
   return (
     <div className="pf-grid pf-grid-2">
       {requests.map((request) => {
         const other = request.market === OTHER;
+        const canWithdraw = request.status === "new" && request.by.id === userId;
         return (
           <article key={request.id} className="pf-card pf-request-card flex flex-col gap-3">
             <div className="flex flex-wrap items-start gap-x-3.5 gap-y-2">
@@ -247,7 +335,7 @@ export function RequestCards({
               </span>
             </div>
             {other && request.note && <p className="pf-small whitespace-pre-line">{request.note}</p>}
-            {request.quote && (
+            {request.quote && request.outcome !== "withdrawn" && (
               <p className="pf-small font-semibold">
                 {fill(copy.quote, {
                   price: money(request.quote.basePriceCents, locale),
@@ -256,6 +344,7 @@ export function RequestCards({
                 })}
               </p>
             )}
+            <Answer request={request} t={t} />
             <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
               <p className="pf-small pf-muted">
                 {fill(copy.by, { name: request.by.name, date: longDate(request.createdAt.slice(0, 10), locale) })}
@@ -266,6 +355,11 @@ export function RequestCards({
                   <ArrowRight size={15} />
                 </a>
               )}
+              {canWithdraw && (
+                <span className="ml-auto">
+                  <Withdraw request={request} names={names} locale={locale} t={t} toast={toast} onDone={onChange} />
+                </span>
+              )}
             </div>
           </article>
         );
@@ -274,7 +368,7 @@ export function RequestCards({
   );
 }
 
-export default function RequestWave({ t, locale, names, toast, route, terms, requests, startOpen, onSent }: Props) {
+export default function RequestWave({ t, locale, names, toast, route, terms, requests, userId, startOpen, onSent }: Props) {
   const id = useId();
   const copy = t.portal.request;
   const [open, setOpen] = useState(startOpen);
@@ -313,6 +407,16 @@ export default function RequestWave({ t, locale, names, toast, route, terms, req
                     {t.portal.card.book}
                     <ArrowRight size={13} />
                   </a>
+                )}
+                {request.status === "new" && request.by.id === userId && (
+                  <Withdraw request={request} names={names} locale={locale} t={t} toast={toast} onDone={onSent} />
+                )}
+                {request.answer && (
+                  <span className="pf-small basis-full whitespace-pre-line">
+                    <strong>{copy.reply}</strong>
+                    {"\n"}
+                    {request.answer}
+                  </span>
                 )}
               </li>
             ))}

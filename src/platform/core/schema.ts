@@ -214,8 +214,11 @@ const TABLES = [
     base_price_cents integer,
     included_questions integer,
     extra_price_cents integer,
+    -- approved, declined, or withdrawn by the client who asked
     outcome text not null default '',
-    wave_id text
+    wave_id text,
+    -- the team's message with its answer, also shown on the client's dashboard
+    answer text not null default ''
   )`,
 
   `create table if not exists rate_limits (
@@ -261,6 +264,8 @@ export async function migrate(sql: Sql) {
     ["extra_price_cents", "integer"],
     ["outcome", "text not null default ''"],
     ["wave_id", "text"],
+    // December 21, 2026: the team's answer is kept, for the client's dashboard
+    ["answer", "text not null default ''"],
   ]) {
     if (!requestColumns.some((column) => column.name === name)) {
       await sql.run(`alter table wave_requests add column ${name} ${type}`);

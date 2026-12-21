@@ -281,6 +281,14 @@ export const platformIt: PlatformDictionary = {
       done: "Risposta inviata",
       start: "Inizio richiesto: {date}",
       quote: "{price} per le prime {count} domande, poi {extra} ciascuna (IVA esclusa)",
+      withdrawn: "Ritirata",
+      reply: "Risposta del nostro team",
+      withdraw: "Ritira",
+      withdrawTitle: "Ritirare questa richiesta?",
+      withdrawBody: "Il nostro team vedrà che questa rilevazione non ti serve più. Puoi inviare una nuova richiesta in qualsiasi momento.",
+      withdrawConfirm: "Ritira la richiesta",
+      keep: "Mantienila",
+      withdrawnToast: "Richiesta ritirata.",
     },
     wave: {
       back: "Tutte le rilevazioni",
@@ -410,6 +418,7 @@ export const platformIt: PlatformDictionary = {
     lastQuestion:
       "Una prenotazione deve avere almeno una domanda. In alternativa, annulla la prenotazione.",
     notYours: "Solo chi ha aggiunto una domanda può modificarla.",
+    handled: "Il nostro team ha già risposto a questa richiesta. Ricarica la pagina per vedere la risposta.",
     passwordWrong: "La password attuale non è corretta.",
     field: {
       required: "Questo campo è obbligatorio.",

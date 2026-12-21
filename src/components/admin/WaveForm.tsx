@@ -406,7 +406,7 @@ export default function WaveForm({
               id={`${id}-message`}
               label="Message"
               optional="optional"
-              hint="Added to the email as you write it. The rest of the email is in the client's language."
+              hint="Added to the email as you write it, and shown with the request on the client's dashboard. The rest of the email is in the client's language."
               rows={3}
               maxLength={1000}
               value={note}

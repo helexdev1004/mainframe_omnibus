@@ -22,7 +22,7 @@ import { isFromCal } from "../src/platform/server/cal";
 import { handle } from "../src/platform/core/router";
 import { migrate } from "../src/platform/core/schema";
 import { weeklyDue } from "../src/platform/core/weekly";
-import { digestSlot } from "../src/platform/core/teamDigest";
+import { digestSlot, notificationLine } from "../src/platform/core/teamDigest";
 import { addWorkingDays } from "../src/platform/core/dates";
 import { DEMO_PASSWORD, demoSchedule, ensureSettings, extendDemoSchedule, seedDemo } from "../src/platform/core/seed";
 import type { Sql } from "../src/platform/core/sql";
@@ -262,7 +262,7 @@ describe("a database made before the designed emails", () => {
     assert.deepEqual(await sql.all(`select weekly_email from users`), [{ weekly_email: 1 }]);
   });
 
-  test("wave requests gain a start date, a price and an outcome; earlier ones keep their month", async () => {
+  test("wave requests gain a start date, a price, an outcome and an answer; earlier ones keep their month", async () => {
     const sql = sqlJs(new (await initSqlJs()).Database());
     await sql.run(`create table wave_requests (
       id text primary key, group_id text not null, user_id text not null, market text not null,
@@ -276,8 +276,28 @@ describe("a database made before the designed emails", () => {
     await migrate(sql);
     await migrate(sql);
     assert.deepEqual(
-      await sql.all(`select month, start_date, base_price_cents, outcome, wave_id from wave_requests`),
-      [{ month: "2027-03", start_date: null, base_price_cents: null, outcome: "", wave_id: null }],
+      await sql.all(`select month, start_date, base_price_cents, outcome, wave_id, answer from wave_requests`),
+      [{ month: "2027-03", start_date: null, base_price_cents: null, outcome: "", wave_id: null, answer: "" }],
+    );
+  });
+
+  test("a database from December 18 gains the answer column and keeps its requests", async () => {
+    const sql = sqlJs(new (await initSqlJs()).Database());
+    // the table as it was live on December 18-21, 2026
+    await sql.run(`create table wave_requests (
+      id text primary key, group_id text not null, user_id text not null, market text not null,
+      month text not null, note text not null default '', status text not null check (status in ('new', 'done')),
+      created_at text not null, handled_at text, handled_by text, start_date text, base_price_cents integer,
+      included_questions integer, extra_price_cents integer, outcome text not null default '', wave_id text
+    )`);
+    await sql.run(
+      `insert into wave_requests (id, group_id, user_id, market, month, status, created_at, start_date, base_price_cents, outcome)
+       values ('r', 'g', 'u', 'es', '2027-01', 'done', '2026-12-18', '2027-01-21', 47000, 'declined')`,
+    );
+    await migrate(sql);
+    assert.deepEqual(
+      await sql.all(`select start_date, base_price_cents, outcome, answer from wave_requests`),
+      [{ start_date: "2027-01-21", base_price_cents: 47000, outcome: "declined", answer: "" }],
     );
   });
 });
@@ -1345,6 +1365,96 @@ for (const [name, open] of Object.entries(databases)) {
       assert.deepEqual([find(canada.id).outcome, find(canada.id).wave], ["declined", null]);
       assert.deepEqual(find(japan.id).wave, { id: created.ids[0], fieldworkStart: "2027-01-11" });
       assert.deepEqual(find(japan.id).quote, { basePriceCents: 47_000, includedQuestions: 3, extraPriceCents: 9_500 });
+      // …and the team's message, as the email had it (December 21)
+      assert.deepEqual(
+        [find(withWave.id).answer, find(canada.id).answer, find(japan.id).answer],
+        ["", "We plan a wave in Canada for May.", "See you in January."],
+      );
+      const adminView = (await call<AdminRequests>(admin, "GET /admin/requests")).data.waveRequests;
+      assert.equal(adminView.find((request) => request.id === canada.id)?.answer, "We plan a wave in Canada for May.");
+      // reopened, the answer goes with the outcome
+      await call(admin, "POST /admin/wave-requests/done", { id: canada.id, done: false });
+      const again = (await call<PortalOverview>(anna, "GET /portal/overview")).data.waveRequests.find((request) => request.id === canada.id)!;
+      assert.deepEqual([again.status, again.outcome, again.answer], ["new", null, ""]);
+      await call(admin, "POST /admin/wave-requests/done", { id: canada.id, outcome: "declined" });
+    });
+
+    test("the client who asked can withdraw a request while it waits; the team sees it withdrawn", async () => {
+      await everyone();
+      type Requests = { waveRequests: PortalOverview["waveRequests"] };
+      const ask = async (market: string) =>
+        (await call<Requests>(anna, "POST /portal/wave-requests", { market, startDate: "2027-04-01" })).data.waveRequests.find(
+          (request) => request.market === market && request.status === "new",
+        )!;
+      const mexico = await ask("mx");
+      const notices = () =>
+        sql.all<{ kind: string; read_at: string | null; detail: string }>(
+          `select kind, read_at, detail from notifications where kind like 'waveRequest.%' and detail like ? order by rowid`,
+          [`%"requestId":"${mexico.id}"%`],
+        );
+      assert.deepEqual((await notices()).map((item) => item.kind), ["waveRequest.new"]);
+
+      // only she can: her colleague sees it but cannot; another company does not see it; nor can an admin here
+      const marcNow = await signIn("marc.dubois@northwind-foods.de", "yet-another-one");
+      assert.ok((await call<PortalOverview>(marcNow, "GET /portal/overview")).data.waveRequests.some((request) => request.id === mexico.id));
+      await fails("forbidden", call(marcNow, "POST /portal/wave-requests/withdraw", { id: mexico.id }));
+      await fails("notFound", call(sofia, "POST /portal/wave-requests/withdraw", { id: mexico.id }));
+      await fails("forbidden", call(admin, "POST /portal/wave-requests/withdraw", { id: mexico.id }));
+      await fails("notFound", call(anna, "POST /portal/wave-requests/withdraw", { id: "nothing" }));
+
+      const { data } = await call<Requests>(anna, "POST /portal/wave-requests/withdraw", { id: mexico.id });
+      const withdrawn = data.waveRequests.find((request) => request.id === mexico.id)!;
+      assert.deepEqual([withdrawn.status, withdrawn.outcome, withdrawn.answer], ["done", "withdrawn", ""]);
+      // a second click: nothing more to withdraw
+      await fails("handled", call(anna, "POST /portal/wave-requests/withdraw", { id: mexico.id }));
+
+      // the team: the request's notification is read, a new one says it was withdrawn (in the hourly email too)
+      const [asked, gone] = await notices();
+      assert.deepEqual([asked.kind, asked.read_at !== null, gone.kind, gone.read_at], ["waveRequest.new", true, "waveRequest.withdrawn", null]);
+      assert.equal(
+        notificationLine("waveRequest.withdrawn", JSON.parse(gone.detail)),
+        "Wave request withdrawn: Anna Keller (Northwind Foods) no longer needs the wave in Mexico, from 1 April 2027",
+      );
+      // (in these tests the team is emailed straight away)
+      const told = await sql.all<{ subject: string; body: string }>(
+        `select subject, body from emails where kind = 'team.waveRequestWithdrawn' order by rowid desc limit 1`,
+      );
+      assert.equal(told[0]?.subject, "Wave request withdrawn: Northwind Foods, Mexico, from 1 April 2027");
+      assert.match(told[0].body, /Anna Keller \(Northwind Foods, anna\.keller@northwind-foods\.de\) withdrew their request/);
+      const { data: requests } = await call<AdminRequests>(admin, "GET /admin/requests");
+      const listed = requests.waveRequests.find((request) => request.id === mexico.id)!;
+      assert.deepEqual([listed.status, listed.outcome, listed.handledBy], ["done", "withdrawn", "Anna Keller"]);
+      assert.equal((await call<AdminDashboard>(admin, "GET /admin/dashboard")).data.notifications[0].kind, "waveRequest.withdrawn");
+
+      // she no longer wants it: it is not reopened, approved or answered
+      await call(admin, "POST /admin/wave-requests/done", { id: mexico.id, done: false });
+      await call(admin, "POST /admin/wave-requests/done", { id: mexico.id, outcome: "declined", email: true, note: "No." });
+      const wave = {
+        type: "standard",
+        questionsDue: "2027-03-22",
+        fieldworkStart: "2027-04-01",
+        fieldworkEnd: "2027-04-10",
+        deliveryDate: "2027-04-17",
+        sampleSize: 1000,
+        basePriceCents: 47_000,
+        includedQuestions: 3,
+        extraPriceCents: 9_500,
+        maxQuestions: null,
+        notes: "",
+      };
+      await fails("handled", call(admin, "POST /admin/wave-requests/approve", { requestId: mexico.id, ...wave }));
+      const still = (await call<PortalOverview>(anna, "GET /portal/overview")).data.waveRequests.find((request) => request.id === mexico.id)!;
+      assert.deepEqual([still.status, still.outcome, still.answer], ["done", "withdrawn", ""]);
+      assert.equal((await sql.all(`select id from emails where kind = 'waveRequestDone' and body like '%Mexico%'`)).length, 0);
+
+      // once the team has answered, it is no longer hers to withdraw
+      const peru = await ask("pe");
+      await call(admin, "POST /admin/wave-requests/done", { id: peru.id, outcome: "declined" });
+      await fails("handled", call(anna, "POST /portal/wave-requests/withdraw", { id: peru.id }));
+
+      // deleting a withdrawn request deletes both its notifications
+      await call(admin, "POST /admin/wave-requests/delete", { id: mexico.id });
+      assert.deepEqual(await notices(), []);
     });
 
     test("the weekly email: Mondays at 10:00 in Brussels, once, to clients who have not turned it off", async () => {

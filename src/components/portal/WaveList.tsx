@@ -61,6 +61,7 @@ export default function WaveList(props: ViewProps) {
         route={route}
         terms={data.requestTerms}
         requests={data.waveRequests}
+        userId={data.user.id}
         startOpen={route.get("request") === "1"}
         onSent={(waveRequests) => state.setData({ ...data, waveRequests })}
       />

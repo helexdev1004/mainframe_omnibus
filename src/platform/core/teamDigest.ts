@@ -104,14 +104,18 @@ export function notificationLine(kind: NotificationKind, detail: Record<string, 
       return `Booking cancelled: ${who} cancelled the booking of ${wave}`;
     case "user.activated":
       return `Account activated: ${detail.name}`;
-    case "waveRequest.new": {
-      const market = detail.market === "other" ? "another market" : marketName(detail.market);
-      const start = detail.startDate
-        ? `from ${longDate(detail.startDate, "en")}`
-        : monthYear(`${detail.month}-01`, "en");
-      return `Wave request: ${who} would like a wave in ${market}, ${start}`;
-    }
+    case "waveRequest.new":
+      return `Wave request: ${who} would like a wave in ${requested(detail)}`;
+    case "waveRequest.withdrawn":
+      return `Wave request withdrawn: ${who} no longer needs the wave in ${requested(detail)}`;
   }
+}
+
+/** "Canada, from 1 February 2027": a wave request's market and start. */
+function requested(detail: Record<string, string>) {
+  const market = detail.market === "other" ? "another market" : marketName(detail.market);
+  const start = detail.startDate ? `from ${longDate(detail.startDate, "en")}` : monthYear(`${detail.month}-01`, "en");
+  return `${market}, ${start}`;
 }
 
 const line = (row: Row, now: Date) =>

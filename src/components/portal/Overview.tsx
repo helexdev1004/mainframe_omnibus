@@ -92,7 +92,7 @@ function BookingCard({
 
 /** The portal's first view: the team's bookings, waves open for booking, the team. */
 export default function Overview(props: ViewProps) {
-  const { locale, t, names, route } = props;
+  const { locale, t, names, route, toast } = props;
   const state = useLoad<PortalOverview>("GET /portal/overview");
 
   if (!state.data) {
@@ -188,7 +188,16 @@ export default function Overview(props: ViewProps) {
                 </a>
               </div>
               <p className="pf-small pf-muted -mt-1 mb-4">{copy.requestsHint}</p>
-              <RequestCards requests={waveRequests} names={names} locale={locale} t={t} route={route} />
+              <RequestCards
+                requests={waveRequests}
+                names={names}
+                locale={locale}
+                t={t}
+                route={route}
+                toast={toast}
+                userId={user.id}
+                onChange={(next) => state.setData({ ...state.data!, waveRequests: next })}
+              />
             </section>
           )}
 

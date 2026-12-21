@@ -28,7 +28,9 @@ import { notify } from "./waves";
 // and shows so on the client's dashboard. The team approves it by scheduling
 // the wave (the other dates, fieldwork and delivery, are the team's to set),
 // or with a wave already open in that market; or declines it. The client can
-// be emailed the answer: the team's message, and a link to the wave.
+// be emailed the answer: the team's message, and a link to the wave. The
+// message is kept, and shown with the request on the client's dashboard.
+// While it waits, the client who asked can withdraw it (December 21).
 
 /** How far ahead a wave can be requested, in months after this one. */
 export const MONTHS_AHEAD = 12;
@@ -55,6 +57,7 @@ type Row = {
   extra_price_cents: number | null;
   outcome: string;
   wave_id: string | null;
+  answer: string;
   wave_start: string | null;
   first_name: string;
   last_name: string;
@@ -82,7 +85,11 @@ const toRequest = (row: Row): WaveRequest => ({
   startDate: row.start_date,
   note: row.note,
   status: row.status,
-  outcome: row.status === "done" && (row.outcome === "approved" || row.outcome === "declined") ? row.outcome : null,
+  outcome:
+    row.status === "done" && (row.outcome === "approved" || row.outcome === "declined" || row.outcome === "withdrawn")
+      ? row.outcome
+      : null,
+  answer: row.status === "done" ? (row.answer ?? "") : "",
   quote:
     row.base_price_cents === null
       ? null
@@ -212,6 +219,45 @@ export async function requestWave(ctx: Ctx, input: Input): Promise<{ waveRequest
   return { waveRequests: await teamWaveRequests(ctx.sql, user.group_id, ctx.now) };
 }
 
+/**
+ * The client who asked withdraws a request still waiting for the team:
+ * { id }. Only they can, as only the one who adds a question can change it;
+ * their colleagues see it but cannot. It stays on the team's list, as
+ * withdrawn. Its notification is marked read and a new one says it was
+ * withdrawn: the team may have seen it already, in the hourly email.
+ */
+export async function withdrawWaveRequest(ctx: Ctx, input: Input): Promise<{ waveRequests: WaveRequest[] }> {
+  const user = await requireClient(ctx);
+  await ctx.sql.tx(async (sql) => {
+    const row = await findRow(sql, input.id);
+    if (row.group_id !== user.group_id) throw notFound();
+    if (row.user_id !== user.id) throw new ApiError(403, "forbidden");
+    const changed = await sql.run(
+      `update wave_requests set status = 'done', outcome = 'withdrawn', handled_at = ?, handled_by = ?
+        where id = ? and status = 'new'`,
+      [ctx.now.toISOString(), user.id, row.id],
+    );
+    // the team answered it first
+    if (!changed) throw new ApiError(409, "handled");
+    await resolveNotification(sql, ctx, row.id);
+    const where = row.market === OTHER_MARKET ? "another market" : marketName(row.market);
+    const start = row.start_date ? `from ${longDate(row.start_date, "en")}` : monthYear(`${row.month}-01`, "en");
+    await notify(sql, ctx, "waveRequest.withdrawn", {
+      requestId: row.id,
+      market: row.market,
+      month: row.month,
+      startDate: row.start_date ?? "",
+      group: row.group_name,
+      by: fullName(user),
+    });
+    await mailTeam(sql, ctx, "team.waveRequestWithdrawn", `Wave request withdrawn: ${row.group_name}, ${where}, ${start}`, [
+      `${fullName(user)} (${row.group_name}, ${user.email}) withdrew their request for an omnibus wave in ${where}, ${start}. It no longer needs an answer.`,
+      `See the requests: ${ctx.siteUrl}/admin/?tab=requests`,
+    ]);
+  });
+  return { waveRequests: await teamWaveRequests(ctx.sql, user.group_id, ctx.now) };
+}
+
 /** "Spain, from 21 January 2027" (or, for a request made before start dates, "Spain, March 2027"). */
 export function requestLine(
   request: { market: string; month: string; startDate: string | null },
@@ -284,9 +330,9 @@ export async function approveWith(
 ) {
   const row = await findRow(sql, requestId);
   const changed = await sql.run(
-    `update wave_requests set status = 'done', outcome = 'approved', wave_id = ?, handled_at = ?, handled_by = ?
+    `update wave_requests set status = 'done', outcome = 'approved', wave_id = ?, answer = ?, handled_at = ?, handled_by = ?
       where id = ? and status = 'new'`,
-    [wave.id, ctx.now.toISOString(), adminId, row.id],
+    [wave.id, note, ctx.now.toISOString(), adminId, row.id],
   );
   // (a second click, or a colleague first: the client is not emailed twice)
   if (!changed) throw new ApiError(409, "handled");
@@ -312,9 +358,10 @@ export async function markWaveRequest(ctx: Ctx, input: Input) {
   await ctx.sql.tx(async (sql) => {
     const row = await findRow(sql, input.id);
     if (!done) {
+      // (a request its client withdrew stays withdrawn: they no longer want it)
       await sql.run(
-        `update wave_requests set status = 'new', outcome = '', wave_id = null, handled_at = null, handled_by = null
-          where id = ? and status = 'done'`,
+        `update wave_requests set status = 'new', outcome = '', wave_id = null, answer = '', handled_at = null, handled_by = null
+          where id = ? and status = 'done' and outcome <> 'withdrawn'`,
         [row.id],
       );
       return;
@@ -334,9 +381,9 @@ export async function markWaveRequest(ctx: Ctx, input: Input) {
       return;
     }
     const changed = await sql.run(
-      `update wave_requests set status = 'done', outcome = 'declined', wave_id = null, handled_at = ?, handled_by = ?
+      `update wave_requests set status = 'done', outcome = 'declined', wave_id = null, answer = ?, handled_at = ?, handled_by = ?
         where id = ? and status = 'new'`,
-      [ctx.now.toISOString(), admin.id, row.id],
+      [note, ctx.now.toISOString(), admin.id, row.id],
     );
     if (changed) await resolveNotification(sql, ctx, row.id);
     if (email && changed) await emailAnswer(sql, ctx, row, null, note);
@@ -348,8 +395,8 @@ export async function deleteWaveRequest(ctx: Ctx, input: Input) {
   await requireAdmin(ctx);
   const row = await findRow(ctx.sql, input.id);
   if (!(await ctx.sql.run(`delete from wave_requests where id = ?`, [row.id]))) throw new ApiError(404, "notFound");
-  // its notification goes with it, as an access request's does
-  await ctx.sql.run(`delete from notifications where kind = 'waveRequest.new' and detail like ?`, [
+  // its notifications go with it, as an access request's does
+  await ctx.sql.run(`delete from notifications where kind like 'waveRequest.%' and detail like ?`, [
     `%"requestId":"${row.id}"%`,
   ]);
   return { ok: true };

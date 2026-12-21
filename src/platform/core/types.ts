@@ -121,8 +121,8 @@ export type RequestQuote = { basePriceCents: number; includedQuestions: number; 
 /**
  * A team's request for a wave in a market that has none. It waits for the
  * team's approval ("new"); once handled ("done") it was approved (a wave was
- * scheduled), or declined. Requests answered before December 18, 2026 have
- * no outcome, start date or price.
+ * scheduled), declined, or withdrawn by the client who asked. Requests
+ * answered before December 18, 2026 have no outcome, start date or price.
  */
 export type WaveRequest = {
   id: string;
@@ -134,7 +134,9 @@ export type WaveRequest = {
   startDate: string | null;
   note: string;
   status: "new" | "done";
-  outcome: "approved" | "declined" | null;
+  outcome: "approved" | "declined" | "withdrawn" | null;
+  /** the team's message with its answer ("" when there is none) */
+  answer: string;
   /** the price shown when it was requested */
   quote: RequestQuote | null;
   /** the wave that answers it, once approved */
@@ -190,7 +192,8 @@ export type NotificationKind =
   | "questions.removed"
   | "booking.cancelled"
   | "user.activated"
-  | "waveRequest.new";
+  | "waveRequest.new"
+  | "waveRequest.withdrawn";
 
 /**
  * How the team is emailed about what comes in (the dashboard's

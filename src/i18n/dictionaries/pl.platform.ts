@@ -278,6 +278,14 @@ export const platformPl: PlatformDictionary = {
       done: "Odpowiedziano",
       start: "Wnioskowany termin rozpoczęcia: {date}",
       quote: "{price} za pierwsze {count} pytania, potem {extra} za każde kolejne (bez VAT)",
+      withdrawn: "Wycofana",
+      reply: "Odpowiedź naszego zespołu",
+      withdraw: "Wycofaj",
+      withdrawTitle: "Wycofać tę prośbę?",
+      withdrawBody: "Nasz zespół zobaczy, że ta fala nie jest Ci już potrzebna. W każdej chwili możesz wysłać nową prośbę.",
+      withdrawConfirm: "Wycofaj prośbę",
+      keep: "Zostaw",
+      withdrawnToast: "Prośba wycofana.",
     },
     wave: {
       back: "Wszystkie fale",
@@ -406,6 +414,7 @@ export const platformPl: PlatformDictionary = {
     maxQuestions: "Twój zespół osiągnął limit pytań w tej fali.",
     lastQuestion: "Rezerwacja musi zawierać co najmniej jedno pytanie. Jeśli chcesz usunąć ostatnie, anuluj rezerwację.",
     notYours: "Pytanie może zmienić tylko osoba, która je dodała.",
+    handled: "Nasz zespół już odpowiedział na tę prośbę. Odśwież stronę, aby zobaczyć odpowiedź.",
     passwordWrong: "Obecne hasło jest nieprawidłowe.",
     field: {
       required: "To pole jest wymagane.",

@@ -271,6 +271,14 @@ export const platformDe: PlatformDictionary = {
       done: "Beantwortet",
       start: "Gewünschter Start: {date}",
       quote: "{price} für die ersten {count} Fragen, danach je {extra} (zzgl. MwSt.)",
+      withdrawn: "Zurückgezogen",
+      reply: "Antwort unseres Teams",
+      withdraw: "Zurückziehen",
+      withdrawTitle: "Diese Anfrage zurückziehen?",
+      withdrawBody: "Unser Team sieht dann, dass Sie diese Welle nicht mehr benötigen. Sie können jederzeit eine neue Anfrage senden.",
+      withdrawConfirm: "Anfrage zurückziehen",
+      keep: "Behalten",
+      withdrawnToast: "Anfrage zurückgezogen.",
     },
     wave: {
       back: "Alle Wellen",
@@ -402,6 +410,7 @@ export const platformDe: PlatformDictionary = {
     lastQuestion:
       "Eine Buchung braucht mindestens eine Frage. Stornieren Sie stattdessen die Buchung.",
     notYours: "Eine Frage kann nur ändern, wer sie hinzugefügt hat.",
+    handled: "Unser Team hat diese Anfrage bereits beantwortet. Laden Sie die Seite neu, um die Antwort zu sehen.",
     passwordWrong: "Das aktuelle Passwort ist nicht korrekt.",
     field: {
       required: "Bitte füllen Sie dieses Feld aus.",

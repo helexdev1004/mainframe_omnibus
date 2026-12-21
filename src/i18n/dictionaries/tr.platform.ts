@@ -278,6 +278,14 @@ export const platformTr: PlatformDictionary = {
       done: "Yanıtlandı",
       start: "İstenen başlangıç: {date}",
       quote: "İlk {count} soru için {price}, sonrasında her biri {extra} (KDV hariç)",
+      withdrawn: "Geri çekildi",
+      reply: "Ekibimizin yanıtı",
+      withdraw: "Geri çek",
+      withdrawTitle: "Bu talep geri çekilsin mi?",
+      withdrawBody: "Ekibimiz bu dalgaya artık ihtiyacınız olmadığını görecek. İstediğiniz zaman yeni bir talep gönderebilirsiniz.",
+      withdrawConfirm: "Talebi geri çek",
+      keep: "Kalsın",
+      withdrawnToast: "Talep geri çekildi.",
     },
     wave: {
       back: "Tüm dalgalar",
@@ -406,6 +414,7 @@ export const platformTr: PlatformDictionary = {
     maxQuestions: "Ekibiniz bu dalganın soru sınırına ulaştı.",
     lastQuestion: "Bir rezervasyonda en az bir soru bulunmalıdır. Son soruyu kaldırmak yerine rezervasyonu iptal edin.",
     notYours: "Bir soruyu yalnızca onu ekleyen kişi değiştirebilir.",
+    handled: "Ekibimiz bu talebi zaten yanıtladı. Yanıtı görmek için sayfayı yenileyin.",
     passwordWrong: "Mevcut şifre hatalı.",
     field: {
       required: "Bu alan zorunludur.",

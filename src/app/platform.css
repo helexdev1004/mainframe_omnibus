@@ -2897,6 +2897,15 @@ button.pf-wevent:hover {
   box-shadow: none;
 }
 
+/* the team's reply to a request, on the client's dashboard */
+.pf-request-answer {
+  display: grid;
+  gap: 4px;
+  border-radius: 14px;
+  background: var(--color-cream);
+  padding: 10px 14px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pf-spinner {
     animation-duration: 2.4s;

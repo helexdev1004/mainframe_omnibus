@@ -51,6 +51,7 @@ const ROUTES: Record<string, Handler> = {
   "POST /portal/questions/delete": portal.deleteQuestion,
   "POST /portal/booking/cancel": portal.cancelBooking,
   "POST /portal/wave-requests": waveRequests.requestWave,
+  "POST /portal/wave-requests/withdraw": waveRequests.withdrawWaveRequest,
 
   // the scheduler (Vercel Cron, vercel.json): the weekly email to clients, on
   // Mondays at 08:00 UTC (10:00 in Brussels in summer) and 09:00 UTC (winter)

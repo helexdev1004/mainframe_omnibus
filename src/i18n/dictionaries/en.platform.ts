@@ -312,9 +312,19 @@ export const platformEn = {
       approved: "Approved",
       declined: "Not scheduled",
       done: "Answered",
+      withdrawn: "Withdrawn",
       // on the dashboard
       start: "Requested start: {date}",
       quote: "{price} for the first {count} questions, then {extra} each (excl. VAT)",
+      // the Main Frame team's message with its answer
+      reply: "Our team's reply",
+      // the one who asked can withdraw a request while it waits
+      withdraw: "Withdraw",
+      withdrawTitle: "Withdraw this request?",
+      withdrawBody: "Our team will see that you no longer need this wave. You can send a new request at any time.",
+      withdrawConfirm: "Withdraw request",
+      keep: "Keep it",
+      withdrawnToast: "Request withdrawn.",
     },
     wave: {
       back: "All waves",
@@ -444,6 +454,7 @@ export const platformEn = {
     maxQuestions: "Your team has reached this wave's limit of questions.",
     lastQuestion: "A booking needs at least one question. Cancel the booking instead.",
     notYours: "Only the person who added a question can change it.",
+    handled: "Our team has already answered this request. Reload the page to see the answer.",
     passwordWrong: "The current password is not correct.",
     field: {
       required: "This field is required.",

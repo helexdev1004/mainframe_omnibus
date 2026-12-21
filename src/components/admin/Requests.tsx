@@ -344,7 +344,7 @@ function AnswerRequest({
               id={`${id}-note`}
               label="Message"
               optional={approve ? "optional" : undefined}
-              hint="Added to the email as you write it. The rest of the email is in the client's language."
+              hint="Added to the email as you write it, and shown with the request on the client's dashboard. The rest of the email is in the client's language."
               rows={4}
               maxLength={1000}
               value={note}
@@ -371,6 +371,7 @@ function AnswerRequest({
 const OUTCOMES = {
   approved: ["Approved", "good"],
   declined: ["Declined", "bad"],
+  withdrawn: ["Withdrawn by the client", "soft"],
   answered: ["Answered", "soft"],
 } as const;
 
@@ -533,20 +534,30 @@ function WaveRequests({
                           Wave: {monthYear(request.wave.fieldworkStart, "en")}
                         </span>
                       )}
+                      {request.answer && (
+                        <span className="pf-small pf-muted mt-1 block max-w-[28rem] whitespace-pre-line">
+                          Message to the client: {request.answer}
+                        </span>
+                      )}
                     </td>
                     <td>
                       {request.handledBy ?? ""}
                       {request.handledAt && <span className="pf-small pf-muted block">{moment(request.handledAt)}</span>}
                     </td>
                     <td className="pf-nowrap text-right">
-                      <button
-                        type="button"
-                        className="pf-text-btn"
-                        disabled={busy === request.id}
-                        onClick={() => reopen(request)}
-                      >
-                        Reopen
-                      </button>{" "}
+                      {/* the client no longer wants a withdrawn request: it is not reopened */}
+                      {request.outcome !== "withdrawn" && (
+                        <>
+                          <button
+                            type="button"
+                            className="pf-text-btn"
+                            disabled={busy === request.id}
+                            onClick={() => reopen(request)}
+                          >
+                            Reopen
+                          </button>{" "}
+                        </>
+                      )}
                       <button type="button" className="pf-text-btn pf-text-danger" onClick={() => setDeleting(request)}>
                         Delete
                       </button>
