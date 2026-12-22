@@ -40,6 +40,11 @@ export const es: Dictionary = {
     drag: "Arrastra el globo para explorar",
     bookBy: "Reserva hasta el {date}",
     openTitle: "Abiertas a reservas",
+    openMore: {
+      country: "+{n} más en otro país",
+      countries: "+{n} más en otros países",
+      same: "+{n} más",
+    },
     video: {
       watch: "Ver la presentación",
       detail: "3 minutos · en inglés",

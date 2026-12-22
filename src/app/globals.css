@@ -397,6 +397,14 @@
     font-weight: 800;
   }
 
+  /* "+2 more in other countries", between the waves and the link */
+  .open-waves-more {
+    margin: 8px 8px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: rgb(255 255 255 / 0.72);
+  }
+
   .open-waves-all {
     display: inline-flex;
     align-items: center;
@@ -405,6 +413,10 @@
     font-size: 13px;
     font-weight: 700;
     color: var(--color-sun);
+  }
+
+  .open-waves-more + .open-waves-all {
+    margin-top: 3px;
   }
 
   .open-waves-all:hover {

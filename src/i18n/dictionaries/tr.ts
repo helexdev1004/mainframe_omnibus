@@ -40,6 +40,11 @@ export const tr: Dictionary = {
     drag: "Keşfetmek için küreyi sürükleyin",
     bookBy: "Son rezervasyon: {date}",
     openTitle: "Rezervasyona açık",
+    openMore: {
+      country: "Başka bir ülkede +{n} dalga daha",
+      countries: "Başka ülkelerde +{n} dalga daha",
+      same: "+{n} dalga daha",
+    },
     video: {
       watch: "Tanıtımı izleyin",
       detail: "3 dakika · İngilizce",

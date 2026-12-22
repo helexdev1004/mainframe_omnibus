@@ -47,6 +47,7 @@ import { SAMPLE_PEOPLE } from "../src/platform/demo/accounts";
 import { sqlJs } from "../src/platform/demo/sqljs";
 import { openLibsql } from "../src/platform/server/libsql";
 import { money } from "../src/platform/format";
+import { moreOpenWaves } from "../src/platform/openWaves";
 
 /* ------------------------------------------------------------------ */
 /* Pure rules                                                          */
@@ -201,6 +202,41 @@ describe("a wave's phases", () => {
       const open = demoSchedule(today).filter((item) => item.phase === "open");
       assert.ok(open.length >= 12, `${today}: ${open.length} open`);
       assert.ok(open.some((item) => item.type === "free"));
+    }
+  });
+});
+
+describe("the hero's card of waves open for booking", () => {
+  const text = getDictionary("en").hero.openMore;
+  const waves = (...markets: string[]) => markets.map((market) => ({ market }));
+  const shown = waves("fr", "it", "ro");
+
+  test("says how many more are open, in another country or in other countries", () => {
+    assert.equal(moreOpenWaves(shown, [], text), "");
+    assert.equal(moreOpenWaves(shown, waves("hu"), text), "+1 more in another country");
+    assert.equal(moreOpenWaves(shown, waves("hu", "gb"), text), "+2 more in other countries");
+    // two waves in one other country
+    assert.equal(moreOpenWaves(shown, waves("hu", "hu"), text), "+2 more in another country");
+    assert.equal(moreOpenWaves(shown, waves("hu", "gb", "de", "hu"), text), "+4 more in other countries");
+  });
+
+  test("does not call a later wave in a country it shows another country", () => {
+    assert.equal(moreOpenWaves(shown, waves("fr"), text), "+1 more");
+    assert.equal(moreOpenWaves(shown, waves("fr", "it"), text), "+2 more");
+    // only the waves elsewhere are counted as being in other countries
+    assert.equal(moreOpenWaves(shown, waves("fr", "hu"), text), "+1 more in another country");
+    assert.equal(moreOpenWaves(shown, waves("hu", "fr", "gb"), text), "+2 more in other countries");
+  });
+
+  test("has its three forms, each with the number, in every language", () => {
+    for (const locale of LOCALES) {
+      const copy = getDictionary(locale).hero.openMore;
+      const forms = [copy.country, copy.countries, copy.same];
+      assert.equal(new Set(forms).size, 3, locale);
+      for (const form of forms) {
+        assert.equal(form.match(/\{\w+\}/g)?.join(), "{n}", `${locale}: ${form}`);
+        assert.ok(fill(form, { n: "12" }).includes("+12"), `${locale}: ${form}`);
+      }
     }
   });
 });

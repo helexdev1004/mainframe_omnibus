@@ -40,6 +40,11 @@ export const de: Dictionary = {
     drag: "Globus ziehen und erkunden",
     bookBy: "Buchbar bis {date}",
     openTitle: "Jetzt buchbar",
+    openMore: {
+      country: "+{n} weitere in einem anderen Land",
+      countries: "+{n} weitere in anderen Ländern",
+      same: "+{n} weitere",
+    },
     video: {
       watch: "Intro ansehen",
       detail: "3 Minuten · auf Englisch",

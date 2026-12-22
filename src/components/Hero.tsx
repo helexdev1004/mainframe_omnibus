@@ -176,6 +176,7 @@ export default function Hero({
         title={t.openTitle}
         bookBy={t.bookBy}
         free={waves.free}
+        more={t.openMore}
         all={waves.schedule}
         scheduleHref={scheduleHref}
         locale={locale}

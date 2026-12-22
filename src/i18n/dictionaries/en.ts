@@ -47,6 +47,15 @@ export const en = {
     // the deadline to book a wave, in the hero's pill and card; {date} is like "18 Dec"
     bookBy: "Book by {date}",
     openTitle: "Open for booking",
+    // Under the card's three waves, when more are open; {n} is how many.
+    // Word it so that no word changes with {n}: only the country is one or several.
+    openMore: {
+      // those in countries the card does not show
+      country: "+{n} more in another country",
+      countries: "+{n} more in other countries",
+      // only later waves in the countries the card shows
+      same: "+{n} more",
+    },
     // The intro video is in English: other languages say so in `detail`.
     video: {
       watch: "Watch the intro",

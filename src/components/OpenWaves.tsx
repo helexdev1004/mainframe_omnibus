@@ -3,19 +3,25 @@
 import { fill } from "@/i18n/fill";
 import { usePublicWaves } from "@/platform/client/publicWaves";
 import { dayMonth, monthYear } from "@/platform/format";
+import { moreOpenWaves, type MoreWavesText } from "@/platform/openWaves";
 import Flag from "./Flag";
 import { ArrowRight } from "./Icons";
+
+/** How many waves the card lists; the rest are counted in a line below them. */
+const SHOWN = 3;
 
 /**
  * The hero's "Open for booking" card (wide screens): the next few waves that
  * can still be booked, each with its booking deadline, linking down to the
- * waves section, and a link to the full schedule. It comes in once the
- * schedule has loaded, and is left out when nothing is open.
+ * waves section, then how many more are open and a link to the full schedule.
+ * It comes in once the schedule has loaded, and is left out when nothing is
+ * open.
  */
 export default function OpenWaves({
   title,
   bookBy,
   free,
+  more,
   all,
   scheduleHref,
   locale,
@@ -27,6 +33,8 @@ export default function OpenWaves({
   bookBy: string;
   /** the label of a free wave */
   free: string;
+  /** "+{n} more in other countries", in its three forms */
+  more: MoreWavesText;
   /** "View full omnibus schedule" */
   all: string;
   scheduleHref: string;
@@ -36,11 +44,12 @@ export default function OpenWaves({
   className?: string;
 }) {
   const { data } = usePublicWaves({ whenIdle: true });
-  const open = (data?.waves ?? [])
+  const bookable = (data?.waves ?? [])
     .filter((wave) => wave.phase === "open")
-    .sort((a, b) => a.questionsDue.localeCompare(b.questionsDue))
-    .slice(0, 3);
+    .sort((a, b) => a.questionsDue.localeCompare(b.questionsDue));
+  const open = bookable.slice(0, SHOWN);
   if (!open.length) return null;
+  const others = moreOpenWaves(open, bookable.slice(SHOWN), more);
 
   return (
     <aside className={`open-waves ${className}`} aria-label={title}>
@@ -67,6 +76,7 @@ export default function OpenWaves({
           </li>
         ))}
       </ul>
+      {others && <p className="open-waves-more">{others}</p>}
       <a href={scheduleHref} className="open-waves-all">
         {all}
         <ArrowRight size={14} />
