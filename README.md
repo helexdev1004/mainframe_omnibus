@@ -99,7 +99,7 @@ So 5 questions from one team in a 470.00 € market cost 470.00 + 2 × 95.00 = 6
 - a booking, active or cancelled, with its questions (the wave's page; to tell the client, cancel instead);
 - a person (Clients), unless they made bookings or wrote questions: delete those first, or the whole group;
 - a client group (Clients), with everything in it: its people, their logins and requests, its bookings and questions;
-- **Clear all data** (Settings): everything except the admin accounts and the settings, and the waves too if ticked; the admin types DELETE. Use it once, to start fresh before the platform is used for real.
+- **Clear all data** (Settings): everything except the admin accounts and the settings, and the waves too if ticked; the admin types DELETE. Use it once, to start fresh before the platform is used for real. With "Keep the client accounts and their groups" ticked, the clients stay as they are (group, password, login, unused activation links) and only what they did goes: bookings, questions, requests, meetings, notifications and emails.
 
 Deletes go children first and clear every reference to what they remove; the tests check after each one that no row is left pointing at something gone.
 

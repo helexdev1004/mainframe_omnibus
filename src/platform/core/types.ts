@@ -424,7 +424,10 @@ export type AdminMeeting = {
   source: "site" | "cal";
 };
 
-/** How much of each there is: what "Clear all data" deletes (waves only when asked). */
+/**
+ * How much of each there is: what "Clear all data" deletes (waves only when
+ * asked; client accounts and groups unless they are kept).
+ */
 export type DataCounts = {
   clients: number;
   groups: number;

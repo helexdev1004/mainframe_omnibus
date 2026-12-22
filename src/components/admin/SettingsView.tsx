@@ -172,7 +172,8 @@ function TeamDigest() {
 /**
  * Empties the platform after testing: every client account and group,
  * booking, request, meeting, notification and email (and the waves, if
- * ticked). The admin accounts and the settings stay. The admin types DELETE.
+ * ticked). The admin accounts and the settings stay, and the client accounts
+ * with their groups too if ticked. The admin types DELETE.
  */
 function ClearAllData({ onCleared }: { onCleared: (message: string) => void }) {
   const counts = useLoad<DataCounts>("GET /admin/data");
@@ -180,6 +181,7 @@ function ClearAllData({ onCleared }: { onCleared: (message: string) => void }) {
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState("");
   const [waves, setWaves] = useState(false);
+  const [keepAccounts, setKeepAccounts] = useState(false);
   const data = counts.data;
   const total = data ? COUNT_LABELS.reduce((sum, [key]) => sum + data[key], 0) : 0;
 
@@ -190,19 +192,26 @@ function ClearAllData({ onCleared }: { onCleared: (message: string) => void }) {
       </h2>
       <p className="pf-small pf-muted mt-1">
         For starting fresh after testing: deletes every client account and group, every booking with its questions,
-        and every access request, meeting, notification and email. The admin accounts and these settings stay. No one
-        is emailed, and it cannot be undone.
+        and every access request, wave request, meeting, notification and email. The admin accounts and these settings
+        stay, and you can choose to keep the client accounts too. No one is emailed, and it cannot be undone.
       </p>
       {data && (
         <ul className="pf-gone mt-4">
           {COUNT_LABELS.map(([key, one, many]) => (
             <li key={key}>
-              <strong>{data[key]}</strong> {data[key] === 1 ? one : many}
+              {/* the label and its note are one piece of text, so they wrap together */}
+              <strong>{data[key]}</strong>{" "}
+              <span>
+                {data[key] === 1 ? one : many}
+                {(key === "clients" || key === "groups") && <span className="pf-muted"> (unless you keep them)</span>}
+              </span>
             </li>
           ))}
           <li>
-            <strong>{data.waves}</strong> {data.waves === 1 ? "wave" : "waves"}{" "}
-            <span className="pf-muted">(kept, unless you tick it)</span>
+            <strong>{data.waves}</strong>{" "}
+            <span>
+              {data.waves === 1 ? "wave" : "waves"} <span className="pf-muted">(kept, unless you tick it)</span>
+            </span>
           </li>
         </ul>
       )}
@@ -213,6 +222,7 @@ function ClearAllData({ onCleared }: { onCleared: (message: string) => void }) {
         onClick={() => {
           setWord("");
           setWaves(false);
+          setKeepAccounts(false);
           setOpen(true);
         }}
       >
@@ -226,18 +236,23 @@ function ClearAllData({ onCleared }: { onCleared: (message: string) => void }) {
         confirm="Clear all data"
         disabled={word.trim() !== "DELETE"}
         onConfirm={async () => {
-          const result = await api<{ deleted: DataCounts }>("POST /admin/data/clear", { confirm: word.trim(), waves });
+          const kept = data?.clients ?? 0;
+          const result = await api<{ deleted: DataCounts }>("POST /admin/data/clear", {
+            confirm: word.trim(),
+            waves,
+            keepAccounts,
+          });
           setOpen(false);
           const gone = result.deleted;
           const of = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
           onCleared(
             `All data is cleared: ${[
-              of(gone.clients, "client account", "client accounts"),
+              ...(keepAccounts ? [] : [of(gone.clients, "client account", "client accounts")]),
               of(gone.bookings, "booking", "bookings"),
               of(gone.requests, "request", "requests"),
               of(gone.emails, "email", "emails"),
               ...(waves ? [of(gone.waves, "wave", "waves")] : []),
-            ].join(", ")}.`,
+            ].join(", ")}.${keepAccounts ? ` The ${of(kept, "client account is", "client accounts are")} kept.` : ""}`,
           );
           await counts.reload();
         }}
@@ -247,6 +262,14 @@ function ClearAllData({ onCleared }: { onCleared: (message: string) => void }) {
           data before the platform is used for real.
         </p>
         <label className="pf-check mt-4">
+          <input
+            type="checkbox"
+            checked={keepAccounts}
+            onChange={(event) => setKeepAccounts(event.target.checked)}
+          />
+          Keep the client accounts and their groups (they can still log in)
+        </label>
+        <label className="pf-check mt-2">
           <input type="checkbox" checked={waves} onChange={(event) => setWaves(event.target.checked)} />
           Also delete the waves (the whole schedule)
         </label>

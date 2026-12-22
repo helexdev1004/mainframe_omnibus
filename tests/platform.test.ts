@@ -1816,5 +1816,82 @@ for (const [name, open] of Object.entries(databases)) {
       assert.equal(afterApprove.groups.length, 1);
       assert.deepEqual(await orphans(), []);
     });
+
+    test("clear all data, keeping the client accounts: only what they did goes", async () => {
+      admin = await signIn("alex.morgan@mainframe.eu");
+      const { data: settingsBefore } = await call<Settings>(admin, "GET /admin/settings");
+      // (the test above left one group, New Co, with one invited account)
+      // an active account, with a booking, a question and a wave request
+      const invite = await lastEmail("fresh.start@example.test");
+      const token = /password\/\?token=([\w-]+)/.exec(invite.body)?.[1] ?? "";
+      const { session } = await call<Me>(null, "POST /auth/password/set", { token, password: "a-long-password" });
+      const fresh = session?.secret ?? "";
+      const wave = { markets: ["de"], type: "standard", status: "published", sampleSize: 1000, basePriceCents: 47_000, includedQuestions: 3, extraPriceCents: 9_500, maxQuestions: null, notes: "", questionsDue: "2027-05-03", fieldworkStart: "2027-05-10", fieldworkEnd: "2027-05-19", deliveryDate: "2027-05-26" };
+      const question = { text: "Which brands do you know?", answers: "", instructions: "Open question." };
+      const { data: made } = await call<{ ids: string[] }>(admin, "POST /admin/waves/create", wave);
+      await call(fresh, "POST /portal/book", { waveId: made.ids[0], languageConfirmed: true, questions: [question] });
+      await call(fresh, "POST /portal/wave-requests", { market: "mx", startDate: "2027-03-01" });
+      // a colleague who has not activated yet: the link in their email must go on working
+      const { data: clientsBefore } = await call<AdminClients>(admin, "GET /admin/clients");
+      const group = clientsBefore.groups[0];
+      await call(admin, "POST /admin/users/create", {
+        email: "not.yet@example.test", firstName: "Not", lastName: "Yet", role: "client", groupId: group.id, locale: "en", password: "",
+      });
+      const link = /password\/\?token=([\w-]+)/.exec((await lastEmail("not.yet@example.test")).body)?.[1] ?? "";
+      assert.ok(link);
+      // and a visitor's access request, still waiting
+      await call(null, "POST /public/access-requests", {
+        firstName: "Still", lastName: "Waiting", company: "Later Co", email: "still.waiting@example.test", vat: "FR12345678901", locale: "en",
+      });
+
+      const { data: counts } = await call<Record<string, number>>(admin, "GET /admin/data");
+      assert.equal(counts.clients, 2);
+      assert.equal(counts.groups, 1);
+      for (const key of ["bookings", "questions", "requests", "waveRequests", "notifications", "emails", "waves"]) {
+        assert.ok(counts[key] > 0, key);
+      }
+
+      const { data: cleared } = await call<{ deleted: Record<string, number> }>(admin, "POST /admin/data/clear", {
+        confirm: "DELETE", waves: true, keepAccounts: true,
+      });
+      assert.deepEqual(cleared.deleted, { ...counts, clients: 0, groups: 0 });
+      assert.deepEqual((await call<Record<string, number>>(admin, "GET /admin/data")).data, {
+        clients: 2, groups: 1, bookings: 0, questions: 0, requests: 0, waveRequests: 0, meetings: 0, notifications: 0, emails: 0, waves: 0,
+      });
+      assert.deepEqual(await orphans(), []);
+      assert.deepEqual((await call<Settings>(admin, "GET /admin/settings")).data, settingsBefore);
+      assert.equal((await call<PublicWaves>(null, "GET /public/waves")).data.waves.length, 0);
+      assert.equal((await call<AdminDashboard>(admin, "GET /admin/dashboard")).data.notifications.length, 0);
+
+      // the accounts are as they were: in their group, still logged in, same password
+      const { data: clientsAfter } = await call<AdminClients>(admin, "GET /admin/clients");
+      assert.deepEqual(clientsAfter.users.map((user) => [user.email, user.status]).sort(), clientsBefore.users.map((user) => [user.email, user.status]).concat([["not.yet@example.test", "invited"]]).sort());
+      assert.deepEqual(clientsAfter.groups.map((item) => [item.name, item.members, item.bookings]), [["New Co", 2, 0]]);
+      const { data: me } = await call<Me>(fresh, "GET /auth/me");
+      assert.equal(me.user?.group?.name, "New Co");
+      const { data: overview } = await call<PortalOverview>(fresh, "GET /portal/overview");
+      assert.equal(overview.bookings.length, 0);
+      assert.equal(overview.waveRequests.length, 0);
+      assert.equal(overview.team.members.length, 2);
+      await signIn("fresh.start@example.test", "a-long-password");
+      // the colleague's activation link still works
+      const { data: info } = await call<{ kind: string; email: string }>(null, "GET /auth/password/token", { token: link });
+      assert.equal(info.kind, "invite");
+      await call(null, "POST /auth/password/set", { token: link, password: "another-long-password" });
+
+      // and they carry on: a new wave, booked, and a new request
+      const { data: next } = await call<{ ids: string[] }>(admin, "POST /admin/waves/create", wave);
+      const { data: booked } = await call<PortalWave>(fresh, "POST /portal/book", { waveId: next.ids[0], languageConfirmed: true, questions: [question] });
+      assert.equal(booked.booking?.questions.length, 1);
+      await call(fresh, "POST /portal/wave-requests", { market: "mx", startDate: "2027-03-01" });
+      assert.deepEqual(await orphans(), []);
+
+      // without `keepAccounts`, the accounts go as before
+      const { data: all } = await call<{ deleted: Record<string, number> }>(admin, "POST /admin/data/clear", { confirm: "DELETE", waves: true });
+      assert.equal(all.deleted.clients, 2);
+      assert.equal(all.deleted.groups, 1);
+      await fails("session", call(fresh, "GET /portal/overview"));
+      assert.deepEqual(await orphans(), []);
+    });
   });
 }

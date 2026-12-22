@@ -171,6 +171,10 @@ export async function counts(ctx: Ctx) {
  * Everything but the admin accounts and the settings: client accounts and
  * groups, bookings and questions, requests, meetings, notifications and
  * emails, and the waves too when `waves: true`. The admin types DELETE.
+ *
+ * With `keepAccounts: true` the client accounts stay as well, as they are:
+ * in their groups, with their passwords, sessions and unused links. Only
+ * what they did goes.
  */
 export async function clearAllData(ctx: Ctx, input: Input) {
   await requireAdmin(ctx);
@@ -178,6 +182,7 @@ export async function clearAllData(ctx: Ctx, input: Input) {
   if (input.confirm !== CLEAR_ALL_WORD) check.fail("confirm", "confirm");
   check.done();
   const waves = input.waves === true;
+  const keepAccounts = input.keepAccounts === true;
   return ctx.sql.tx(async (sql) => {
     const before = await dataCounts(sql);
     await sql.run(`delete from activity`);
@@ -190,10 +195,20 @@ export async function clearAllData(ctx: Ctx, input: Input) {
     await sql.run(`delete from notifications`);
     await sql.run(`delete from emails`);
     await sql.run(`delete from rate_limits`);
-    const clients = (await sql.all<{ id: string }>(`select id from users where role = 'client'`)).map((row) => row.id);
-    await dropUsers(sql, clients);
-    await sql.run(`update users set group_id = null where group_id is not null`);
-    await sql.run(`delete from client_groups`);
-    return { ok: true, deleted: { ...before, waves: waves ? before.waves : 0 } };
+    if (!keepAccounts) {
+      const clients = (await sql.all<{ id: string }>(`select id from users where role = 'client'`)).map((row) => row.id);
+      await dropUsers(sql, clients);
+      await sql.run(`update users set group_id = null where group_id is not null`);
+      await sql.run(`delete from client_groups`);
+    }
+    return {
+      ok: true,
+      deleted: {
+        ...before,
+        waves: waves ? before.waves : 0,
+        clients: keepAccounts ? 0 : before.clients,
+        groups: keepAccounts ? 0 : before.groups,
+      },
+    };
   });
 }
