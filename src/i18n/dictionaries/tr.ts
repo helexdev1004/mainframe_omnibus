@@ -63,8 +63,8 @@ export const tr: Dictionary = {
     interviews: "1.000 görüşme",
     representative: "Ulusal temsili örneklem",
     book: "Ayırtın",
-    more: "{month} ayında daha fazla pazar",
-    moreHint: "Bu ayın tüm dalgalarını görün",
+    more: "Daha fazla pazar",
+    moreHint: "Yaklaşan tüm dalgaları görün",
   },
   how: {
     eyebrow: "Nasıl çalışır",

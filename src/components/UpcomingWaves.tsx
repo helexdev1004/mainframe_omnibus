@@ -7,19 +7,21 @@ import type { Dictionary } from "@/i18n";
 import { useAccountNote, useTeamBookings } from "@/platform/client/account";
 import { usePublicWaves } from "@/platform/client/publicWaves";
 import type { BookingSummary } from "@/platform/core/types";
+import { rowsBesideLead } from "@/platform/upcomingWaves";
 import Flag from "./Flag";
 import { ArrowRight, Check, Euro, People, Rosette } from "./Icons";
 import BookPrompt from "./platform/BookPrompt";
 import { Calendar, Plus } from "./platform/icons";
 import Reveal from "./Reveal";
-import { bookedNotes, bookedShort, toMonthViews, type MonthView, type WaveView } from "./waves-view";
+import { bookedNotes, bookedShort, toUpcomingViews, type WaveView } from "./waves-view";
 
 /* ------------------------------------------------------------------ */
-/* The homepage's schedule: the next months' waves, from the platform. */
+/* The homepage's schedule: one list of the first six waves that can   */
+/* still be booked, the soonest first and whatever their month, then   */
+/* two links: "More markets" (the full schedule) and "Request a wave". */
 /*                                                                     */
 /* `initial` is what the static page is built with; the live schedule  */
-/* replaces it once loaded. A month shows its first six waves and ends */
-/* with a link to the rest, so the list never reads as complete.       */
+/* replaces it once loaded.                                            */
 /* ------------------------------------------------------------------ */
 
 type Copy = Pick<Dictionary, "waves" | "price" | "wavesLive" | "bookPrompt" | "common"> & {
@@ -38,10 +40,6 @@ export type WaveLinks = {
   login: string;
   register: string;
 };
-
-const MONTHS_SHOWN = 3;
-/** A month's first waves, the large card among them; the rest are behind its "More markets" link. */
-const WAVES_PER_MONTH = 6;
 
 const typeLabel = (wave: WaveView, t: Copy["waves"]) => (wave.type === "free" ? t.free : t.standard);
 
@@ -217,7 +215,7 @@ function FeaturedWave({ wave, t, team, booking, locale, href, onBook }: CardProp
   );
 }
 
-/** Any other wave: a compact card, so a month can hold several. */
+/** Any other wave: a compact card, so the list can hold several. */
 function WaveCard({ wave, t, team, booking, locale, href, onBook }: CardProps) {
   const booked = booking && bookedLines(booking, team, locale);
   return (
@@ -229,6 +227,8 @@ function WaveCard({ wave, t, team, booking, locale, href, onBook }: CardProps) {
         </span>
       </div>
       <h3 className="wave-name">{wave.country}</h3>
+      {/* the list runs across months, so each card names its own */}
+      <p className="wave-when">{wave.when}</p>
       <span className="wave-type" data-type={wave.type}>
         {typeLabel(wave, t)}
       </span>
@@ -281,18 +281,20 @@ function RequestLink({ href, t }: { href: string; t: Copy["request"] }) {
   );
 }
 
-/** Stand-ins while the schedule loads, sized like the real columns. */
+/** Stand-ins while the schedule loads, laid out like the real list: a large card, four small ones, the two links. */
 function Placeholder() {
   return (
-    <div className="mt-12 grid gap-7 lg:mt-14 min-[1180px]:grid-cols-3" aria-hidden>
-      {[0, 1, 2].map((column) => (
-        <div key={column} className="grid gap-4">
-          <div className="pf-ghost h-8 w-40" />
-          <div className="pf-ghost h-[108px]" />
-          <div className="pf-ghost h-[108px]" />
-          <div className="pf-ghost h-[108px]" />
-        </div>
+    <div
+      className="waves-list mt-12 lg:mt-14"
+      style={{ "--rows": rowsBesideLead(4) } as React.CSSProperties}
+      aria-hidden
+    >
+      <div data-featured className="pf-ghost min-h-[380px]" />
+      {[0, 1, 2, 3].map((card) => (
+        <div key={card} className="pf-ghost h-[124px]" />
       ))}
+      <div className="pf-ghost h-[64px]" />
+      <div className="pf-ghost h-[64px]" />
     </div>
   );
 }
@@ -308,8 +310,8 @@ export default function UpcomingWaves({
   t: Copy;
   /** market names in this language, by market code */
   names: Record<string, string>;
-  /** the schedule the static page is built with; null when only the live one will do */
-  initial: MonthView[] | null;
+  /** the list the static page is built with; null when only the live one will do */
+  initial: WaveView[] | null;
   links: WaveLinks;
 }) {
   const { data, failed } = usePublicWaves({ whenIdle: true });
@@ -321,10 +323,12 @@ export default function UpcomingWaves({
   const requestHref = `${links.portal}?view=waves&request=1`;
 
   const live = useMemo(
-    () => (data ? toMonthViews(data.waves, locale, names, t) : null),
+    () => (data ? toUpcomingViews(data.waves, locale, names, t) : null),
     [data, locale, names, t],
   );
-  const months = (live ?? initial)?.slice(0, MONTHS_SHOWN) ?? null;
+  const waves = live ?? initial;
+  // every wave after the first is a small card
+  const small = waves ? Math.max(waves.length - 1, 0) : 0;
 
   // Booking needs an account: a visitor who is not logged in is told so.
   const onBook = (event: React.MouseEvent, wave: WaveView) => {
@@ -363,73 +367,63 @@ export default function UpcomingWaves({
           </div>
         </Reveal>
 
-        {months === null && !failed && <Placeholder />}
+        {waves === null && !failed && <Placeholder />}
 
-        {months !== null && months.length === 0 && (
+        {waves !== null && waves.length === 0 && (
           <div className="mt-12 grid max-w-[520px] gap-5">
             <p className="pf-empty">{t.wavesLive.empty}</p>
             <RequestLink href={requestHref} t={t.request} />
           </div>
         )}
 
-        {/* one column per month, read left to right */}
-        {months !== null && months.length > 0 && (
-          <div className="mt-12 grid gap-12 lg:mt-14 min-[1180px]:grid-cols-3 min-[1180px]:gap-7">
-            {months.map((group, index) => {
-              // (the first month leads with the large card)
-              const shown = group.waves.slice(0, WAVES_PER_MONTH);
-              return (
-                <Reveal key={group.key} delay={index * 0.1} className="waves-month">
-                  <header className="waves-month-head" data-next={index === 0 || undefined}>
-                    <span className="waves-month-dot" />
-                    <span className="waves-month-name">{group.month}</span>
-                    <span className="waves-month-year">{group.year}</span>
-                    <span className="waves-month-line" />
-                  </header>
-                  <ul className="waves-month-list" data-lead={index === 0 || undefined}>
-                    {shown.map((wave, position) => {
-                      const featured = index === 0 && position === 0;
-                      const Card = featured ? FeaturedWave : WaveCard;
-                      return (
-                        <li key={wave.id} className="wave-slot" data-featured={featured || undefined}>
-                          <Card
-                            wave={wave}
-                            t={t.waves}
-                            team={t.team}
-                            booking={team.get(wave.id)}
-                            locale={locale}
-                            href={`${links.portal}?view=wave&id=${wave.id}`}
-                            onBook={onBook}
-                          />
-                        </li>
-                      );
-                    })}
+        {/* one list: the next wave as the large card, the others small, then the two links */}
+        {waves !== null && waves.length > 0 && (
+          <Reveal className="mt-12 lg:mt-14">
+            <ul
+              className="waves-list"
+              // (for the layout on wider screens: see upcoming-waves.css)
+              data-odd={small % 2 === 1 || undefined}
+              data-few={small <= 2 || undefined}
+              style={{ "--rows": rowsBesideLead(small) } as React.CSSProperties}
+            >
+              {waves.map((wave, position) => {
+                const featured = position === 0;
+                const Card = featured ? FeaturedWave : WaveCard;
+                return (
+                  <li key={wave.id} className="wave-slot" data-featured={featured || undefined}>
+                    <Card
+                      wave={wave}
+                      t={t.waves}
+                      team={t.team}
+                      booking={team.get(wave.id)}
+                      locale={locale}
+                      href={`${links.portal}?view=wave&id=${wave.id}`}
+                      onBook={onBook}
+                    />
+                  </li>
+                );
+              })}
 
-                    {/* the month goes on: what is shown is never the whole list */}
-                    <li className="wave-more-slot">
-                      <a href={`${links.schedule}#m-${group.key}`} className="wave-more">
-                        <span aria-hidden className="wave-more-plus">
-                          +
-                        </span>
-                        <span>
-                          {fill(t.waves.more, { month: group.monthInText })}
-                          <small>{t.waves.moreHint}</small>
-                        </span>
-                        <ArrowRight size={17} />
-                      </a>
-                    </li>
+              {/* the schedule goes on: it opens at the month the list starts in */}
+              <li className="wave-more-slot">
+                <a href={`${links.schedule}#m-${waves[0].month}`} className="wave-more">
+                  <span aria-hidden className="wave-more-plus">
+                    +
+                  </span>
+                  <span>
+                    {t.waves.more}
+                    <small>{t.waves.moreHint}</small>
+                  </span>
+                  <ArrowRight size={17} />
+                </a>
+              </li>
 
-                    {/* the market they need has no wave: they can ask for one */}
-                    {index === 0 && (
-                      <li className="wave-request-slot">
-                        <RequestLink href={requestHref} t={t.request} />
-                      </li>
-                    )}
-                  </ul>
-                </Reveal>
-              );
-            })}
-          </div>
+              {/* the market they need has no wave: they can ask for one */}
+              <li className="wave-request-slot">
+                <RequestLink href={requestHref} t={t.request} />
+              </li>
+            </ul>
+          </Reveal>
         )}
       </div>
 

@@ -48,6 +48,7 @@ import { sqlJs } from "../src/platform/demo/sqljs";
 import { openLibsql } from "../src/platform/server/libsql";
 import { money } from "../src/platform/format";
 import { moreOpenWaves } from "../src/platform/openWaves";
+import { nextOpenWaves, rowsBesideLead, UPCOMING_SHOWN } from "../src/platform/upcomingWaves";
 
 /* ------------------------------------------------------------------ */
 /* Pure rules                                                          */
@@ -237,6 +238,69 @@ describe("the hero's card of waves open for booking", () => {
         assert.equal(form.match(/\{\w+\}/g)?.join(), "{n}", `${locale}: ${form}`);
         assert.ok(fill(form, { n: "12" }).includes("+12"), `${locale}: ${form}`);
       }
+    }
+  });
+});
+
+describe("the homepage's list of upcoming waves", () => {
+  const wave = (id: string, fieldworkStart: string, phase = "open") => ({ id, fieldworkStart, phase });
+  const ids = (waves: { id: string }[]) => waves.map((entry) => entry.id).join(" ");
+
+  test("is the first six waves open for booking, whatever their month", () => {
+    // four in January and one in February: one list of five, not a list per month
+    const few = [
+      wave("fr", "2027-01-14"),
+      wave("it", "2027-01-14"),
+      wave("ro", "2027-01-14"),
+      wave("hu", "2027-01-19"),
+      wave("gb", "2027-02-04"),
+    ];
+    assert.equal(ids(nextOpenWaves(few)), "fr it ro hu gb");
+    assert.equal(UPCOMING_SHOWN, 6);
+
+    // a full month: its first six, and nothing of the months after it
+    const january = ["at", "be", "bg", "cz", "de", "dk", "es", "fi"].map((id) => wave(id, "2027-01-11"));
+    assert.equal(ids(nextOpenWaves([...january, wave("gb", "2027-02-04")])), "at be bg cz de dk");
+
+    // a quiet month is followed by the next one's waves, up to six in all
+    const across = [
+      wave("fr", "2027-01-14"),
+      wave("it", "2027-01-20"),
+      ...["at", "be", "bg", "cz", "de"].map((id) => wave(id, "2027-02-08")),
+      wave("pl", "2027-03-08"),
+    ];
+    assert.equal(ids(nextOpenWaves(across)), "fr it at be bg cz");
+  });
+
+  test("leaves out waves that can no longer be booked, and puts the soonest first", () => {
+    const mixed = [
+      wave("late", "2027-03-01"),
+      wave("field", "2026-12-10", "field"),
+      wave("closed", "2026-12-20", "closed"),
+      wave("soon", "2027-01-05"),
+      wave("same-day", "2027-01-05"),
+    ];
+    const before = ids(mixed);
+    // (waves that start on the same day stay in the order the schedule gives them)
+    assert.equal(ids(nextOpenWaves(mixed)), "soon same-day late");
+    assert.equal(ids(mixed), before, "the schedule itself is left as it was");
+    assert.deepEqual(nextOpenWaves([]), []);
+    assert.equal(ids(nextOpenWaves(mixed, 1)), "soon");
+  });
+
+  test("knows how many rows the small cards and the two links take beside the large card", () => {
+    // [links]  ·  [card, More] [Request]  ·  [card, card] [links]  ·  …
+    assert.deepEqual([0, 1, 2, 3, 4, 5].map(rowsBesideLead), [1, 2, 2, 3, 3, 4]);
+  });
+
+  test("ends with a link that reads the same in any month, in every language", () => {
+    for (const locale of LOCALES) {
+      const copy = getDictionary(locale).waves;
+      for (const text of [copy.more, copy.moreHint]) {
+        assert.ok(text.trim().length > 3, locale);
+        assert.equal(text.match(/\{\w+\}/g), null, `${locale}: ${text}`);
+      }
+      assert.notEqual(copy.more, copy.moreHint, locale);
     }
   });
 });

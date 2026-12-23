@@ -1,9 +1,10 @@
 /* ==================================================================
-   Upcoming waves – a schedule: one column per month, a card per wave.
+   Upcoming waves – one list, a card per wave.
 
-   A month shows its first six waves: the next one as a large dark card,
-   the others as compact cards, and a closing "more markets" link so the
-   list never reads as complete.
+   It shows the first six waves that can still be booked, whatever their
+   month: the next one as a large dark card, the others as compact cards.
+   Two links close it: "More markets" (the full schedule) and "Request a
+   wave".
 
    Everything is flat and axis-aligned so the text stays sharp. Depth comes
    from layering (each card sits on a second sheet), soft shadows, and the
@@ -20,94 +21,55 @@
   pointer-events: none;
 }
 
-/* ---- month column ---- */
-.waves-month {
-  display: flex;
-  flex-direction: column;
-}
+/* ---- the list ----
+   Phones: one card per row, then the two links.
 
-.waves-month-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 20px;
-}
+   From 760px: the large card across the top, the small cards two per row.
+   From 1180px: the large card on the left, as tall as everything beside it;
+   the small cards beside it, two per row.
 
-.waves-month-dot {
-  align-self: center;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #141414;
-  box-shadow: 0 0 0 4px rgb(20 20 20 / 0.09);
-}
-
-.waves-month-head[data-next] .waves-month-dot {
-  background: var(--color-sun);
-  box-shadow:
-    0 0 0 1.5px #141414,
-    0 0 0 6px rgb(255 229 0 / 0.35);
-}
-
-.waves-month-name {
-  margin-left: 4px;
-  font-family: var(--font-serif);
-  font-size: 32px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.waves-month-year {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: #8a8674;
-}
-
-.waves-month-line {
-  flex: 1;
-  align-self: center;
-  height: 1px;
-  margin-left: 6px;
-  background: linear-gradient(90deg, rgb(17 17 17 / 0.22), rgb(17 17 17 / 0.04));
-}
-
-/* A month's cards: one per row on phones and when the three months sit side
-   by side (1180px and up); two per row in between, where a month has the
-   whole width to itself. */
-.waves-month-list {
+   In both, the two links end the list side by side. When a small card is
+   alone in the last row ([data-odd]), "More markets" completes that row and
+   "Request a wave" has the next one to itself. */
+.waves-list {
   display: grid;
-  flex: 1;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
   gap: 16px;
 }
 
-.wave-slot[data-featured],
-.wave-more-slot,
-.wave-request-slot {
-  grid-column: 1 / -1;
-}
-
 @media (min-width: 760px) and (max-width: 1179.98px) {
-  .waves-month-list {
+  .waves-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* when a month's last row holds a single card, the link completes it */
-  .waves-month-list[data-lead] > .wave-more-slot:nth-child(odd),
-  .waves-month-list:not([data-lead]) > .wave-more-slot:nth-child(even) {
-    grid-column: auto;
+  .waves-list > [data-featured],
+  .waves-list[data-odd] > .wave-request-slot {
+    grid-column: 1 / -1;
   }
 }
 
 @media (min-width: 1180px) {
-  /* the first month: its large card takes up whatever height the busier
-     months need, so the three columns end level */
-  .waves-month-list[data-lead] {
-    grid-template-rows: 1fr;
-    align-content: stretch;
+  /* --rows: the rows the small cards and the links take (set by the page) */
+  .waves-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows), auto);
+    column-gap: 20px;
+  }
+
+  .waves-list > [data-featured] {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+
+  .waves-list[data-odd] > .wave-request-slot {
+    grid-column: 2 / -1;
+  }
+
+  /* one to three waves: the large card is taller than what is beside it.
+     A last, empty row takes up the difference, so the small cards and the
+     links keep their own height instead of being stretched to fill it. */
+  .waves-list[data-few] {
+    grid-template-rows: repeat(var(--rows), auto) minmax(0, 1fr);
   }
 }
 
@@ -160,14 +122,15 @@
 }
 
 /* ---- compact card ----
-   Three rows beside the country's thumbnail: name + wave type, then the two
-   facts, with the button sharing the last row. The fourth column lets the
-   name run wider than the fact below it.                                  */
+   Four rows beside the country's thumbnail: name + wave type, the month,
+   then the two facts, with the button sharing the last row. The fourth
+   column lets the name run wider than the fact below it.                  */
 .wave-row {
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr) auto auto;
   grid-template-areas:
     "thumb name name type"
+    "thumb when when when"
     "thumb rep  rep  rep"
     "thumb n    book book";
   align-items: center;
@@ -181,6 +144,7 @@
 .wave-row[data-next] {
   grid-template-areas:
     "thumb name name type"
+    "thumb when when when"
     "thumb rep  rep  rep"
     "thumb next next next"
     "thumb n    book book";
@@ -211,6 +175,15 @@
   line-height: 1.1;
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
+}
+
+/* "January 2027": the month the wave runs in */
+.wave-when {
+  grid-area: when;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-stone);
 }
 
 .wave-row > .wave-type {
@@ -274,6 +247,7 @@
     grid-template-columns: 64px minmax(0, 1fr) auto;
     grid-template-areas:
       "thumb name type"
+      "thumb when when"
       "thumb rep  rep"
       "thumb n    n"
       "book  book book";
@@ -282,6 +256,7 @@
   .wave-row[data-next] {
     grid-template-areas:
       "thumb name type"
+      "thumb when when"
       "thumb rep  rep"
       "thumb next next"
       "thumb n    n"
@@ -308,6 +283,7 @@
     grid-template-columns: 64px minmax(0, 1fr);
     grid-template-areas:
       "thumb name"
+      "thumb when"
       "thumb type"
       "rep   rep"
       "n     n"
@@ -318,6 +294,7 @@
   .wave-row[data-next] {
     grid-template-areas:
       "thumb name"
+      "thumb when"
       "thumb type"
       "rep   rep"
       "next  next"
@@ -494,7 +471,7 @@
     0 4px 9px rgb(60 48 0 / 0.3);
 }
 
-/* ---- "more markets": every month ends with it ---- */
+/* ---- "more markets": the list ends with it ---- */
 .wave-more {
   display: flex;
   align-items: center;

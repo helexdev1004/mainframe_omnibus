@@ -75,8 +75,9 @@ export const en = {
     interviews: "1,000 interviews",
     representative: "Nationally representative",
     book: "Book now",
-    more: "More markets in {month}",
-    moreHint: "See every wave this month",
+    // the link that closes the list of the first six waves
+    more: "More markets",
+    moreHint: "See every upcoming wave",
   },
   // How it works: the whole way from a first request for access to the
   // results. Step 1 is the visitor's own; the button beside the heading does it.

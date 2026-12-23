@@ -11,7 +11,7 @@ import HowItWorks from "./HowItWorks";
 import { RestorePosition } from "./LanguageSwitcher";
 import Markets from "./Markets";
 import UpcomingWaves from "./UpcomingWaves";
-import { toMonthViews } from "./waves-view";
+import { toUpcomingViews } from "./waves-view";
 import WhyMainframe from "./WhyMainframe";
 
 /** The homepage in one language. Rendered at / (English) and at /<locale>/. */
@@ -21,8 +21,8 @@ export default function HomePage({ locale }: { locale: Locale }) {
   // The schedule lives in the platform and is loaded by the page. The demo's
   // sample schedule is a function of the date, so the static page can be
   // built with it already in place; a real schedule is only known live.
-  const initial = IS_DEMO ? toMonthViews(demoSchedule(todayIn(new Date())), locale, names, t) : null;
-  const nextWave = initial?.[0]?.waves[0];
+  const initial = IS_DEMO ? toUpcomingViews(demoSchedule(todayIn(new Date())), locale, names, t) : null;
+  const nextWave = initial?.[0];
   // for someone logged in, in place of "Request access"
   const signedIn = {
     book: { label: t.portal.nav.waves, href: `${pageHref(locale, "portal")}?view=waves` },

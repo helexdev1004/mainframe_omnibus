@@ -2,11 +2,12 @@ import { fill } from "@/i18n/fill";
 import type { Dictionary } from "@/i18n";
 import type { Wave } from "@/platform/core/types";
 import { money, monthOf, shortDate } from "@/platform/format";
+import { nextOpenWaves } from "@/platform/upcomingWaves";
 
-// Waves as the public pages show them: grouped by month, with every text
-// already written out. Built on the server for the static HTML and again in
-// the browser once the live schedule has loaded – from the same function, so
-// the two agree.
+// Waves as the homepage shows them: the next few, with every text already
+// written out. Built on the server for the static HTML and again in the
+// browser once the live schedule has loaded – from the same function, so the
+// two agree.
 
 export type WaveView = {
   id: string;
@@ -18,19 +19,10 @@ export type WaveView = {
   price: string;
   /** "Questions by 14 Dec 2026" */
   deadline: string;
-  /** "December 2026" */
+  /** the month its fieldwork starts in: "December 2026" */
   when: string;
-};
-
-export type MonthView = {
-  /** "2026-12" */
-  key: string;
-  /** as a heading: "December" */
+  /** that month as the full schedule names it: "2026-12" */
   month: string;
-  /** inside a sentence: "décembre" */
-  monthInText: string;
-  year: string;
-  waves: WaveView[];
 };
 
 type Copy = Pick<Dictionary, "price" | "wavesLive">;
@@ -100,30 +92,16 @@ export function toWaveView(
     price: priceLine(wave, t.price, locale),
     deadline: fill(t.wavesLive.deadline, { date: shortDate(wave.questionsDue, locale) }),
     when: `${month.name} ${month.year}`,
+    month: month.key,
   };
 }
 
-/** The waves that can still be booked, by the month their fieldwork starts in. */
-export function toMonthViews(
+/** The homepage's list: the first waves that can still be booked, the soonest first. */
+export function toUpcomingViews(
   waves: Wave[],
   locale: string,
   names: Record<string, string>,
   t: Copy,
-): MonthView[] {
-  const months = new Map<string, MonthView>();
-  for (const wave of waves) {
-    if (wave.phase !== "open") continue;
-    const month = monthOf(wave.fieldworkStart, locale);
-    if (!months.has(month.key)) {
-      months.set(month.key, {
-        key: month.key,
-        month: month.name,
-        monthInText: month.inText,
-        year: month.year,
-        waves: [],
-      });
-    }
-    months.get(month.key)!.waves.push(toWaveView(wave, locale, names, t));
-  }
-  return [...months.values()].sort((a, b) => a.key.localeCompare(b.key));
+): WaveView[] {
+  return nextOpenWaves(waves).map((wave) => toWaveView(wave, locale, names, t));
 }

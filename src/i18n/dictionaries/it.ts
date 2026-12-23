@@ -63,8 +63,8 @@ export const it: Dictionary = {
     interviews: "1.000 interviste",
     representative: "Rappresentatività nazionale",
     book: "Prenota",
-    more: "Altri mercati in {month}",
-    moreHint: "Vedi tutte le rilevazioni del mese",
+    more: "Altri mercati",
+    moreHint: "Vedi tutte le prossime rilevazioni",
   },
   how: {
     eyebrow: "Come funziona",

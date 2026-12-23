@@ -1,8 +1,6 @@
 import type { Dictionary } from "./en";
 
 // Polish, direct address (Ty). Four-digit numbers take no separator.
-// waves.more uses "Więcej rynków: {month}" because the month's name is
-// supplied in the nominative; "w {month}" would need the locative case.
 export const pl: Dictionary = {
   meta: {
     title: "Main Frame — Ty piszesz pytania, my realizujemy badanie",
@@ -65,8 +63,8 @@ export const pl: Dictionary = {
     interviews: "1000 wywiadów",
     representative: "Próba reprezentatywna",
     book: "Rezerwuj",
-    more: "Więcej rynków: {month}",
-    moreHint: "Zobacz wszystkie fale w tym miesiącu",
+    more: "Więcej rynków",
+    moreHint: "Zobacz wszystkie nadchodzące fale",
   },
   how: {
     eyebrow: "Jak to działa",
