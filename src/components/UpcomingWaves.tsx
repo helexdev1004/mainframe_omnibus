@@ -18,8 +18,8 @@ import { bookedNotes, bookedShort, toMonthViews, type MonthView, type WaveView }
 /* The homepage's schedule: the next months' waves, from the platform. */
 /*                                                                     */
 /* `initial` is what the static page is built with; the live schedule  */
-/* replaces it once loaded. A month shows a selection of its waves and */
-/* ends with a link to the rest, so the list never reads as complete.  */
+/* replaces it once loaded. A month shows its first six waves and ends */
+/* with a link to the rest, so the list never reads as complete.       */
 /* ------------------------------------------------------------------ */
 
 type Copy = Pick<Dictionary, "waves" | "price" | "wavesLive" | "bookPrompt" | "common"> & {
@@ -40,7 +40,8 @@ export type WaveLinks = {
 };
 
 const MONTHS_SHOWN = 3;
-const WAVES_PER_MONTH = 4;
+/** A month's first waves, the large card among them; the rest are behind its "More markets" link. */
+const WAVES_PER_MONTH = 6;
 
 const typeLabel = (wave: WaveView, t: Copy["waves"]) => (wave.type === "free" ? t.free : t.standard);
 
@@ -375,8 +376,8 @@ export default function UpcomingWaves({
         {months !== null && months.length > 0 && (
           <div className="mt-12 grid gap-12 lg:mt-14 min-[1180px]:grid-cols-3 min-[1180px]:gap-7">
             {months.map((group, index) => {
-              // the first month leads with the large card, which takes the room of two
-              const shown = group.waves.slice(0, index === 0 ? WAVES_PER_MONTH - 1 : WAVES_PER_MONTH);
+              // (the first month leads with the large card)
+              const shown = group.waves.slice(0, WAVES_PER_MONTH);
               return (
                 <Reveal key={group.key} delay={index * 0.1} className="waves-month">
                   <header className="waves-month-head" data-next={index === 0 || undefined}>

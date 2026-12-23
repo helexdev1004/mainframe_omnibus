@@ -1,9 +1,9 @@
 /* ==================================================================
    Upcoming waves – a schedule: one column per month, a card per wave.
 
-   A month shows a selection of its waves: the next one as a large dark
-   card, the others as compact cards, and a closing "more markets" link so
-   the list never reads as complete.
+   A month shows its first six waves: the next one as a large dark card,
+   the others as compact cards, and a closing "more markets" link so the
+   list never reads as complete.
 
    Everything is flat and axis-aligned so the text stays sharp. Depth comes
    from layering (each card sits on a second sheet), soft shadows, and the
